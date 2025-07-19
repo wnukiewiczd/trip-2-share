@@ -1,0 +1,76 @@
+version: "3.8"
+
+services:
+  backend:
+    build: ./backend
+    volumes:
+      - ./backend:/app
+    command: python manage.py runserver 0.0.0.0:8000
+    ports:
+      - "8000:8000"
+    environment:
+      DB_HOST: db
+      DB_NAME: trip2share
+      DB_USER: root
+      DB_PASSWORD: root
+    networks:
+      - app-network
+    depends_on:
+      - db
+
+  web:
+    build: ./web
+    volumes:
+      - ./web:/app
+    command: npm run dev
+    ports:
+      - "4000:3000"
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+    networks:
+      - app-network
+    depends_on:
+      - backend
+
+  mobile:
+    build: ./mobile
+    volumes:
+      - ./mobile:/app
+    command: npm run start
+    ports:
+      - "19000:19000"
+      - "19001:19001"
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+    networks:
+      - app-network
+
+  db: # UWAGA!!!!! TRZEBA PAMIĘTAĆ, ŻE HASŁO MUSI BYĆ USTAWIONE W .env KIEDY REPO NIE BEDZIE PRYWATNE
+    image: mysql:8
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: trip2share
+    ports:
+      - "3406:3306"
+    volumes:
+      - dbdata:/var/lib/mysql
+    networks:
+      - app-network
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    restart: unless-stopped
+    ports:
+      - "8090:80"
+    environment:
+      PMA_HOST: db
+    networks:
+      - app-network
+
+volumes:
+  dbdata:
+
+networks:
+  app-network:
+    driver: bridge
