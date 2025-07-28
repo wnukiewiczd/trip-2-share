@@ -1,1 +1,0 @@
-# Tutaj jakies serializery

@@ -1,1 +1,7 @@
-# Tutaj jakies urle
+from django.urls import path,include
+from . import views
+
+urlpatterns = [
+    path('', views.getRoutes),
+    path('receipt/', include('api.receipt.urls'))
+]
