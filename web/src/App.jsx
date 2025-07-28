@@ -1,35 +1,55 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+import React, { useState } from 'react';
 
-function App() {
-  const [count, setCount] = useState(0)
+function uploadReceiptForm() {
+  const [file, setFile] = useState(null);
+
+  const handleFileChange = (event) => {
+    setFile(event.target.files[0]);
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (!file) {
+      console.log('Nie wybrano pliku');
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('receipt', file); // Dopasowane do serializers.py (pole 'receipt')
+
+    /*Tutaj jest błąd z CORS (Cross-Origin Resource Sharing)
+     trzeba doinstalowac biblioteke : pip install django-cors-headers
+     i dodać/zmodyfikować sekcje settings.py */
+    try {
+      const response = await fetch('http://localhost:8000/api/receipt/', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error('Błąd odpowiedzi z serwera: ' + response.status);
+      }
+
+      const data = await response.json();
+      console.log('Odpowiedź z backendu:', data); 
+    } 
+    catch (error) {
+      console.error('Błąd podczas wysyłania pliku:', error);
+    }
+  };
 
   return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.jsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
-  )
+    <div>
+      <h1>Formularz uploadu paragonu</h1>
+      <form onSubmit={handleSubmit}>
+        <label>
+          Wybierz zdjęcie paragonu: 
+          <input type="file" accept="image/*" onChange={handleFileChange} /><br></br>
+        </label>
+        <button type="submit">Wyślij zdjęcie</button>
+      </form>
+    </div>
+  );
 }
 
-export default App
+export default uploadReceiptForm;
