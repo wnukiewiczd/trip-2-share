@@ -15,13 +15,10 @@ function uploadReceiptForm() {
     }
 
     const formData = new FormData();
-    formData.append('receipt', file); // Dopasowane do serializers.py (pole 'receipt')
+    formData.append('receipt_image', file); // Dopasowane do serializers.py (pole 'receipt_image')
 
-    /*Tutaj jest błąd z CORS (Cross-Origin Resource Sharing)
-     trzeba doinstalowac biblioteke : pip install django-cors-headers
-     i dodać/zmodyfikować sekcje settings.py */
     try {
-      const response = await fetch('http://localhost:8000/api/receipt/', {
+      const response = await fetch('http://localhost:8000/api/receipt/processData', {
         method: 'POST',
         body: formData,
       });
