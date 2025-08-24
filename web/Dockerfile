@@ -1,5 +1,7 @@
-FROM node:22.17.0
+FROM node:20
+RUN npm install -g pnpm
 WORKDIR /app
-COPY package*.json ./
-RUN npm install
+COPY package*.json pnpm-lock.yaml* ./
+RUN pnpm install --ignore-scripts
 COPY . .
+CMD ["pnpm", "dev"]
