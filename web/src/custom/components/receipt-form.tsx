@@ -1,6 +1,6 @@
 import React, { useState, ChangeEvent, FormEvent } from "react";
 
-function UploadReceiptForm() {
+function ReceiptForm() {
   const [file, setFile] = useState<File | null>(null);
 
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -47,4 +47,4 @@ function UploadReceiptForm() {
   );
 }
 
-export default UploadReceiptForm;
+export default ReceiptForm;
