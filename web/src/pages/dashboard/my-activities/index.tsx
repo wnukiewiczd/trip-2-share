@@ -169,7 +169,7 @@ function Trend({ value }: { value: number }) {
 	);
 }
 
-export default function my_activities() {
+export default function MyActivities() {
 	const [timeType, setTimeType] = useState<"day" | "week" | "month">("day");
 	const trafficData = dashboardData.trafficData[timeType];
 	return (

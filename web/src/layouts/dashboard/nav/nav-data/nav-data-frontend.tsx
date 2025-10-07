@@ -13,7 +13,7 @@ export const frontendNavData: NavProps["data"] = [
 			},
 			{
 				title: "sys.nav.my_activities",
-				path: "/my_activities",
+				path: "/my-activities",
 				icon: <Icon icon="mdi:party-popper" size="24" />,
 			},
 		],

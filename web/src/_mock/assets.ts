@@ -93,11 +93,11 @@ const DASHBOARD_PERMISSION = {
 		{
 			id: "9710971640510357",
 			parentId: "9100714781927703",
-			label: "sys.nav.my_activities",
+			label: "sys.nav.my-activities",
 			name: "My activities",
 			type: PermissionType.MENU,
-			route: "my_activities",
-			component: "/dashboard/my_activities/index.tsx",
+			route: "my-activities",
+			component: "/dashboard/my-activities/index.tsx",
 		},
 	],
 };

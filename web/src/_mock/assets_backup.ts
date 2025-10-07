@@ -23,14 +23,14 @@ export const DB_MENU: Menu[] = [
 		component: "/pages/dashboard/workbench",
 	},
 	{
-		id: "my_activities",
+		id: "my-activities",
 		parentId: "group_dashboard",
-		name: "sys.nav.my_activities",
-		code: "my_activities",
+		name: "sys.nav.my-activities",
+		code: "my-activities",
 		icon: "mdi:party-popper",
 		type: MENU,
-		path: "/my_activities",
-		component: "/pages/dashboard/my_activities",
+		path: "/my-activities",
+		component: "/pages/dashboard/my-activities",
 	},
 
 	// group_pages
