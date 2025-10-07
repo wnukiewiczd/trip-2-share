@@ -12,9 +12,9 @@ export const frontendNavData: NavProps["data"] = [
 				icon: <Icon icon="local:ic-workbench" size="24" />,
 			},
 			{
-				title: "sys.nav.analysis",
-				path: "/analysis",
-				icon: <Icon icon="local:ic-analysis" size="24" />,
+				title: "sys.nav.my_activities",
+				path: "/my-activities",
+				icon: <Icon icon="mdi:party-popper" size="24" />,
 			},
 		],
 	},
