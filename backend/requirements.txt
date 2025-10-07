@@ -2,3 +2,5 @@ Django>=4.2
 djangorestframework>=3.14
 Pillow
 django-cors-headers
+easyocr
+numpy
