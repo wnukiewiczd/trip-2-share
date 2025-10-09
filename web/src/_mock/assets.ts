@@ -84,11 +84,11 @@ const DASHBOARD_PERMISSION = {
 		{
 			id: "8426999229400979",
 			parentId: "9100714781927703",
-			label: "sys.nav.workbench",
-			name: "Workbench",
+			label: "sys.nav.dashboard",
+			name: "dashboard",
 			type: PermissionType.MENU,
-			route: "workbench",
-			component: "/dashboard/workbench/index.tsx",
+			route: "dashboard",
+			component: "/dashboard/dashboard/index.tsx",
 		},
 		{
 			id: "9710971640510357",
