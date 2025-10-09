@@ -15,40 +15,40 @@ import { rgbAlpha } from "@/utils/theme";
 import { useState } from "react";
 import BannerCard from "./banner-card";
 
-const quickStats = [
-	{
-		icon: "solar:wallet-outline",
-		label: "All Earnings",
-		value: "$3,020",
-		percent: 30.6,
-		color: "#3b82f6",
-		chart: [12, 18, 14, 16, 12, 10, 14, 18, 16, 14, 12, 10],
-	},
-	{
-		icon: "solar:graph-outline",
-		label: "Page Views",
-		value: "290K+",
-		percent: 30.6,
-		color: "#f59e42",
-		chart: [8, 12, 10, 14, 18, 16, 14, 12, 10, 14, 18, 16],
-	},
-	{
-		icon: "solar:checklist-outline",
-		label: "Total Task",
-		value: "839",
-		percent: 0,
-		color: "#10b981",
-		chart: [10, 14, 12, 16, 18, 14, 12, 10, 14, 18, 16, 12],
-	},
-	{
-		icon: "solar:download-outline",
-		label: "Download",
-		value: "2,067",
-		percent: -30.6,
-		color: "#ef4444",
-		chart: [16, 14, 12, 10, 14, 18, 16, 12, 10, 14, 18, 16],
-	},
-];
+// const quickStats = [
+// 	{
+// 		icon: "solar:wallet-outline",
+// 		label: "All Earnings",
+// 		value: "$3,020",
+// 		percent: 30.6,
+// 		color: "#3b82f6",
+// 		chart: [12, 18, 14, 16, 12, 10, 14, 18, 16, 14, 12, 10],
+// 	},
+// 	{
+// 		icon: "solar:graph-outline",
+// 		label: "Page Views",
+// 		value: "290K+",
+// 		percent: 30.6,
+// 		color: "#f59e42",
+// 		chart: [8, 12, 10, 14, 18, 16, 14, 12, 10, 14, 18, 16],
+// 	},
+// 	{
+// 		icon: "solar:checklist-outline",
+// 		label: "Total Task",
+// 		value: "839",
+// 		percent: 0,
+// 		color: "#10b981",
+// 		chart: [10, 14, 12, 16, 18, 14, 12, 10, 14, 18, 16, 12],
+// 	},
+// 	{
+// 		icon: "solar:download-outline",
+// 		label: "Download",
+// 		value: "2,067",
+// 		percent: -30.6,
+// 		color: "#ef4444",
+// 		chart: [16, 14, 12, 10, 14, 18, 16, 12, 10, 14, 18, 16],
+// 	},
+// ];
 
 const monthlyRevenue = {
 	series: [
@@ -61,20 +61,20 @@ const monthlyRevenue = {
 	percent: 5.44,
 };
 
-const projectTasks = [
-	{ label: "Horizontal Layout", color: "#3b82f6" },
-	{ label: "Invoice Generator", color: "#f59e42" },
-	{ label: "Package Upgrades", color: "#fbbf24" },
-	{ label: "Figma Auto Layout", color: "#10b981" },
-];
+// const projectTasks = [
+// 	{ label: "Horizontal Layout", color: "#3b82f6" },
+// 	{ label: "Invoice Generator", color: "#f59e42" },
+// 	{ label: "Package Upgrades", color: "#fbbf24" },
+// 	{ label: "Figma Auto Layout", color: "#10b981" },
+// ];
 
-const projectUsers = [
-	{ avatar: avatar1, name: "John" },
-	{ avatar: avatar2, name: "Wiliam" },
-	{ avatar: avatar3, name: "Kevin" },
-	{ avatar: avatar4, name: "Maciej" },
-	{ avatar: avatar5, name: "Kamil" },
-];
+// const projectUsers = [
+// 	{ avatar: avatar1, name: "John" },
+// 	{ avatar: avatar2, name: "Wiliam" },
+// 	{ avatar: avatar3, name: "Kevin" },
+// 	{ avatar: avatar4, name: "Maciej" },
+// 	{ avatar: avatar5, name: "Kamil" },
+// ];
 const transactions = [
 	{ icon: "mdi:spotify", name: "Spotify Music", id: "#T11032", amount: 10000, time: "06:30 pm", status: "up" },
 	{ icon: "mdi:medium", name: "Medium", id: "#T11032", amount: -26, time: "08:30 pm", status: "down" },
@@ -82,18 +82,18 @@ const transactions = [
 	{ icon: "mdi:taxi", name: "Ola Cabs", id: "#T11032", amount: 210000, time: "07:40 pm", status: "up" },
 ];
 
-const totalIncome = {
+const numberOfActivities = {
 	series: [44, 55, 41, 17],
-	labels: ["Income", "Download", "Rent", "Views"],
+	labels: ["Pub", "Mountains", "Shops", "Meetings"],
 	details: [
-		{ label: "Income", value: 23876 },
-		{ label: "Download", value: 23876 },
-		{ label: "Rent", value: 23876 },
-		{ label: "Views", value: 23876 },
+		{ label: "Pub", value: 23876 },
+		{ label: "Mountains", value: 23876 },
+		{ label: "Shops", value: 23876 },
+		{ label: "Meetings", value: 23876 },
 	],
 };
 
-export default function Workbench() {
+export default function Dashboard() {
 	const [activeTab, setActiveTab] = useState("All Transaction");
 	const chartOptions = useChart({
 		xaxis: { categories: monthlyRevenue.categories },
@@ -105,7 +105,7 @@ export default function Workbench() {
 		legend: { show: false },
 	});
 	const donutOptions = useChart({
-		labels: totalIncome.labels,
+		labels: numberOfActivities.labels,
 		legend: { show: false },
 		dataLabels: { enabled: false },
 		plotOptions: { pie: { donut: { size: "70%" } } },
@@ -115,9 +115,9 @@ export default function Workbench() {
 
 	return (
 		<div className="flex flex-col gap-4 w-full">
-			<BannerCard />
+			{/* <BannerCard /> */}
 			{/* 顶部四个统计卡片 */}
-			<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+			{/* <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
 				{quickStats.map((stat) => (
 					<Card key={stat.label} className="flex flex-col justify-between h-full">
 						<CardContent className="flex flex-col gap-2 p-4">
@@ -161,9 +161,9 @@ export default function Workbench() {
 						</CardContent>
 					</Card>
 				))}
-			</div>
+			</div> */}
 
-			{/* 月度收入+项目进度区块 */}
+			{/* 月度收入+项目进度区块
 			<div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
 				<Card className="lg:col-span-2">
 					<CardContent className="p-6">
@@ -200,9 +200,9 @@ export default function Workbench() {
 						<Icon icon="mdi:plus" size={18} /> Add task
 					</Button>
 				</Card>
-			</div>
+			</div> */}
 
-			{/* 项目概览区块 */}
+			{/* 项目概览区块
 			<div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
 				<Card className="lg:col-span-2 flex flex-col gap-4 p-6">
 					<Text variant="body2" className="font-semibold mb-2">
@@ -257,16 +257,16 @@ export default function Workbench() {
 						<Icon icon="mdi:plus" size={20} />
 					</Button>
 				</Card>
-			</div>
+			</div> */}
 
 			{/* 交易+收入区块 */}
 			<div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
 				<Card className="lg:col-span-2 flex flex-col p-6">
 					<div className="flex items-center gap-4 mb-4">
 						<Text variant="body2" className="font-semibold">
-							Transactions
+							Expenses
 						</Text>
-						<div className="flex gap-2">
+						{/* <div className="flex gap-2">
 							{["All Transaction", "Success", "Pending"].map((tab) => (
 								<Button
 									key={tab}
@@ -277,7 +277,7 @@ export default function Workbench() {
 									{tab}
 								</Button>
 							))}
-						</div>
+						</div> */}
 					</div>
 					<div className="flex-1 overflow-x-auto">
 						<table className="w-full text-sm">
@@ -320,12 +320,12 @@ export default function Workbench() {
 				</Card>
 				<Card className="flex flex-col p-6">
 					<Text variant="body2" className="font-semibold  mb-2">
-						Total Income
+						Number of activities
 					</Text>
 					<div className="flex-1 flex flex-col items-center justify-center">
-						<Chart type="donut" height={180} options={donutOptions} series={totalIncome.series} />
+						<Chart type="donut" height={180} options={donutOptions} series={numberOfActivities.series} />
 						<div className="w-full mt-4">
-							{totalIncome.details.map((item, i) => (
+							{numberOfActivities.details.map((item, i) => (
 								<div key={item.label} className="flex items-center justify-between mb-2">
 									<div className="flex items-center gap-2">
 										<span

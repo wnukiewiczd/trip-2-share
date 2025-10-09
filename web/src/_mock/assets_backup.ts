@@ -13,14 +13,14 @@ export const DB_MENU: Menu[] = [
 
 	// group_dashboard
 	{
-		id: "workbench",
+		id: "dashboard",
 		parentId: "group_dashboard",
-		name: "sys.nav.workbench",
-		code: "workbench",
-		icon: "local:ic-workbench",
+		name: "sys.nav.dashboard",
+		code: "dashboard",
+		icon: "material-symbols:dashboard",
 		type: MENU,
-		path: "/workbench",
-		component: "/pages/dashboard/workbench",
+		path: "/dashboard",
+		component: "/pages/dashboard/dashboard",
 	},
 	{
 		id: "my-activities",

@@ -31,7 +31,7 @@ export default function BannerCard() {
 								Explore Redesigned {GLOBAL_CONFIG.appName}
 							</Title>
 							<Text className="text-white">
-								The rand new User Interface with power of Shadcn/ui Components. Explore the Endless possibilities with{" "}
+								At the start, I wanted to remove this banner, but if there was a link to download our app, it would be cool. Explore the Endless possibilities with{" "}
 								{GLOBAL_CONFIG.appName}.
 							</Text>
 
@@ -41,7 +41,7 @@ export default function BannerCard() {
 								onClick={() => window.open("https://discord.gg/fXemAXVNDa")}
 							>
 								<Icon icon="carbon:logo-discord" size={24} />
-								<span className="ml-2 font-black">Join Discord</span>
+								<span className="ml-2 font-black">Download Trip-2-Share</span>
 							</Button>
 						</div>
 					</div>
