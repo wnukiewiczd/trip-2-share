@@ -236,9 +236,9 @@ export const frontendNavData: NavProps["data"] = [
 				],
 			},
 			{
-				title: "sys.nav.blank",
-				path: "/blank",
-				icon: <Icon icon="local:ic-blank" size="24" />,
+				title: "sys.nav.about_us",
+				path: "/about-us",
+				icon: <Icon icon="mdi:account-group" size="24" />,
 			},
 		],
 	},

@@ -459,7 +459,7 @@ const OTHERS_PERMISSION = [
 		type: PermissionType.MENU,
 		route: "label",
 		newFeature: true,
-		component: "/sys/others/blank.tsx",
+		component: "/sys/others/about-us.tsx",
 	},
 	{
 		id: "5733704222120995",
@@ -496,12 +496,12 @@ const OTHERS_PERMISSION = [
 	{
 		id: "0941594969900756",
 		parentId: "",
-		label: "sys.nav.blank",
+		label: "sys.nav.about-us",
 		name: "Disabled",
 		icon: "local:ic-blank",
 		type: PermissionType.MENU,
-		route: "blank",
-		component: "/sys/others/blank.tsx",
+		route: "about-us",
+		component: "/sys/others/about-us.tsx",
 	},
 ];
 
