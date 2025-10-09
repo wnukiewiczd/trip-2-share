@@ -4,7 +4,7 @@ import { Component } from "./utils";
 
 export function getFrontendDashboardRoutes(): RouteObject[] {
 	const frontendDashboardRoutes: RouteObject[] = [
-		{ path: "workbench", element: Component("/pages/dashboard/workbench") },
+		{ path: "dashboard", element: Component("/pages/dashboard/dashboard") },
 		{ path: "my-activities", element: Component("/pages/dashboard/my-activities") },
 		{
 			path: "components",
