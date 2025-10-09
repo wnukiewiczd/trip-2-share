@@ -133,7 +133,7 @@
 				"index": "User",
 				"profile": "Profile"
 			},
-			"workbench": "Workbench"
+			"dashboard": "Dashboard"
 		},
 		"settings": {
 			"accordion": "Accordion Menu",
