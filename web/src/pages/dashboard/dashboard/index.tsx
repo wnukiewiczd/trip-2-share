@@ -14,6 +14,7 @@ import { Text, Title } from "@/ui/typography";
 import { rgbAlpha } from "@/utils/theme";
 import { useState } from "react";
 import BannerCard from "./banner-card";
+import { useTranslation } from "react-i18next";
 
 // const quickStats = [
 // 	{
@@ -82,19 +83,27 @@ const transactions = [
 	{ icon: "mdi:taxi", name: "Ola Cabs", id: "#T11032", amount: 210000, time: "07:40 pm", status: "up" },
 ];
 
-const numberOfActivities = {
-	series: [44, 55, 41, 17],
-	labels: ["Pub", "Mountains", "Shops", "Meetings"],
-	details: [
-		{ label: "Pub", value: 23876 },
-		{ label: "Mountains", value: 23876 },
-		{ label: "Shops", value: 23876 },
-		{ label: "Meetings", value: 23876 },
-	],
-};
 
 export default function Dashboard() {
+	const { t } = useTranslation();
 	const [activeTab, setActiveTab] = useState("All Transaction");
+
+	const numberOfActivities = {
+	series: [44, 55, 41, 17],
+	labels: [
+            t("sys.dashboard.pub"),
+            t("sys.dashboard.mountains"),
+            t("sys.dashboard.shops"),
+            t("sys.dashboard.meetings")
+        ],
+	 details: [
+            { label: t("sys.dashboard.pub"), value: 23876 },
+            { label: t("sys.dashboard.mountains"), value: 23876 },
+            { label: t("sys.dashboard.shops"), value: 23876 },
+            { label: t("sys.dashboard.meetings"), value: 23876 },
+        ],
+};
+
 	const chartOptions = useChart({
 		xaxis: { categories: monthlyRevenue.categories },
 		chart: { toolbar: { show: false } },
@@ -264,7 +273,7 @@ export default function Dashboard() {
 				<Card className="lg:col-span-2 flex flex-col p-6">
 					<div className="flex items-center gap-4 mb-4">
 						<Text variant="body2" className="font-semibold">
-							Expenses
+							{t("sys.dashboard.expenses")}
 						</Text>
 						{/* <div className="flex gap-2">
 							{["All Transaction", "Success", "Pending"].map((tab) => (
@@ -313,14 +322,14 @@ export default function Dashboard() {
 					</div>
 					<div className="flex items-center justify-between mt-4 gap-2">
 						<Button variant="outline" className="flex-1">
-							View all
+							{t("sys.dashboard.viewAll")}
 						</Button>
-						<Button className="flex-1">Create new</Button>
+						<Button className="flex-1">{t("sys.dashboard.createNew")}</Button>
 					</div>
 				</Card>
 				<Card className="flex flex-col p-6">
 					<Text variant="body2" className="font-semibold  mb-2">
-						Number of activities
+						{t("sys.dashboard.numberOfActivities")}
 					</Text>
 					<div className="flex-1 flex flex-col items-center justify-center">
 						<Chart type="donut" height={180} options={donutOptions} series={numberOfActivities.series} />

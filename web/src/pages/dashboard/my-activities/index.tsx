@@ -4,6 +4,7 @@ import { Progress } from "@/ui/progress";
 import { Title } from "@/ui/typography";
 import { cn } from "@/utils";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 
 const dashboardData = {
@@ -170,6 +171,7 @@ function Trend({ value }: { value: number }) {
 }
 
 export default function MyActivities() {
+	 const { t } = useTranslation();
 	const [timeType, setTimeType] = useState<"day" | "week" | "month">("day");
 	const trafficData = dashboardData.trafficData[timeType];
 	return (
@@ -180,7 +182,7 @@ export default function MyActivities() {
 					<CardHeader className="flex flex-row items-center justify-between pb-2">
 						<CardTitle>
 							<Title as="h3" className="text-lg">
-								My activities
+								 {t("sys.my_activities.my_activities")}
 							</Title>
 						</CardTitle>
 					</CardHeader>
