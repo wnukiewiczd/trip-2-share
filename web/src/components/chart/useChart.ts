@@ -7,6 +7,7 @@ import { useSettings } from "@/store/settingStore";
 import { breakpointsTokens } from "@/theme/tokens/breakpoints";
 import { paletteColors, presetsColors } from "@/theme/tokens/color";
 import type { ThemeColorPresets, ThemeMode } from "@/types/enum";
+import { useTranslation } from "react-i18next";
 
 export function useChart(options: ApexOptions) {
 	const { themeColorPresets, themeMode } = useSettings();
@@ -16,9 +17,10 @@ export function useChart(options: ApexOptions) {
 }
 
 const baseCharOptions = (themeMode: ThemeMode, themeColorPresets: ThemeColorPresets): ApexOptions => {
+	const { t } = useTranslation();
 	const LABEL_TOTAL = {
 		show: true,
-		label: "Total",
+		label:  t("sys.dashboard.total"),
 		color: themeVars.colors.text.secondary,
 		fontSize: themeVars.typography.fontSize.sm,
 		lineHeight: themeVars.typography.lineHeight.tight,

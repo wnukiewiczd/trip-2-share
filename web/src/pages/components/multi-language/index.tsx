@@ -36,8 +36,8 @@ export default function MultiLanguagePage() {
 							<label htmlFor="en_US">English</label>
 						</div>
 						<div className="flex items-center space-x-2">
-							<RadioGroupItem value={LocalEnum.zh_CN} id="zh_CN" />
-							<label htmlFor="zh_CN">Chinese</label>
+							<RadioGroupItem value={LocalEnum.pl_PL} id="pl_PL" />
+							<label htmlFor="pl_PL">Polski</label>
 						</div>
 					</RadioGroup>
 
