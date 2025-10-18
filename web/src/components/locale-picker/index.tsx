@@ -23,7 +23,7 @@ export default function LocalePicker() {
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>
-				<Button variant="ghost" size="icon" className="rounded-full">
+				<Button variant="outline" size="icon" className="rounded-full bg-background">
 					<Icon icon={`local:${LANGUAGE_MAP[locale].icon}`} size="20" />
 				</Button>
 			</DropdownMenuTrigger>

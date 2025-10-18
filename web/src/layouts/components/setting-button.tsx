@@ -79,8 +79,8 @@ export default function SettingButton() {
 	return (
 		<Sheet modal={false}>
 			<SheetTrigger asChild>
-				<Button variant="ghost" size="icon" className="rounded-full animate-slow-spin">
-					<Icon icon="local:ic-setting" size={24} />
+				<Button variant="outline" size="icon" className="rounded-full animate-slow-spin bg-background">
+    				<Icon icon="local:ic-setting" size={24} />
 				</Button>
 			</SheetTrigger>
 			<SheetContent style={sheetContentBgStyle} className="gap-0" onOpenAutoFocus={(e) => e.preventDefault()}>
