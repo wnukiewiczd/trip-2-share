@@ -1,4 +1,4 @@
-import Logo from "@/assets/icons/ic-logo-badge.svg";
+import Logo from "@/assets/icons/AppIcons_no_text/bez-napisu-512.png";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { QueryClient } from "@tanstack/react-query";
 import { Helmet, HelmetProvider } from "react-helmet-async";
