@@ -9,7 +9,7 @@ export default function ProfileTab() {
     const AboutItems = [
         {
             icon: <Icon icon="fa-solid:user" size={18} />,
-            label: t("sys.nav.fullName"),
+             label: t("sys.profile.fullName"),
             val: username,
         },
         {
