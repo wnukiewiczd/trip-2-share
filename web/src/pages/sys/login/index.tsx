@@ -1,4 +1,4 @@
-import PlaceholderImg from "@/assets/icons/AppIcons_text/appstore.png";
+import PlaceholderImg from "@/assets/icons/AppIcons_text/playstore.png";
 import LocalePicker from "@/components/locale-picker";
 import Logo from "@/components/logo";
 import { GLOBAL_CONFIG } from "@/global-config";
