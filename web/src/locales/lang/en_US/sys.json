@@ -11,8 +11,8 @@
 			"meetings": "Meetings",
 			"total": "Total"
 		},
-		"my_activities":{
-			"my_activities": "My Activities"
+		"activities":{
+			"activities": "My Activities"
 		},
 		"aboutUs": {
             "title": "About the trip-2-share project",
@@ -111,7 +111,7 @@
 			"others": "Others",
 			"ui": "UI",
 			"custom_ui_components": "Custom UI Components",
-			"my_activities": "My Activities",
+			"activities": "My Activities",
 			"animate": "Animate",
 			"about_us": "About Us",
 			"blog": "Blog",
