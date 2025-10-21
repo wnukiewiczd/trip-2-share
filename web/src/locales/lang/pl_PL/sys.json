@@ -11,8 +11,8 @@
 			"meetings": "Spotkania",
 			"total": "Łącznie"
 		},
-		"my_activities":{
-			"my_activities": "Moje aktywności"
+		"activities":{
+			"activities": "Moje aktywności"
 		},
 		 "profile": {
             "about": "O użytkowniku",
@@ -125,7 +125,7 @@
             "others": "Inne",
             "ui": "UI",
             "custom_ui_components": "Niestandardowe komponenty UI",
-            "my_activities": "Moje aktywności",
+            "activities": "Moje aktywności",
             "management": "Zarządzanie",
             "user": {
                 "index": "Użytkownik",

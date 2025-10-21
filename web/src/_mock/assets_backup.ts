@@ -20,17 +20,17 @@ export const DB_MENU: Menu[] = [
 		icon: "material-symbols:dashboard",
 		type: MENU,
 		path: "/dashboard",
-		component: "/pages/dashboard/dashboard",
+		component: "/pages/dashboard",
 	},
 	{
-		id: "my-activities",
+		id: "activities",
 		parentId: "group_dashboard",
-		name: "sys.nav.my-activities",
-		code: "my-activities",
+		name: "sys.nav.activities",
+		code: "activities",
 		icon: "mdi:party-popper",
 		type: MENU,
-		path: "/my-activities",
-		component: "/pages/dashboard/my-activities",
+		path: "/activities",
+		component: "/pages/activities",
 	},
 
 	// group_pages
