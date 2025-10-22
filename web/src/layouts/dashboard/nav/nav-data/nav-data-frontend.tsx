@@ -11,8 +11,8 @@ export const frontendNavData: NavProps["data"] = [
 				icon: <Icon icon="material-symbols:dashboard" size="24" />,
 			},
 			{
-				title: "sys.nav.my_activities",
-				path: "/my-activities",
+				title: "sys.nav.activities",
+				path: "/activities",
 				icon: <Icon icon="mdi:party-popper" size="24" />,
 			},
 			{
