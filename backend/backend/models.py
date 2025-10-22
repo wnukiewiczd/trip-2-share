@@ -50,7 +50,7 @@ class Receipt(models.Model):
     )
     date = models.DateTimeField(null=True, blank=True)
     details = models.JSONField()
-    total = models.FloatField(null=True)  # DOUBLE
+    total = models.FloatField(null=True) 
 
     class Meta:
         db_table = 'receipts'
