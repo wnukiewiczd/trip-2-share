@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { ArrowLeft, UserPlus, Edit2, Trash2, Calendar } from "lucide-react-native";
 import { AddParticipantModal } from "../../../components/modals/add-participant-modal";
 import DateTimePicker from "@react-native-community/datetimepicker";
+import { useTheme } from "@/theme/theme-provider";
 
 interface Participant {
 	id: string;
@@ -12,6 +13,8 @@ interface Participant {
 
 export default function CreateActivity() {
 	const router = useRouter();
+	const { colors } = useTheme();
+	const styles = makeStyles(colors);
 
 	const [activityName, setActivityName] = useState("");
 	const [activityDate, setActivityDate] = useState(new Date());
@@ -60,7 +63,6 @@ export default function CreateActivity() {
 
 	const handleSave = () => {
 		if (activityName.trim() && participants.length > 0) {
-			// Tutaj dodaj logikę zapisywania do API/store
 			Alert.alert("Sukces", "Aktywność została utworzona", [
 				{
 					text: "OK",
@@ -104,21 +106,18 @@ export default function CreateActivity() {
 
 	return (
 		<View style={styles.container}>
-			{/* Header */}
 			<View style={styles.header}>
 				<TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-					<ArrowLeft color="#111827" size={24} />
+					<ArrowLeft color={colors.primary} size={24} />
 				</TouchableOpacity>
 				<Text style={styles.headerTitle}>Nowa aktywność</Text>
 				<View style={{ width: 24 }} />
 			</View>
 
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-				{/* Form Card */}
 				<View style={styles.card}>
 					<Text style={styles.cardTitle}>Informacje podstawowe</Text>
 
-					{/* Activity Name */}
 					<View style={styles.inputGroup}>
 						<Text style={styles.label}>Nazwa aktywności</Text>
 						<TextInput
@@ -130,7 +129,6 @@ export default function CreateActivity() {
 						/>
 					</View>
 
-					{/* Activity Date */}
 					<View style={styles.inputGroup}>
 						<Text style={styles.label}>Data aktywności</Text>
 						<TouchableOpacity style={styles.dateButton} onPress={() => setShowDatePicker(true)}>
@@ -155,7 +153,6 @@ export default function CreateActivity() {
 					)}
 				</View>
 
-				{/* Participants Card */}
 				<View style={styles.card}>
 					<View style={styles.participantsHeader}>
 						<Text style={styles.cardTitle}>Uczestnicy ({participants.length})</Text>
@@ -187,14 +184,12 @@ export default function CreateActivity() {
 					)}
 				</View>
 
-				{/* Validation Message */}
 				{!isFormValid && (
 					<View style={styles.validationMessage}>
 						<Text style={styles.validationText}>Wypełnij wszystkie pola i dodaj co najmniej jednego uczestnika</Text>
 					</View>
 				)}
 
-				{/* Save Button */}
 				<TouchableOpacity
 					style={[styles.saveButton, !isFormValid && styles.saveButtonDisabled]}
 					onPress={handleSave}
@@ -216,183 +211,184 @@ export default function CreateActivity() {
 	);
 }
 
-const styles = StyleSheet.create({
-	container: {
-		flex: 1,
-		backgroundColor: "#F9FAFB",
-	},
-	header: {
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "space-between",
-		paddingHorizontal: 16,
-		paddingTop: 60,
-		paddingBottom: 16,
-		backgroundColor: "#FFFFFF",
-		borderBottomWidth: 1,
-		borderBottomColor: "#E5E7EB",
-	},
-	backButton: {
-		padding: 4,
-	},
-	headerTitle: {
-		fontSize: 18,
-		fontWeight: "600",
-		color: "#111827",
-	},
-	content: {
-		flex: 1,
-		padding: 16,
-	},
-	card: {
-		backgroundColor: "#FFFFFF",
-		borderRadius: 12,
-		padding: 16,
-		marginBottom: 16,
-		borderWidth: 1,
-		borderColor: "#E5E7EB",
-	},
-	cardTitle: {
-		fontSize: 16,
-		fontWeight: "600",
-		color: "#111827",
-		marginBottom: 16,
-	},
-	inputGroup: {
-		marginBottom: 16,
-	},
-	label: {
-		fontSize: 14,
-		fontWeight: "500",
-		color: "#374151",
-		marginBottom: 8,
-	},
-	input: {
-		height: 48,
-		borderWidth: 1,
-		borderColor: "#D1D5DB",
-		borderRadius: 8,
-		paddingHorizontal: 16,
-		fontSize: 16,
-		color: "#111827",
-		backgroundColor: "#FFFFFF",
-	},
-	dateButton: {
-		flexDirection: "row",
-		alignItems: "center",
-		gap: 12,
-		height: 48,
-		borderWidth: 1,
-		borderColor: "#D1D5DB",
-		borderRadius: 8,
-		paddingHorizontal: 16,
-		backgroundColor: "#FFFFFF",
-	},
-	dateText: {
-		fontSize: 16,
-		color: "#111827",
-	},
-	participantsHeader: {
-		flexDirection: "row",
-		justifyContent: "space-between",
-		alignItems: "center",
-		marginBottom: 16,
-	},
-	addButton: {
-		flexDirection: "row",
-		alignItems: "center",
-		gap: 6,
-		backgroundColor: "#10B981",
-		paddingHorizontal: 12,
-		paddingVertical: 8,
-		borderRadius: 6,
-	},
-	addButtonText: {
-		fontSize: 14,
-		fontWeight: "600",
-		color: "#FFFFFF",
-	},
-	participantItem: {
-		flexDirection: "row",
-		justifyContent: "space-between",
-		alignItems: "center",
-		paddingVertical: 12,
-	},
-	participantInfo: {
-		flexDirection: "row",
-		alignItems: "center",
-		gap: 12,
-		flex: 1,
-	},
-	avatar: {
-		width: 40,
-		height: 40,
-		borderRadius: 20,
-		backgroundColor: "#10B981",
-		justifyContent: "center",
-		alignItems: "center",
-	},
-	avatarText: {
-		fontSize: 16,
-		fontWeight: "600",
-		color: "#FFFFFF",
-	},
-	participantName: {
-		fontSize: 16,
-		color: "#111827",
-	},
-	participantActions: {
-		flexDirection: "row",
-		gap: 8,
-	},
-	actionButton: {
-		width: 36,
-		height: 36,
-		borderRadius: 18,
-		justifyContent: "center",
-		alignItems: "center",
-		backgroundColor: "#F3F4F6",
-	},
-	separator: {
-		height: 1,
-		backgroundColor: "#E5E7EB",
-	},
-	emptyState: {
-		paddingVertical: 32,
-		alignItems: "center",
-	},
-	emptyText: {
-		fontSize: 14,
-		color: "#6B7280",
-		textAlign: "center",
-	},
-	validationMessage: {
-		backgroundColor: "#FEF2F2",
-		borderRadius: 8,
-		padding: 12,
-		marginBottom: 16,
-		borderWidth: 1,
-		borderColor: "#FEE2E2",
-	},
-	validationText: {
-		fontSize: 14,
-		color: "#DC2626",
-		textAlign: "center",
-	},
-	saveButton: {
-		height: 48,
-		backgroundColor: "#10B981",
-		borderRadius: 8,
-		justifyContent: "center",
-		alignItems: "center",
-		marginBottom: 24,
-	},
-	saveButtonDisabled: {
-		backgroundColor: "#D1D5DB",
-	},
-	saveButtonText: {
-		fontSize: 16,
-		fontWeight: "600",
-		color: "#FFFFFF",
-	},
-});
+const makeStyles = (colors: any) =>
+	StyleSheet.create({
+		container: {
+			flex: 1,
+			backgroundColor: colors.background,
+		},
+		header: {
+			flexDirection: "row",
+			alignItems: "center",
+			justifyContent: "space-between",
+			paddingHorizontal: 16,
+			paddingTop: 60,
+			paddingBottom: 16,
+			backgroundColor: colors.background,
+			borderBottomWidth: 1,
+			borderBottomColor: colors.border,
+		},
+		backButton: {
+			padding: 4,
+		},
+		headerTitle: {
+			fontSize: 18,
+			fontWeight: "600",
+			color: colors.primary,
+		},
+		content: {
+			flex: 1,
+			padding: 16,
+		},
+		card: {
+			backgroundColor: colors.background,
+			borderRadius: 12,
+			padding: 16,
+			marginBottom: 16,
+			borderWidth: 1,
+			borderColor: colors.border,
+		},
+		cardTitle: {
+			fontSize: 16,
+			fontWeight: "600",
+			color: colors.text,
+			marginBottom: 16,
+		},
+		inputGroup: {
+			marginBottom: 16,
+		},
+		label: {
+			fontSize: 14,
+			fontWeight: "500",
+			color: colors.text,
+			marginBottom: 8,
+		},
+		input: {
+			height: 48,
+			borderWidth: 1,
+			borderColor: colors.border,
+			borderRadius: 8,
+			paddingHorizontal: 16,
+			fontSize: 16,
+			color: colors.text,
+			backgroundColor: colors.background,
+		},
+		dateButton: {
+			flexDirection: "row",
+			alignItems: "center",
+			gap: 12,
+			height: 48,
+			borderWidth: 1,
+			borderColor: colors.border,
+			borderRadius: 8,
+			paddingHorizontal: 16,
+			backgroundColor: colors.background,
+		},
+		dateText: {
+			fontSize: 16,
+			color: colors.text,
+		},
+		participantsHeader: {
+			flexDirection: "row",
+			justifyContent: "space-between",
+			alignItems: "center",
+			marginBottom: 16,
+		},
+		addButton: {
+			flexDirection: "row",
+			alignItems: "center",
+			gap: 6,
+			backgroundColor: colors.primary,
+			paddingHorizontal: 12,
+			paddingVertical: 8,
+			borderRadius: 6,
+		},
+		addButtonText: {
+			fontSize: 14,
+			fontWeight: "600",
+			color: colors.onPrimary,
+		},
+		participantItem: {
+			flexDirection: "row",
+			justifyContent: "space-between",
+			alignItems: "center",
+			paddingVertical: 12,
+		},
+		participantInfo: {
+			flexDirection: "row",
+			alignItems: "center",
+			gap: 12,
+			flex: 1,
+		},
+		avatar: {
+			width: 40,
+			height: 40,
+			borderRadius: 20,
+			backgroundColor: colors.primary,
+			justifyContent: "center",
+			alignItems: "center",
+		},
+		avatarText: {
+			fontSize: 16,
+			fontWeight: "600",
+			color: colors.onPrimary,
+		},
+		participantName: {
+			fontSize: 16,
+			color: colors.text,
+		},
+		participantActions: {
+			flexDirection: "row",
+			gap: 8,
+		},
+		actionButton: {
+			width: 36,
+			height: 36,
+			borderRadius: 18,
+			justifyContent: "center",
+			alignItems: "center",
+			backgroundColor: colors.secondary,
+		},
+		separator: {
+			height: 1,
+			backgroundColor: colors.border,
+		},
+		emptyState: {
+			paddingVertical: 32,
+			alignItems: "center",
+		},
+		emptyText: {
+			fontSize: 14,
+			color: colors.secondary,
+			textAlign: "center",
+		},
+		validationMessage: {
+			backgroundColor: colors.error,
+			borderRadius: 8,
+			padding: 12,
+			marginBottom: 16,
+			borderWidth: 1,
+			borderColor: colors.error,
+		},
+		validationText: {
+			fontSize: 14,
+			color: colors.onError,
+			textAlign: "center",
+		},
+		saveButton: {
+			height: 48,
+			backgroundColor: colors.primary,
+			borderRadius: 8,
+			justifyContent: "center",
+			alignItems: "center",
+			marginBottom: 24,
+		},
+		saveButtonDisabled: {
+			backgroundColor: colors.disabled,
+		},
+		saveButtonText: {
+			fontSize: 16,
+			fontWeight: "600",
+			color: colors.onPrimary,
+		},
+	});

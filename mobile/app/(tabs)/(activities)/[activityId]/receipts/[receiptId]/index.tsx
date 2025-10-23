@@ -1,8 +1,205 @@
 import React, { useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, FlatList, Alert } from "react-native";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, FlatList } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { ArrowLeft, Calendar, User, Edit, Share2, Receipt as ReceiptIcon } from "lucide-react-native";
 import { Picker } from "@react-native-picker/picker";
+import { useTheme } from "@/theme/theme-provider";
+import { ThemePallete } from "@/theme/types";
+
+interface Product {
+	id: string;
+	name: string;
+	quantity: number;
+	price: number;
+	totalPrice: number;
+}
+
+const makeStyles = (colors: ThemePallete) =>
+	StyleSheet.create({
+		container: {
+			flex: 1,
+			backgroundColor: colors.background,
+		},
+		header: {
+			flexDirection: "row",
+			alignItems: "center",
+			justifyContent: "space-between",
+			paddingHorizontal: 16,
+			paddingTop: 60,
+			paddingBottom: 16,
+			backgroundColor: colors.background,
+			borderBottomWidth: 1,
+			borderBottomColor: colors.border,
+		},
+		backButton: {
+			padding: 4,
+		},
+		headerTitle: {
+			fontSize: 18,
+			fontWeight: "600",
+			color: colors.primary,
+		},
+		content: {
+			flex: 1,
+			padding: 16,
+		},
+		card: {
+			backgroundColor: colors.background,
+			borderRadius: 16,
+			padding: 20,
+			marginBottom: 16,
+			borderWidth: 1,
+			borderColor: colors.border,
+		},
+		receiptHeader: {
+			flexDirection: "row",
+			alignItems: "center",
+			marginBottom: 24,
+		},
+		receiptIconContainer: {
+			width: 64,
+			height: 64,
+			borderRadius: 32,
+			backgroundColor: colors.success + "20",
+			justifyContent: "center",
+			alignItems: "center",
+			marginRight: 16,
+		},
+		receiptTitleContainer: {
+			flex: 1,
+		},
+		receiptName: {
+			fontSize: 20,
+			fontWeight: "600",
+			color: colors.text,
+			marginBottom: 4,
+		},
+		receiptStore: {
+			fontSize: 14,
+			color: colors.textSecondary,
+		},
+		detailsGrid: {
+			gap: 16,
+			marginBottom: 20,
+		},
+		detailItem: {
+			gap: 8,
+		},
+		detailLabel: {
+			flexDirection: "row",
+			alignItems: "center",
+			gap: 8,
+		},
+		detailLabelText: {
+			fontSize: 12,
+			fontWeight: "500",
+			color: colors.textSecondary,
+		},
+		detailValue: {
+			fontSize: 16,
+			color: colors.text,
+		},
+		pickerButton: {
+			height: 44,
+			borderWidth: 1,
+			borderColor: colors.border,
+			borderRadius: 8,
+			paddingHorizontal: 12,
+			justifyContent: "center",
+			backgroundColor: colors.background,
+		},
+		pickerButtonText: {
+			fontSize: 16,
+			color: colors.text,
+		},
+		picker: {
+			height: 150,
+		},
+		splitButton: {
+			flexDirection: "row",
+			alignItems: "center",
+			justifyContent: "center",
+			gap: 8,
+			height: 48,
+			backgroundColor: colors.primary,
+			borderRadius: 8,
+		},
+		splitButtonText: {
+			fontSize: 16,
+			fontWeight: "600",
+			color: colors.onPrimary,
+		},
+		productsHeader: {
+			flexDirection: "row",
+			justifyContent: "space-between",
+			alignItems: "center",
+			marginBottom: 16,
+		},
+		productsTitle: {
+			fontSize: 18,
+			fontWeight: "600",
+			color: colors.text,
+		},
+		editButton: {
+			flexDirection: "row",
+			alignItems: "center",
+			gap: 6,
+			backgroundColor: colors.primary,
+			padding: 8,
+			borderRadius: 8,
+		},
+		editButtonText: {
+			fontSize: 14,
+			fontWeight: "600",
+			color: colors.onPrimary,
+		},
+		productItem: {
+			flexDirection: "row",
+			justifyContent: "space-between",
+			alignItems: "center",
+			paddingVertical: 12,
+		},
+		productInfo: {
+			flex: 1,
+		},
+		productName: {
+			fontSize: 16,
+			color: colors.text,
+			marginBottom: 4,
+		},
+		productQuantity: {
+			fontSize: 14,
+			color: colors.textSecondary,
+		},
+		productTotal: {
+			fontSize: 16,
+			fontWeight: "600",
+			color: colors.text,
+		},
+		productSeparator: {
+			height: 1,
+			backgroundColor: colors.border,
+		},
+		totalContainer: {
+			flexDirection: "row",
+			justifyContent: "space-between",
+			alignItems: "center",
+			paddingTop: 16,
+			marginTop: 16,
+			borderTopWidth: 2,
+			borderTopColor: colors.border,
+		},
+		totalLabel: {
+			fontSize: 18,
+			fontWeight: "600",
+			color: colors.text,
+		},
+		totalAmount: {
+			fontSize: 24,
+			fontWeight: "700",
+			color: colors.primary,
+		},
+	});
 
 interface Product {
 	id: string;
@@ -15,8 +212,9 @@ interface Product {
 export default function ReceiptDetails() {
 	const router = useRouter();
 	const { id: activityId, id: receiptId } = useLocalSearchParams();
+	const { colors } = useTheme();
+	const styles = makeStyles(colors);
 
-	// Mock data
 	const [receiptData, setReceiptData] = useState({
 		id: receiptId as string,
 		name: "Biedronka - zakupy",
@@ -26,7 +224,6 @@ export default function ReceiptDetails() {
 		category: "Żywność",
 	});
 
-	// Mock users list
 	const users = [
 		{ id: "1", name: "Jan Kowalski" },
 		{ id: "2", name: "Anna Nowak" },
@@ -135,23 +332,18 @@ export default function ReceiptDetails() {
 
 	return (
 		<View style={styles.container}>
-			{/* Header */}
 			<View style={styles.header}>
 				<TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-					<ArrowLeft color="#111827" size={24} />
+					<ArrowLeft color={colors.primary} size={24} />
 				</TouchableOpacity>
 				<Text style={styles.headerTitle}>Szczegóły paragonu</Text>
-				<View style={{ width: 24 }} />
 				<TouchableOpacity onPress={handleEdit} style={styles.editButton}>
-					<Edit color="#10B981" size={18} />
 					<Text style={styles.editButtonText}>Edytuj</Text>
 				</TouchableOpacity>
 			</View>
 
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-				{/* Receipt Info Card */}
 				<View style={styles.card}>
-					{/* Receipt Icon & Name */}
 					<View style={styles.receiptHeader}>
 						<View style={styles.receiptIconContainer}>
 							<ReceiptIcon color="#10B981" size={32} />
@@ -162,7 +354,6 @@ export default function ReceiptDetails() {
 						</View>
 					</View>
 
-					{/* Receipt Details */}
 					<View style={styles.detailsGrid}>
 						<View style={styles.detailItem}>
 							<View style={styles.detailLabel}>
@@ -199,14 +390,12 @@ export default function ReceiptDetails() {
 						</View>
 					</View>
 
-					{/* Split Costs Button */}
 					<TouchableOpacity style={styles.splitButton} onPress={handleSplitCosts} activeOpacity={0.7}>
 						<Share2 color="#FFFFFF" size={18} />
 						<Text style={styles.splitButtonText}>Podziel koszty</Text>
 					</TouchableOpacity>
 				</View>
 
-				{/* Products List */}
 				<View style={styles.card}>
 					<View style={styles.productsHeader}>
 						<Text style={styles.productsTitle}>Produkty ({products.length})</Text>
@@ -220,7 +409,6 @@ export default function ReceiptDetails() {
 						ItemSeparatorComponent={() => <View style={styles.productSeparator} />}
 					/>
 
-					{/* Total */}
 					<View style={styles.totalContainer}>
 						<Text style={styles.totalLabel}>Suma</Text>
 						<Text style={styles.totalAmount}>{formatCurrency(totalAmount)}</Text>
@@ -230,186 +418,3 @@ export default function ReceiptDetails() {
 		</View>
 	);
 }
-
-const styles = StyleSheet.create({
-	container: {
-		flex: 1,
-		backgroundColor: "#F9FAFB",
-	},
-	header: {
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "space-between",
-		paddingHorizontal: 16,
-		paddingTop: 60,
-		paddingBottom: 16,
-		backgroundColor: "#FFFFFF",
-		borderBottomWidth: 1,
-		borderBottomColor: "#E5E7EB",
-	},
-	backButton: {
-		padding: 4,
-	},
-	headerTitle: {
-		fontSize: 18,
-		fontWeight: "600",
-		color: "#111827",
-	},
-	content: {
-		flex: 1,
-		padding: 16,
-	},
-	card: {
-		backgroundColor: "#FFFFFF",
-		borderRadius: 16,
-		padding: 20,
-		marginBottom: 16,
-		borderWidth: 1,
-		borderColor: "#E5E7EB",
-	},
-	receiptHeader: {
-		flexDirection: "row",
-		alignItems: "center",
-		marginBottom: 24,
-	},
-	receiptIconContainer: {
-		width: 64,
-		height: 64,
-		borderRadius: 32,
-		backgroundColor: "#D1FAE5",
-		justifyContent: "center",
-		alignItems: "center",
-		marginRight: 16,
-	},
-	receiptTitleContainer: {
-		flex: 1,
-	},
-	receiptName: {
-		fontSize: 20,
-		fontWeight: "600",
-		color: "#111827",
-		marginBottom: 4,
-	},
-	receiptStore: {
-		fontSize: 14,
-		color: "#6B7280",
-	},
-	detailsGrid: {
-		gap: 16,
-		marginBottom: 20,
-	},
-	detailItem: {
-		gap: 8,
-	},
-	detailLabel: {
-		flexDirection: "row",
-		alignItems: "center",
-		gap: 8,
-	},
-	detailLabelText: {
-		fontSize: 12,
-		fontWeight: "500",
-		color: "#6B7280",
-	},
-	detailValue: {
-		fontSize: 16,
-		color: "#111827",
-	},
-	pickerButton: {
-		height: 44,
-		borderWidth: 1,
-		borderColor: "#D1D5DB",
-		borderRadius: 8,
-		paddingHorizontal: 12,
-		justifyContent: "center",
-		backgroundColor: "#F9FAFB",
-	},
-	pickerButtonText: {
-		fontSize: 16,
-		color: "#111827",
-	},
-	picker: {
-		height: 150,
-	},
-	splitButton: {
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "center",
-		gap: 8,
-		height: 48,
-		backgroundColor: "#10B981",
-		borderRadius: 8,
-	},
-	splitButtonText: {
-		fontSize: 16,
-		fontWeight: "600",
-		color: "#FFFFFF",
-	},
-	productsHeader: {
-		flexDirection: "row",
-		justifyContent: "space-between",
-		alignItems: "center",
-		marginBottom: 16,
-	},
-	productsTitle: {
-		fontSize: 18,
-		fontWeight: "600",
-		color: "#111827",
-	},
-	editButton: {
-		flexDirection: "row",
-		alignItems: "center",
-		gap: 6,
-	},
-	editButtonText: {
-		fontSize: 14,
-		fontWeight: "600",
-		color: "#10B981",
-	},
-	productItem: {
-		flexDirection: "row",
-		justifyContent: "space-between",
-		alignItems: "center",
-		paddingVertical: 12,
-	},
-	productInfo: {
-		flex: 1,
-	},
-	productName: {
-		fontSize: 16,
-		color: "#111827",
-		marginBottom: 4,
-	},
-	productQuantity: {
-		fontSize: 14,
-		color: "#6B7280",
-	},
-	productTotal: {
-		fontSize: 16,
-		fontWeight: "600",
-		color: "#111827",
-	},
-	productSeparator: {
-		height: 1,
-		backgroundColor: "#E5E7EB",
-	},
-	totalContainer: {
-		flexDirection: "row",
-		justifyContent: "space-between",
-		alignItems: "center",
-		paddingTop: 16,
-		marginTop: 16,
-		borderTopWidth: 2,
-		borderTopColor: "#E5E7EB",
-	},
-	totalLabel: {
-		fontSize: 18,
-		fontWeight: "600",
-		color: "#111827",
-	},
-	totalAmount: {
-		fontSize: 24,
-		fontWeight: "700",
-		color: "#10B981",
-	},
-});

@@ -1,7 +1,8 @@
 import React from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, FlatList } from "react-native";
+import { View, Text, StyleSheet, TouchableOpacity, FlatList } from "react-native";
 import { useRouter } from "expo-router";
-import { Plus, Users, Calendar, DollarSign, ChevronRight } from "lucide-react-native";
+import { Plus, Users, Calendar, ChevronRight } from "lucide-react-native";
+import { useTheme } from "@/theme/theme-provider";
 
 interface Activity {
 	id: string;
@@ -54,6 +55,8 @@ const mockActivities: Activity[] = [
 
 export default function Activities() {
 	const router = useRouter();
+	const { colors } = useTheme();
+	const styles = makeStyles(colors);
 
 	const formatDate = (dateString: string) => {
 		const date = new Date(dateString);
@@ -96,18 +99,18 @@ export default function Activities() {
 					style={styles.arrowButton}
 					activeOpacity={0.6}
 				>
-					<ChevronRight color="#9CA3AF" size={20} />
+					<ChevronRight color={colors.primary} size={20} />
 				</TouchableOpacity>
 			</View>
 
 			<View style={styles.activityInfo}>
 				<View style={styles.infoRow}>
-					<Calendar color="#6B7280" size={16} />
+					<Calendar color={colors.primary} size={16} />
 					<Text style={styles.infoText}>{formatDate(item.date)}</Text>
 				</View>
 
 				<View style={styles.infoRow}>
-					<Users color="#6B7280" size={16} />
+					<Users color={colors.primary} size={16} />
 					<Text style={styles.infoText}>{item.participants} uczestników</Text>
 				</View>
 			</View>
@@ -128,7 +131,6 @@ export default function Activities() {
 
 	return (
 		<View style={styles.container}>
-			{/* Header */}
 			<View style={styles.header}>
 				<View>
 					<Text style={styles.title}>Aktywności</Text>
@@ -136,7 +138,6 @@ export default function Activities() {
 				</View>
 			</View>
 
-			{/* Activities List */}
 			{mockActivities.length > 0 ? (
 				<FlatList
 					data={mockActivities}
@@ -152,132 +153,132 @@ export default function Activities() {
 				</View>
 			)}
 
-			{/* Floating Action Button */}
 			<TouchableOpacity style={styles.fab} onPress={() => router.push("/(tabs)/(activities)/create")} activeOpacity={0.8}>
-				<Plus color="#FFFFFF" size={24} />
+				<Plus color={colors.onPrimary} size={24} />
 			</TouchableOpacity>
 		</View>
 	);
 }
 
-const styles = StyleSheet.create({
-	container: {
-		flex: 1,
-		backgroundColor: "#F9FAFB",
-	},
-	header: {
-		backgroundColor: "#FFFFFF",
-		paddingHorizontal: 24,
-		paddingTop: 60,
-		paddingBottom: 24,
-		borderBottomWidth: 1,
-		borderBottomColor: "#E5E7EB",
-	},
-	title: {
-		fontSize: 32,
-		fontWeight: "bold",
-		color: "#111827",
-		marginBottom: 4,
-	},
-	subtitle: {
-		fontSize: 14,
-		color: "#6B7280",
-	},
-	listContent: {
-		padding: 16,
-	},
-	activityCard: {
-		backgroundColor: "#FFFFFF",
-		borderRadius: 12,
-		padding: 16,
-		marginBottom: 12,
-		borderWidth: 1,
-		borderColor: "#E5E7EB",
-	},
-	activityHeader: {
-		flexDirection: "row",
-		justifyContent: "space-between",
-		alignItems: "center",
-		marginBottom: 12,
-	},
-	activityName: {
-		fontSize: 18,
-		fontWeight: "600",
-		color: "#111827",
-		flex: 1,
-	},
-	activityInfo: {
-		gap: 8,
-		marginBottom: 16,
-	},
-	infoRow: {
-		flexDirection: "row",
-		alignItems: "center",
-		gap: 8,
-	},
-	infoText: {
-		fontSize: 14,
-		color: "#6B7280",
-	},
-	activityFooter: {
-		flexDirection: "row",
-		justifyContent: "space-between",
-		paddingTop: 16,
-		borderTopWidth: 1,
-		borderTopColor: "#E5E7EB",
-	},
-	footerLabel: {
-		fontSize: 12,
-		color: "#6B7280",
-		marginBottom: 4,
-	},
-	totalAmount: {
-		fontSize: 16,
-		fontWeight: "600",
-		color: "#111827",
-	},
-	balanceContainer: {
-		alignItems: "flex-end",
-	},
-	balance: {
-		fontSize: 16,
-		fontWeight: "600",
-	},
-	emptyState: {
-		flex: 1,
-		justifyContent: "center",
-		alignItems: "center",
-		padding: 24,
-	},
-	emptyTitle: {
-		fontSize: 20,
-		fontWeight: "600",
-		color: "#111827",
-		marginBottom: 8,
-	},
-	emptyText: {
-		fontSize: 14,
-		color: "#6B7280",
-		textAlign: "center",
-	},
-	fab: {
-		position: "absolute",
-		right: 24,
-		bottom: 24,
-		width: 56,
-		height: 56,
-		borderRadius: 28,
-		backgroundColor: "#10B981",
-		justifyContent: "center",
-		alignItems: "center",
-		elevation: 4,
-		shadowColor: "#000",
-		shadowOffset: { width: 0, height: 2 },
-		shadowOpacity: 0.25,
-		shadowRadius: 3.84,
-	},
-	arrowButton: {
-		padding: 8,
-		marginRight: -8,
-	},
-});
+const makeStyles = (colors: any) =>
+	StyleSheet.create({
+		container: {
+			flex: 1,
+			backgroundColor: colors.background,
+		},
+		header: {
+			backgroundColor: colors.background,
+			paddingHorizontal: 24,
+			paddingTop: 60,
+			paddingBottom: 24,
+			borderBottomWidth: 1,
+			borderBottomColor: colors.border,
+		},
+		title: {
+			fontSize: 32,
+			fontWeight: "bold",
+			color: colors.primary,
+			marginBottom: 4,
+		},
+		subtitle: {
+			fontSize: 14,
+			color: colors.secondary,
+		},
+		listContent: {
+			padding: 16,
+		},
+		activityCard: {
+			backgroundColor: colors.background,
+			borderRadius: 12,
+			padding: 16,
+			marginBottom: 12,
+			borderWidth: 1,
+			borderColor: colors.border,
+		},
+		activityHeader: {
+			flexDirection: "row",
+			justifyContent: "space-between",
+			alignItems: "center",
+			marginBottom: 12,
+		},
+		activityName: {
+			fontSize: 18,
+			fontWeight: "600",
+			color: colors.text,
+			flex: 1,
+		},
+		activityInfo: {
+			gap: 8,
+			marginBottom: 16,
+		},
+		infoRow: {
+			flexDirection: "row",
+			alignItems: "center",
+			gap: 8,
+		},
+		infoText: {
+			fontSize: 14,
+			color: colors.secondary,
+		},
+		activityFooter: {
+			flexDirection: "row",
+			justifyContent: "space-between",
+			paddingTop: 16,
+			borderTopWidth: 1,
+			borderTopColor: colors.border,
+		},
+		footerLabel: {
+			fontSize: 12,
+			color: colors.secondary,
+			marginBottom: 4,
+		},
+		totalAmount: {
+			fontSize: 16,
+			fontWeight: "600",
+			color: colors.text,
+		},
+		balanceContainer: {
+			alignItems: "flex-end",
+		},
+		balance: {
+			fontSize: 16,
+			fontWeight: "600",
+		},
+		emptyState: {
+			flex: 1,
+			justifyContent: "center",
+			alignItems: "center",
+			padding: 24,
+		},
+		emptyTitle: {
+			fontSize: 20,
+			fontWeight: "600",
+			color: colors.text,
+			marginBottom: 8,
+		},
+		emptyText: {
+			fontSize: 14,
+			color: colors.secondary,
+			textAlign: "center",
+		},
+		fab: {
+			position: "absolute",
+			right: 24,
+			bottom: 24,
+			width: 56,
+			height: 56,
+			borderRadius: 28,
+			backgroundColor: colors.primary,
+			justifyContent: "center",
+			alignItems: "center",
+			elevation: 4,
+			shadowColor: "#000",
+			shadowOffset: { width: 0, height: 2 },
+			shadowOpacity: 0.25,
+			shadowRadius: 3.84,
+		},
+		arrowButton: {
+			padding: 8,
+			marginRight: -8,
+		},
+	});
