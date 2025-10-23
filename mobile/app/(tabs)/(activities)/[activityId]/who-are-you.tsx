@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, FlatList } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { ArrowLeft, UserPlus } from "lucide-react-native";
-import { ParticipantModal } from "../../../../components/ParticipantModal";
+import { AddParticipantModal } from "../../../../components/modals/add-participant-modal";
 
 interface Participant {
 	id: string;
@@ -94,8 +94,7 @@ export default function WhoAreYou() {
 				<Text style={styles.helperText}>Nie ma Cię na liście? Dodaj siebie jako uczestnika</Text>
 			</ScrollView>
 
-			{/* Participant Modal */}
-			<ParticipantModal
+			<AddParticipantModal
 				visible={isModalOpen}
 				onClose={() => setIsModalOpen(false)}
 				onSave={handleAddParticipant}

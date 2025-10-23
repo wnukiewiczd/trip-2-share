@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { View, Text, TextInput, StyleSheet, ScrollView, TouchableOpacity, FlatList, Alert, Platform } from "react-native";
 import { useRouter } from "expo-router";
 import { ArrowLeft, UserPlus, Edit2, Trash2, Calendar } from "lucide-react-native";
-import { ParticipantModal } from "../../../components/ParticipantModal";
+import { AddParticipantModal } from "../../../components/modals/add-participant-modal";
 import DateTimePicker from "@react-native-community/datetimepicker";
 
 interface Participant {
@@ -205,8 +205,7 @@ export default function CreateActivity() {
 				</TouchableOpacity>
 			</ScrollView>
 
-			{/* Participant Modal */}
-			<ParticipantModal
+			<AddParticipantModal
 				visible={isModalOpen}
 				onClose={closeModal}
 				onSave={editingParticipant ? handleEditParticipant : handleAddParticipant}
