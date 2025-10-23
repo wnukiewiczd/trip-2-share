@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, FlatList } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { ArrowLeft, Calendar, Users, Edit, UserPlus, Trash2 } from "lucide-react-native";
-import { ParticipantModal } from "@/components/ParticipantModal";
+import { AddParticipantModal } from "@/components/modals/add-participant-modal";
 
 interface Participant {
 	id: string;
@@ -129,8 +129,7 @@ export default function ActivityDetails() {
 				</TouchableOpacity>
 			</ScrollView>
 
-			{/* Participant Modal */}
-			<ParticipantModal
+			<AddParticipantModal
 				visible={isModalOpen}
 				onClose={() => setIsModalOpen(false)}
 				onSave={handleAddParticipant}

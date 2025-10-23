@@ -9,7 +9,7 @@ interface ParticipantModalProps {
 	title?: string;
 }
 
-export function ParticipantModal({ visible, onClose, onSave, initialName = "", title = "Dodaj uczestnika" }: ParticipantModalProps) {
+export function AddParticipantModal({ visible, onClose, onSave, initialName = "", title = "Dodaj uczestnika" }: ParticipantModalProps) {
 	const [name, setName] = useState(initialName);
 
 	useEffect(() => {
