@@ -80,56 +80,45 @@ export default function Activities() {
 		return "#6B7280";
 	};
 
-	const renderActivity = ({ item }: { item: Activity }) => (
-		<TouchableOpacity
-			style={styles.activityCard}
-			onPress={() => {
-				router.push(`/(tabs)/(activities)/${item.id}/who-are-you`);
-			}}
-			activeOpacity={0.7}
-		>
-			<View style={styles.activityHeader}>
-				<Text style={styles.activityName}>{item.name}</Text>
+    const renderActivity = ({ item }: { item: Activity }) => (
+        <TouchableOpacity
+            style={styles.activityCard}
+            onPress={() => {
+                router.push(`/(tabs)/(activities)/${item.id}/who-are-you`);
+            }}
+            activeOpacity={0.7}
+        >
+            <View style={styles.activityHeader}>
+                <Text style={styles.activityName}>{item.name}</Text>
+            </View>
 
-				<TouchableOpacity
-					onPress={(e) => {
-						e.stopPropagation();
-						router.push(`/(tabs)/(activities)/${item.id}`);
-					}}
-					style={styles.arrowButton}
-					activeOpacity={0.6}
-				>
-					<ChevronRight color={colors.primary} size={20} />
-				</TouchableOpacity>
-			</View>
+            <View style={styles.activityInfo}>
+                <View style={styles.infoRow}>
+                    <Calendar color={colors.primary} size={16} />
+                    <Text style={styles.infoText}>{formatDate(item.date)}</Text>
+                </View>
 
-			<View style={styles.activityInfo}>
-				<View style={styles.infoRow}>
-					<Calendar color={colors.primary} size={16} />
-					<Text style={styles.infoText}>{formatDate(item.date)}</Text>
-				</View>
+                <View style={styles.infoRow}>
+                    <Users color={colors.primary} size={16} />
+                    <Text style={styles.infoText}>{item.participants} uczestników</Text>
+                </View>
+            </View>
 
-				<View style={styles.infoRow}>
-					<Users color={colors.primary} size={16} />
-					<Text style={styles.infoText}>{item.participants} uczestników</Text>
-				</View>
-			</View>
+            <TouchableOpacity
+                style={[styles.detailsButton, { backgroundColor: colors.primary }]}
+                onPress={(e) => {
+                    e.stopPropagation();
+                    router.push(`/(tabs)/(activities)/${item.id}`);
+                }}
+                activeOpacity={0.8}
+            >
+                <Text style={styles.detailsButtonText}>Szczegóły</Text>
+            </TouchableOpacity>
+        </TouchableOpacity>
+    );
 
-			<View style={styles.activityFooter}>
-				<View>
-					<Text style={styles.footerLabel}>Łącznie</Text>
-					<Text style={styles.totalAmount}>{formatCurrency(item.totalAmount)}</Text>
-				</View>
 
-				<View style={styles.balanceContainer}>
-					<Text style={styles.footerLabel}>Twoje saldo</Text>
-					<Text style={[styles.balance, { color: getBalanceColor(item.yourBalance) }]}>{formatCurrency(item.yourBalance)}</Text>
-				</View>
-			</View>
-		</TouchableOpacity>
-	);
-
-	return (
+    return (
 		<View style={styles.container}>
 			<View style={styles.header}>
 				<View>
@@ -277,8 +266,18 @@ const makeStyles = (colors: any) =>
 			shadowOpacity: 0.25,
 			shadowRadius: 3.84,
 		},
-		arrowButton: {
-			padding: 8,
-			marginRight: -8,
-		},
-	});
+        detailsButton: {
+            width: '100%',
+            paddingVertical: 14,
+            borderRadius: 8,
+            alignItems: 'center',
+            justifyContent: 'center',
+            marginTop: 12,
+        },
+        detailsButtonText: {
+            color: '#FFFFFF',
+            fontSize: 16,
+            fontWeight: '600',
+        },
+
+    });
