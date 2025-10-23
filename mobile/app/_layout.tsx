@@ -1,15 +1,18 @@
 import { Stack } from "expo-router";
+import { ThemeProvider } from "@/theme/theme-provider";
 
 export default function RootLayout() {
 	return (
-		<Stack
-			screenOptions={{
-				headerShown: false,
-			}}
-		>
-			<Stack.Screen name="index" />
-			<Stack.Screen name="(tabs)" />
-			<Stack.Screen name="login" />
-		</Stack>
+		<ThemeProvider>
+			<Stack
+				screenOptions={{
+					headerShown: false,
+				}}
+			>
+				<Stack.Screen name="index" />
+				<Stack.Screen name="(tabs)" />
+				<Stack.Screen name="login" />
+			</Stack>
+		</ThemeProvider>
 	);
 }

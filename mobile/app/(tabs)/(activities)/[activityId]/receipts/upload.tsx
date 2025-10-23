@@ -3,10 +3,13 @@ import { View, Text, Image, StyleSheet, TouchableOpacity, ActivityIndicator, Ale
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { ArrowLeft, Camera, Upload as UploadIcon, Image as ImageIcon } from "lucide-react-native";
 import * as ImagePicker from "expo-image-picker";
+import { useTheme } from "@/theme/theme-provider";
 
 export default function UploadReceipt() {
 	const router = useRouter();
-	const { id: activityId } = useLocalSearchParams();
+	const { activityId } = useLocalSearchParams();
+	const { colors } = useTheme();
+	const styles = makeStyles(colors);
 
 	const [selectedImage, setSelectedImage] = useState<string | null>(null);
 	const [isProcessing, setIsProcessing] = useState(false);
@@ -66,16 +69,14 @@ export default function UploadReceipt() {
 
 		setIsProcessing(true);
 
-		// Symulacja OCR / przetwarzania
 		setTimeout(() => {
 			setIsProcessing(false);
 
-			// Przekieruj do formularza create z danymi
 			router.push({
-				pathname: `/(tabs)/(activities)/${activityId}/receipts/create`,
+				pathname: "/(tabs)/(activities)/[activityId]/receipts/create",
 				params: {
+					activityId: String(activityId),
 					imageUri: selectedImage,
-					// Tu możesz przekazać dane z OCR
 					ocrData: JSON.stringify({
 						name: "Biedronka - zakupy",
 						date: new Date().toISOString(),
@@ -98,7 +99,7 @@ export default function UploadReceipt() {
 			{/* Header */}
 			<View style={styles.header}>
 				<TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-					<ArrowLeft color="#111827" size={24} />
+					<ArrowLeft color={colors.primary} size={24} />
 				</TouchableOpacity>
 				<Text style={styles.headerTitle}>Dodaj paragon</Text>
 				<View style={{ width: 24 }} />
@@ -107,49 +108,42 @@ export default function UploadReceipt() {
 			<View style={styles.content}>
 				{!selectedImage ? (
 					<>
-						{/* Instructions */}
 						<View style={styles.instructionsContainer}>
 							<Text style={styles.instructionsTitle}>Zrób zdjęcie paragonu lub wybierz z galerii</Text>
 						</View>
 
-						{/* Upload Options */}
 						<View style={styles.optionsContainer}>
-							{/* Camera Option */}
 							<TouchableOpacity style={styles.optionCard} onPress={handleCameraClick} activeOpacity={0.7}>
 								<View style={styles.optionIcon}>
-									<Camera color="#10B981" size={32} />
+									<Camera color={colors.primary} size={32} />
 								</View>
 								<Text style={styles.optionTitle}>Zrób zdjęcie</Text>
 								<Text style={styles.optionDescription}>Użyj aparatu telefonu</Text>
 							</TouchableOpacity>
 
-							{/* Gallery Option */}
 							<TouchableOpacity style={styles.optionCard} onPress={handleGalleryClick} activeOpacity={0.7}>
 								<View style={styles.optionIcon}>
-									<ImageIcon color="#10B981" size={32} />
+									<ImageIcon color={colors.primary} size={32} />
 								</View>
 								<Text style={styles.optionTitle}>Wybierz z galerii</Text>
 								<Text style={styles.optionDescription}>Przeglądaj swoje zdjęcia</Text>
 							</TouchableOpacity>
 						</View>
 
-						{/* Info Card */}
 						<View style={styles.infoCard}>
 							<Text style={styles.infoText}>Upewnij się, że paragon jest dobrze widoczny i czytelny</Text>
 						</View>
 					</>
 				) : (
 					<>
-						{/* Image Preview */}
 						<View style={styles.previewContainer}>
 							<Image source={{ uri: selectedImage }} style={styles.previewImage} />
 						</View>
 
-						{/* Action Buttons */}
 						<View style={styles.actionsContainer}>
 							{isProcessing ? (
 								<View style={styles.processingContainer}>
-									<ActivityIndicator size="large" color="#10B981" />
+									<ActivityIndicator size="large" color={colors.primary} />
 									<Text style={styles.processingText}>Przetwarzanie...</Text>
 								</View>
 							) : (
@@ -166,7 +160,6 @@ export default function UploadReceipt() {
 							)}
 						</View>
 
-						{/* Info */}
 						<View style={styles.infoCard}>
 							<Text style={styles.infoText}>Automatycznie odczytamy produkty i ceny z paragonu</Text>
 						</View>
@@ -177,137 +170,138 @@ export default function UploadReceipt() {
 	);
 }
 
-const styles = StyleSheet.create({
-	container: {
-		flex: 1,
-		backgroundColor: "#F9FAFB",
-	},
-	header: {
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "space-between",
-		paddingHorizontal: 16,
-		paddingTop: 60,
-		paddingBottom: 16,
-		backgroundColor: "#FFFFFF",
-		borderBottomWidth: 1,
-		borderBottomColor: "#E5E7EB",
-	},
-	backButton: {
-		padding: 4,
-	},
-	headerTitle: {
-		fontSize: 18,
-		fontWeight: "600",
-		color: "#111827",
-	},
-	content: {
-		flex: 1,
-		padding: 24,
-	},
-	instructionsContainer: {
-		marginBottom: 32,
-	},
-	instructionsTitle: {
-		fontSize: 20,
-		fontWeight: "600",
-		color: "#111827",
-		textAlign: "center",
-	},
-	optionsContainer: {
-		gap: 16,
-		marginBottom: 24,
-	},
-	optionCard: {
-		backgroundColor: "#FFFFFF",
-		borderRadius: 16,
-		padding: 24,
-		alignItems: "center",
-		borderWidth: 2,
-		borderColor: "#E5E7EB",
-	},
-	optionIcon: {
-		width: 64,
-		height: 64,
-		borderRadius: 32,
-		backgroundColor: "#D1FAE5",
-		justifyContent: "center",
-		alignItems: "center",
-		marginBottom: 16,
-	},
-	optionTitle: {
-		fontSize: 18,
-		fontWeight: "600",
-		color: "#111827",
-		marginBottom: 8,
-	},
-	optionDescription: {
-		fontSize: 14,
-		color: "#6B7280",
-		textAlign: "center",
-	},
-	infoCard: {
-		backgroundColor: "#EFF6FF",
-		borderRadius: 12,
-		padding: 16,
-		borderWidth: 1,
-		borderColor: "#DBEAFE",
-	},
-	infoText: {
-		fontSize: 14,
-		color: "#1E40AF",
-		textAlign: "center",
-	},
-	previewContainer: {
-		marginBottom: 24,
-		borderRadius: 16,
-		overflow: "hidden",
-		borderWidth: 2,
-		borderColor: "#E5E7EB",
-	},
-	previewImage: {
-		width: "100%",
-		height: 400,
-		resizeMode: "contain",
-		backgroundColor: "#F3F4F6",
-	},
-	actionsContainer: {
-		gap: 12,
-		marginBottom: 24,
-	},
-	processingContainer: {
-		alignItems: "center",
-		paddingVertical: 24,
-	},
-	processingText: {
-		fontSize: 16,
-		color: "#6B7280",
-		marginTop: 12,
-	},
-	primaryButton: {
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "center",
-		gap: 8,
-		height: 56,
-		backgroundColor: "#10B981",
-		borderRadius: 12,
-	},
-	primaryButtonText: {
-		fontSize: 16,
-		fontWeight: "600",
-		color: "#FFFFFF",
-	},
-	secondaryButton: {
-		height: 56,
-		backgroundColor: "#F3F4F6",
-		borderRadius: 12,
-		justifyContent: "center",
-		alignItems: "center",
-	},
-	secondaryButtonText: {
-		fontSize: 16,
-		fontWeight: "600",
-		color: "#374151",
-	},
-});
+const makeStyles = (colors: any) =>
+	StyleSheet.create({
+		container: {
+			flex: 1,
+			backgroundColor: colors.background,
+		},
+		header: {
+			flexDirection: "row",
+			alignItems: "center",
+			justifyContent: "space-between",
+			paddingHorizontal: 16,
+			paddingTop: 60,
+			paddingBottom: 16,
+			backgroundColor: colors.background,
+			borderBottomWidth: 1,
+			borderBottomColor: colors.border,
+		},
+		backButton: {
+			padding: 4,
+		},
+		headerTitle: {
+			fontSize: 18,
+			fontWeight: "600",
+			color: colors.primary,
+		},
+		content: {
+			flex: 1,
+			padding: 24,
+		},
+		instructionsContainer: {
+			marginBottom: 32,
+		},
+		instructionsTitle: {
+			fontSize: 20,
+			fontWeight: "600",
+			color: colors.text,
+			textAlign: "center",
+		},
+		optionsContainer: {
+			gap: 16,
+			marginBottom: 24,
+		},
+		optionCard: {
+			backgroundColor: colors.background,
+			borderRadius: 16,
+			padding: 24,
+			alignItems: "center",
+			borderWidth: 2,
+			borderColor: colors.border,
+		},
+		optionIcon: {
+			width: 64,
+			height: 64,
+			borderRadius: 32,
+			backgroundColor: colors.primaryLight,
+			justifyContent: "center",
+			alignItems: "center",
+			marginBottom: 16,
+		},
+		optionTitle: {
+			fontSize: 18,
+			fontWeight: "600",
+			color: colors.text,
+			marginBottom: 8,
+		},
+		optionDescription: {
+			fontSize: 14,
+			color: colors.secondary,
+			textAlign: "center",
+		},
+		infoCard: {
+			backgroundColor: colors.infoBackground,
+			borderRadius: 12,
+			padding: 16,
+			borderWidth: 1,
+			borderColor: colors.infoBorder,
+		},
+		infoText: {
+			fontSize: 14,
+			color: colors.infoText,
+			textAlign: "center",
+		},
+		previewContainer: {
+			marginBottom: 24,
+			borderRadius: 16,
+			overflow: "hidden",
+			borderWidth: 2,
+			borderColor: colors.border,
+		},
+		previewImage: {
+			width: "100%",
+			height: 400,
+			resizeMode: "contain",
+			backgroundColor: colors.imageBackground,
+		},
+		actionsContainer: {
+			gap: 12,
+			marginBottom: 24,
+		},
+		processingContainer: {
+			alignItems: "center",
+			paddingVertical: 24,
+		},
+		processingText: {
+			fontSize: 16,
+			color: colors.secondary,
+			marginTop: 12,
+		},
+		primaryButton: {
+			flexDirection: "row",
+			alignItems: "center",
+			justifyContent: "center",
+			gap: 8,
+			height: 56,
+			backgroundColor: colors.primary,
+			borderRadius: 12,
+		},
+		primaryButtonText: {
+			fontSize: 16,
+			fontWeight: "600",
+			color: "#FFFFFF",
+		},
+		secondaryButton: {
+			height: 56,
+			backgroundColor: colors.secondaryButton,
+			borderRadius: 12,
+			justifyContent: "center",
+			alignItems: "center",
+		},
+		secondaryButtonText: {
+			fontSize: 16,
+			fontWeight: "600",
+			color: colors.secondaryButtonText,
+		},
+	});

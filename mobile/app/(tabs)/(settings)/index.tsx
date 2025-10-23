@@ -1,20 +1,17 @@
 import React from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Switch, Alert } from "react-native";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from "react-native";
 import { useRouter } from "expo-router";
-import { User, Moon, Sun, LogOut, Info, ChevronRight } from "lucide-react-native";
+import { User, LogOut, Info } from "lucide-react-native";
+import { useTheme } from "@/theme/theme-provider";
+import ThemeSelectView from "@/components/views/theme-select-view";
 
 export default function Settings() {
 	const router = useRouter();
-	const [isDarkMode, setIsDarkMode] = React.useState(false);
+	const { colors } = useTheme();
+	const styles = makeStyles(colors);
 
-	// Mock user data - w prawdziwej aplikacji pobrane z contextu/store
 	const userName = "Jan Kowalski";
 	const userEmail = "jan.kowalski@example.com";
-
-	const handleToggleTheme = () => {
-		setIsDarkMode(!isDarkMode);
-		// Tutaj dodaj logikę zmiany motywu w całej aplikacji
-	};
 
 	const handleLogout = () => {
 		Alert.alert(
@@ -29,7 +26,6 @@ export default function Settings() {
 					text: "Wyloguj",
 					style: "destructive",
 					onPress: () => {
-						// Tutaj dodaj logikę wylogowania
 						router.replace("/login");
 					},
 				},
@@ -43,195 +39,197 @@ export default function Settings() {
 	};
 
 	return (
-		<View style={styles.container}>
-			{/* Header */}
-			<View style={styles.header}>
-				<Text style={styles.title}>Ustawienia</Text>
-				<Text style={styles.subtitle}>Zarządzaj swoim kontem i preferencjami</Text>
+		<ScrollView style={[styles.container, { backgroundColor: colors.background }]}>
+			<View style={[styles.header, { borderBottomColor: colors.border }]}>
+				<Text style={[styles.title]}>Ustawienia</Text>
+				<Text style={[styles.subtitle]}>Zarządzaj swoim kontem i preferencjami</Text>
 			</View>
 
-			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-				{/* User Profile Section */}
-				<View style={styles.section}>
-					<Text style={styles.sectionTitle}>Profil użytkownika</Text>
+			<View style={[styles.section, { borderBottomColor: colors.border }]}>
+				<View style={styles.userInfo}>
+					<View style={[styles.avatar, { backgroundColor: colors.primary }]}>
+						<User color="#FFFFFF" size={24} />
+					</View>
+					<View>
+						<Text style={[styles.userName, { color: colors.text }]}>{userName}</Text>
+						<Text style={[styles.userEmail, { color: colors.textSecondary }]}>{userEmail}</Text>
+					</View>
+				</View>
+			</View>
 
-					<View style={styles.card}>
-						<View style={styles.profileContainer}>
-							<View style={styles.avatar}>
-								<User color="#FFFFFF" size={32} />
-							</View>
-							<View style={styles.profileInfo}>
-								<Text style={styles.profileName}>{userName}</Text>
-								<Text style={styles.profileEmail}>{userEmail}</Text>
-							</View>
+			<View
+				style={[
+					styles.section,
+					{ borderBottomColor: colors.border, flex: 1, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+				]}
+			>
+				<Text style={[styles.sectionTitle, { color: colors.text }]}>Motyw</Text>
+				<ThemeSelectView />
+			</View>
+
+			<View style={[styles.section, { borderBottomColor: colors.border }]}>
+				<TouchableOpacity onPress={handleAbout} style={styles.option}>
+					<View style={styles.optionLeft}>
+						<View style={[styles.optionIcon, { backgroundColor: colors.background }]}>
+							<Info size={20} color={colors.primary} />
 						</View>
+						<Text style={[styles.optionText, { color: colors.text }]}>O aplikacji</Text>
 					</View>
-				</View>
-
-				{/* Appearance Section */}
-				<View style={styles.section}>
-					<Text style={styles.sectionTitle}>Wygląd</Text>
-
-					<View style={styles.card}>
-						<View style={styles.settingItem}>
-							<View style={styles.settingLeft}>
-								{isDarkMode ? <Moon color="#6B7280" size={20} /> : <Sun color="#6B7280" size={20} />}
-								<Text style={styles.settingLabel}>Tryb ciemny</Text>
-							</View>
-							<Switch
-								value={isDarkMode}
-								onValueChange={handleToggleTheme}
-								trackColor={{ false: "#D1D5DB", true: "#86EFAC" }}
-								thumbColor={isDarkMode ? "#10B981" : "#F3F4F6"}
-							/>
-						</View>
-					</View>
-				</View>
-
-				{/* App Info Section */}
-				<View style={styles.section}>
-					<Text style={styles.sectionTitle}>Informacje</Text>
-
-					<View style={styles.card}>
-						<TouchableOpacity style={styles.settingItem} onPress={handleAbout} activeOpacity={0.7}>
-							<View style={styles.settingLeft}>
-								<Info color="#6B7280" size={20} />
-								<Text style={styles.settingLabel}>O aplikacji</Text>
-							</View>
-							<ChevronRight color="#9CA3AF" size={20} />
-						</TouchableOpacity>
-					</View>
-				</View>
-
-				{/* Separator */}
-				<View style={styles.separator} />
-
-				{/* Logout Button */}
-				<TouchableOpacity style={styles.logoutButton} onPress={handleLogout} activeOpacity={0.7}>
-					<LogOut color="#EF4444" size={20} />
-					<Text style={styles.logoutText}>Wyloguj się</Text>
 				</TouchableOpacity>
 
-				{/* Version Info */}
-				<Text style={styles.versionText}>Wersja 1.0.0</Text>
-			</ScrollView>
-		</View>
+				<TouchableOpacity onPress={handleLogout} style={styles.option}>
+					<View style={styles.optionLeft}>
+						<View style={[styles.optionIcon, { backgroundColor: colors.background }]}>
+							<LogOut size={20} color={colors.error} />
+						</View>
+						<Text style={[styles.optionText, { color: colors.error }]}>Wyloguj się</Text>
+					</View>
+				</TouchableOpacity>
+			</View>
+
+			<Text style={[styles.versionText, { color: colors.textSecondary }]}>Wersja 1.0.0</Text>
+		</ScrollView>
 	);
 }
 
-const styles = StyleSheet.create({
-	container: {
-		flex: 1,
-		backgroundColor: "#F9FAFB",
-	},
-	header: {
-		backgroundColor: "#FFFFFF",
-		paddingHorizontal: 24,
-		paddingTop: 60,
-		paddingBottom: 24,
-		borderBottomWidth: 1,
-		borderBottomColor: "#E5E7EB",
-	},
-	title: {
-		fontSize: 32,
-		fontWeight: "bold",
-		color: "#111827",
-		marginBottom: 4,
-	},
-	subtitle: {
-		fontSize: 14,
-		color: "#6B7280",
-	},
-	content: {
-		flex: 1,
-		padding: 16,
-	},
-	section: {
-		marginBottom: 24,
-	},
-	sectionTitle: {
-		fontSize: 14,
-		fontWeight: "600",
-		color: "#6B7280",
-		textTransform: "uppercase",
-		marginBottom: 12,
-		paddingHorizontal: 4,
-	},
-	card: {
-		backgroundColor: "#FFFFFF",
-		borderRadius: 12,
-		padding: 16,
-		borderWidth: 1,
-		borderColor: "#E5E7EB",
-	},
-	profileContainer: {
-		flexDirection: "row",
-		alignItems: "center",
-		gap: 16,
-	},
-	avatar: {
-		width: 64,
-		height: 64,
-		borderRadius: 32,
-		backgroundColor: "#10B981",
-		justifyContent: "center",
-		alignItems: "center",
-	},
-	profileInfo: {
-		flex: 1,
-	},
-	profileName: {
-		fontSize: 18,
-		fontWeight: "600",
-		color: "#111827",
-		marginBottom: 4,
-	},
-	profileEmail: {
-		fontSize: 14,
-		color: "#6B7280",
-	},
-	settingItem: {
-		flexDirection: "row",
-		justifyContent: "space-between",
-		alignItems: "center",
-		paddingVertical: 4,
-	},
-	settingLeft: {
-		flexDirection: "row",
-		alignItems: "center",
-		gap: 12,
-		flex: 1,
-	},
-	settingLabel: {
-		fontSize: 16,
-		color: "#111827",
-	},
-	separator: {
-		height: 1,
-		backgroundColor: "#E5E7EB",
-		marginVertical: 24,
-	},
-	logoutButton: {
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "center",
-		gap: 12,
-		backgroundColor: "#FFFFFF",
-		paddingVertical: 16,
-		borderRadius: 12,
-		borderWidth: 1,
-		borderColor: "#FEE2E2",
-		marginBottom: 24,
-	},
-	logoutText: {
-		fontSize: 16,
-		fontWeight: "600",
-		color: "#EF4444",
-	},
-	versionText: {
-		fontSize: 12,
-		color: "#9CA3AF",
-		textAlign: "center",
-		marginBottom: 24,
-	},
-});
+const makeStyles = (colors: any) =>
+	StyleSheet.create({
+		container: {
+			flex: 1,
+		},
+		header: {
+			paddingHorizontal: 20,
+			paddingTop: 24,
+			paddingBottom: 16,
+			borderBottomWidth: 1,
+		},
+		title: {
+			fontSize: 28,
+			fontWeight: "bold",
+			marginBottom: 4,
+			color: colors.primary,
+		},
+		subtitle: {
+			fontSize: 16,
+			color: colors.secondary,
+		},
+		section: {
+			paddingHorizontal: 20,
+			paddingVertical: 16,
+			borderBottomWidth: 1,
+		},
+		sectionTitle: {
+			fontSize: 18,
+			fontWeight: "600",
+		},
+		userInfo: {
+			flexDirection: "row",
+			alignItems: "center",
+			gap: 12,
+		},
+		avatar: {
+			width: 48,
+			height: 48,
+			borderRadius: 24,
+			alignItems: "center",
+			justifyContent: "center",
+		},
+		userName: {
+			fontSize: 18,
+			fontWeight: "600",
+		},
+		userEmail: {
+			fontSize: 14,
+		},
+		option: {
+			flexDirection: "row",
+			alignItems: "center",
+			justifyContent: "space-between",
+			paddingVertical: 12,
+		},
+		optionLeft: {
+			flexDirection: "row",
+			alignItems: "center",
+			gap: 12,
+		},
+		optionIcon: {
+			width: 36,
+			height: 36,
+			borderRadius: 18,
+			alignItems: "center",
+			justifyContent: "center",
+		},
+		optionText: {
+			fontSize: 16,
+			fontWeight: "500",
+		},
+		versionText: {
+			textAlign: "center",
+			marginTop: 32,
+			marginBottom: 16,
+			fontSize: 14,
+		},
+		card: {
+			backgroundColor: "#FFFFFF",
+			borderRadius: 12,
+			padding: 16,
+			borderWidth: 1,
+			borderColor: "#E5E7EB",
+		},
+		profileContainer: {
+			flexDirection: "row",
+			alignItems: "center",
+			gap: 16,
+		},
+		profileInfo: {
+			flex: 1,
+		},
+		profileName: {
+			fontSize: 18,
+			fontWeight: "600",
+			color: "#111827",
+			marginBottom: 4,
+		},
+		profileEmail: {
+			fontSize: 14,
+			color: "#6B7280",
+		},
+		settingItem: {
+			flexDirection: "row",
+			justifyContent: "space-between",
+			alignItems: "center",
+			paddingVertical: 4,
+		},
+		settingLeft: {
+			flexDirection: "row",
+			alignItems: "center",
+			gap: 12,
+			flex: 1,
+		},
+		settingLabel: {
+			fontSize: 16,
+			color: "#111827",
+		},
+		separator: {
+			height: 1,
+			backgroundColor: "#E5E7EB",
+			marginVertical: 24,
+		},
+		logoutButton: {
+			flexDirection: "row",
+			alignItems: "center",
+			justifyContent: "center",
+			gap: 12,
+			backgroundColor: "#FFFFFF",
+			paddingVertical: 16,
+			borderRadius: 12,
+			borderWidth: 1,
+			borderColor: "#FEE2E2",
+			marginBottom: 24,
+		},
+		logoutText: {
+			fontSize: 16,
+			fontWeight: "600",
+			color: "#EF4444",
+		},
+	});
