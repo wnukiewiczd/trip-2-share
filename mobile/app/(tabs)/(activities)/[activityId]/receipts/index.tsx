@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, FlatList, Share, Alert } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { ArrowLeft, Plus, Share2, Receipt as ReceiptIcon, Calendar, DollarSign, ChevronRight } from "lucide-react-native";
+import { useTheme } from "@/theme/theme-provider";
 
 interface ReceiptItem {
 	id: string;
@@ -15,9 +16,10 @@ interface ReceiptItem {
 
 export default function ReceiptList() {
 	const router = useRouter();
-	const { id } = useLocalSearchParams(); // Activity ID
+	const { id } = useLocalSearchParams();
+	const { colors } = useTheme();
+	const styles = makeStyles(colors);
 
-	// Mock data
 	const [eventName] = useState("Wyjazd na narty");
 	const [participantName] = useState("Jan Kowalski");
 	const [receipts] = useState<ReceiptItem[]>([
@@ -68,7 +70,6 @@ export default function ReceiptList() {
 		},
 	]);
 
-	// Calculate summary
 	const totalSpent = receipts.reduce((sum, receipt) => sum + receipt.totalAmount, 0);
 	const yourTotalShare = receipts.reduce((sum, receipt) => sum + receipt.yourShare, 0);
 	const youPaid = receipts.filter((receipt) => receipt.paidBy === participantName).reduce((sum, receipt) => sum + receipt.totalAmount, 0);
@@ -101,9 +102,9 @@ export default function ReceiptList() {
 	};
 
 	const getBalanceColor = () => {
-		if (balance > 0) return "#10B981"; // green
-		if (balance < 0) return "#EF4444"; // red
-		return "#6B7280"; // gray
+		if (balance > 0) return "#10B981";
+		if (balance < 0) return "#EF4444";
+		return "#6B7280";
 	};
 
 	const renderReceipt = ({ item }: { item: ReceiptItem }) => (
@@ -114,13 +115,13 @@ export default function ReceiptList() {
 		>
 			<View style={styles.receiptHeader}>
 				<View style={styles.receiptIcon}>
-					<ReceiptIcon color="#10B981" size={20} />
+					<ReceiptIcon color={colors.primary} size={20} />
 				</View>
 				<View style={styles.receiptInfo}>
 					<Text style={styles.receiptName}>{item.name}</Text>
 					<Text style={styles.receiptDate}>{formatDate(item.date)}</Text>
 				</View>
-				<ChevronRight color="#9CA3AF" size={20} />
+				<ChevronRight color={colors.primary} size={20} />
 			</View>
 
 			<View style={styles.receiptDetails}>
@@ -143,22 +144,20 @@ export default function ReceiptList() {
 
 	return (
 		<View style={styles.container}>
-			{/* Header */}
 			<View style={styles.header}>
 				<TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-					<ArrowLeft color="#111827" size={24} />
+					<ArrowLeft color={colors.primary} size={24} />
 				</TouchableOpacity>
 				<View style={styles.headerTitleContainer}>
 					<Text style={styles.headerTitle}>{eventName}</Text>
 					<Text style={styles.headerSubtitle}>{participantName}</Text>
 				</View>
 				<TouchableOpacity onPress={handleShare} style={styles.shareButton}>
-					<Share2 color="#10B981" size={20} />
+					<Share2 color={colors.primary} size={24} />
 				</TouchableOpacity>
 			</View>
 
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-				{/* Summary Card */}
 				<View style={styles.summaryCard}>
 					<Text style={styles.summaryTitle}>Podsumowanie</Text>
 
@@ -188,12 +187,10 @@ export default function ReceiptList() {
 					</View>
 				</View>
 
-				{/* Receipts Section */}
 				<View style={styles.receiptsSection}>
 					<Text style={styles.sectionTitle}>Paragony ({receipts.length})</Text>
 				</View>
 
-				{/* Receipts List */}
 				{receipts.length > 0 ? (
 					<FlatList
 						data={receipts}
@@ -210,203 +207,203 @@ export default function ReceiptList() {
 				)}
 			</ScrollView>
 
-			{/* Floating Action Button */}
 			<TouchableOpacity style={styles.fab} onPress={() => router.push(`/(tabs)/(activities)/${id}/receipts/upload`)} activeOpacity={0.8}>
-				<Plus color="#FFFFFF" size={24} />
+				<Plus color={colors.onPrimary} size={24} />
 			</TouchableOpacity>
 		</View>
 	);
 }
 
-const styles = StyleSheet.create({
-	container: {
-		flex: 1,
-		backgroundColor: "#F9FAFB",
-	},
-	header: {
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "space-between",
-		paddingHorizontal: 16,
-		paddingTop: 60,
-		paddingBottom: 16,
-		backgroundColor: "#FFFFFF",
-		borderBottomWidth: 1,
-		borderBottomColor: "#E5E7EB",
-	},
-	backButton: {
-		padding: 4,
-	},
-	headerTitleContainer: {
-		flex: 1,
-		alignItems: "center",
-	},
-	headerTitle: {
-		fontSize: 18,
-		fontWeight: "600",
-		color: "#111827",
-	},
-	headerSubtitle: {
-		fontSize: 14,
-		color: "#6B7280",
-		marginTop: 2,
-	},
-	shareButton: {
-		padding: 4,
-	},
-	content: {
-		flex: 1,
-		padding: 16,
-	},
-	summaryCard: {
-		backgroundColor: "#FFFFFF",
-		borderRadius: 16,
-		padding: 20,
-		marginBottom: 24,
-		borderWidth: 1,
-		borderColor: "#E5E7EB",
-	},
-	summaryTitle: {
-		fontSize: 18,
-		fontWeight: "600",
-		color: "#111827",
-		marginBottom: 16,
-	},
-	summaryGrid: {
-		flexDirection: "row",
-		flexWrap: "wrap",
-		gap: 16,
-	},
-	summaryItem: {
-		width: "47%",
-	},
-	summaryLabel: {
-		fontSize: 12,
-		color: "#6B7280",
-		marginBottom: 4,
-	},
-	summaryValue: {
-		fontSize: 16,
-		fontWeight: "600",
-		color: "#111827",
-	},
-	summaryBalance: {
-		fontSize: 20,
-		fontWeight: "700",
-	},
-	receiptsSection: {
-		marginBottom: 16,
-	},
-	sectionTitle: {
-		fontSize: 16,
-		fontWeight: "600",
-		color: "#111827",
-	},
-	receiptsList: {
-		gap: 12,
-	},
-	receiptCard: {
-		backgroundColor: "#FFFFFF",
-		borderRadius: 16,
-		padding: 16,
-		marginBottom: 12,
-		borderWidth: 1,
-		borderColor: "#E5E7EB",
-	},
-	receiptHeader: {
-		flexDirection: "row",
-		alignItems: "center",
-		marginBottom: 12,
-	},
-	receiptIcon: {
-		width: 40,
-		height: 40,
-		borderRadius: 20,
-		backgroundColor: "#D1FAE5",
-		justifyContent: "center",
-		alignItems: "center",
-		marginRight: 12,
-	},
-	receiptInfo: {
-		flex: 1,
-	},
-	receiptName: {
-		fontSize: 16,
-		fontWeight: "600",
-		color: "#111827",
-		marginBottom: 2,
-	},
-	receiptDate: {
-		fontSize: 12,
-		color: "#6B7280",
-	},
-	receiptDetails: {
-		marginBottom: 12,
-		gap: 4,
-	},
-	receiptCategory: {
-		fontSize: 12,
-		color: "#10B981",
-		fontWeight: "500",
-	},
-	receiptPaidBy: {
-		fontSize: 12,
-		color: "#6B7280",
-	},
-	receiptFooter: {
-		flexDirection: "row",
-		justifyContent: "space-between",
-		paddingTop: 12,
-		borderTopWidth: 1,
-		borderTopColor: "#E5E7EB",
-	},
-	receiptLabel: {
-		fontSize: 12,
-		color: "#6B7280",
-		marginBottom: 4,
-	},
-	receiptTotal: {
-		fontSize: 14,
-		fontWeight: "600",
-		color: "#111827",
-	},
-	receiptShareContainer: {
-		alignItems: "flex-end",
-	},
-	receiptShare: {
-		fontSize: 14,
-		fontWeight: "600",
-		color: "#10B981",
-	},
-	emptyState: {
-		paddingVertical: 48,
-		alignItems: "center",
-	},
-	emptyTitle: {
-		fontSize: 18,
-		fontWeight: "600",
-		color: "#111827",
-		marginBottom: 8,
-	},
-	emptyText: {
-		fontSize: 14,
-		color: "#6B7280",
-		textAlign: "center",
-	},
-	fab: {
-		position: "absolute",
-		right: 24,
-		bottom: 24,
-		width: 56,
-		height: 56,
-		borderRadius: 28,
-		backgroundColor: "#10B981",
-		justifyContent: "center",
-		alignItems: "center",
-		elevation: 4,
-		shadowColor: "#000",
-		shadowOffset: { width: 0, height: 2 },
-		shadowOpacity: 0.25,
-		shadowRadius: 3.84,
-	},
-});
+const makeStyles = (colors: any) =>
+	StyleSheet.create({
+		container: {
+			flex: 1,
+			backgroundColor: colors.background,
+		},
+		header: {
+			flexDirection: "row",
+			alignItems: "center",
+			justifyContent: "space-between",
+			paddingHorizontal: 16,
+			paddingTop: 60,
+			paddingBottom: 16,
+			backgroundColor: colors.background,
+			borderBottomWidth: 1,
+			borderBottomColor: colors.border,
+		},
+		backButton: {
+			padding: 4,
+		},
+		headerTitleContainer: {
+			flex: 1,
+			alignItems: "center",
+		},
+		headerTitle: {
+			fontSize: 18,
+			fontWeight: "600",
+			color: colors.primary,
+		},
+		headerSubtitle: {
+			fontSize: 14,
+			color: colors.secondary,
+			marginTop: 2,
+		},
+		shareButton: {
+			padding: 4,
+		},
+		content: {
+			flex: 1,
+			padding: 16,
+		},
+		summaryCard: {
+			backgroundColor: colors.background,
+			borderRadius: 16,
+			padding: 20,
+			marginBottom: 24,
+			borderWidth: 1,
+			borderColor: colors.border,
+		},
+		summaryTitle: {
+			fontSize: 18,
+			fontWeight: "600",
+			color: colors.text,
+			marginBottom: 16,
+		},
+		summaryGrid: {
+			flexDirection: "row",
+			flexWrap: "wrap",
+			gap: 16,
+		},
+		summaryItem: {
+			width: "47%",
+		},
+		summaryLabel: {
+			fontSize: 12,
+			color: colors.secondary,
+			marginBottom: 4,
+		},
+		summaryValue: {
+			fontSize: 16,
+			fontWeight: "600",
+			color: colors.text,
+		},
+		summaryBalance: {
+			fontSize: 20,
+			fontWeight: "700",
+		},
+		receiptsSection: {
+			marginBottom: 16,
+		},
+		sectionTitle: {
+			fontSize: 16,
+			fontWeight: "600",
+			color: colors.text,
+		},
+		receiptsList: {
+			gap: 12,
+		},
+		receiptCard: {
+			backgroundColor: colors.background,
+			borderRadius: 16,
+			padding: 16,
+			marginBottom: 12,
+			borderWidth: 1,
+			borderColor: colors.border,
+		},
+		receiptHeader: {
+			flexDirection: "row",
+			alignItems: "center",
+			marginBottom: 12,
+		},
+		receiptIcon: {
+			width: 40,
+			height: 40,
+			borderRadius: 20,
+			backgroundColor: colors.primary,
+			justifyContent: "center",
+			alignItems: "center",
+			marginRight: 12,
+		},
+		receiptInfo: {
+			flex: 1,
+		},
+		receiptName: {
+			fontSize: 16,
+			fontWeight: "600",
+			color: colors.text,
+			marginBottom: 2,
+		},
+		receiptDate: {
+			fontSize: 12,
+			color: colors.secondary,
+		},
+		receiptDetails: {
+			marginBottom: 12,
+			gap: 4,
+		},
+		receiptCategory: {
+			fontSize: 12,
+			color: colors.primary,
+			fontWeight: "500",
+		},
+		receiptPaidBy: {
+			fontSize: 12,
+			color: colors.secondary,
+		},
+		receiptFooter: {
+			flexDirection: "row",
+			justifyContent: "space-between",
+			paddingTop: 12,
+			borderTopWidth: 1,
+			borderTopColor: colors.border,
+		},
+		receiptLabel: {
+			fontSize: 12,
+			color: colors.secondary,
+			marginBottom: 4,
+		},
+		receiptTotal: {
+			fontSize: 14,
+			fontWeight: "600",
+			color: colors.text,
+		},
+		receiptShareContainer: {
+			alignItems: "flex-end",
+		},
+		receiptShare: {
+			fontSize: 14,
+			fontWeight: "600",
+			color: colors.primary,
+		},
+		emptyState: {
+			paddingVertical: 48,
+			alignItems: "center",
+		},
+		emptyTitle: {
+			fontSize: 18,
+			fontWeight: "600",
+			color: colors.text,
+			marginBottom: 8,
+		},
+		emptyText: {
+			fontSize: 14,
+			color: colors.secondary,
+			textAlign: "center",
+		},
+		fab: {
+			position: "absolute",
+			right: 24,
+			bottom: 24,
+			width: 56,
+			height: 56,
+			borderRadius: 28,
+			backgroundColor: colors.primary,
+			justifyContent: "center",
+			alignItems: "center",
+			elevation: 4,
+			shadowColor: "#000",
+			shadowOffset: { width: 0, height: 2 },
+			shadowOpacity: 0.25,
+			shadowRadius: 3.84,
+		},
+	});

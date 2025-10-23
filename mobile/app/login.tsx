@@ -2,16 +2,18 @@ import React, { useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Modal } from "react-native";
 import { Eye, EyeOff, Receipt } from "lucide-react-native";
 import { useRouter } from "expo-router";
+import { useTheme } from "@/theme/theme-provider";
 
 export default function Login() {
 	const router = useRouter();
+	const { colors } = useTheme();
+	const styles = makeStyles(colors);
 
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
 	const [showPassword, setShowPassword] = useState(false);
 	const [isRegisterDialogOpen, setIsRegisterDialogOpen] = useState(false);
 
-	// Register form state
 	const [registerName, setRegisterName] = useState("");
 	const [registerEmail, setRegisterEmail] = useState("");
 	const [registerPassword, setRegisterPassword] = useState("");
@@ -55,7 +57,6 @@ export default function Login() {
 	return (
 		<KeyboardAvoidingView style={styles.container} behavior={Platform.OS === "ios" ? "padding" : "height"}>
 			<ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-				{/* Logo Section */}
 				<View style={styles.logoContainer}>
 					<View style={styles.logoCircle}>
 						<Receipt color="#fff" size={48} />
@@ -64,7 +65,6 @@ export default function Login() {
 					<Text style={styles.appSubtitle}>Zarządzaj kosztami z łatwością</Text>
 				</View>
 
-				{/* Login Form */}
 				<View style={styles.formContainer}>
 					<View style={styles.inputGroup}>
 						<Text style={styles.label}>Email</Text>
@@ -116,12 +116,10 @@ export default function Login() {
 				</View>
 			</ScrollView>
 
-			{/* Register Modal */}
 			<Modal visible={isRegisterDialogOpen} animationType="slide" transparent={true} onRequestClose={handleCloseRegisterDialog}>
 				<View style={styles.modalOverlay}>
 					<KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.modalContainer}>
 						<ScrollView contentContainerStyle={styles.modalContent} keyboardShouldPersistTaps="handled">
-							{/* Modal Header */}
 							<View style={styles.modalHeader}>
 								<Text style={styles.modalTitle}>Rejestracja</Text>
 								<TouchableOpacity onPress={handleCloseRegisterDialog} style={styles.closeButton}>
@@ -129,7 +127,6 @@ export default function Login() {
 								</TouchableOpacity>
 							</View>
 
-							{/* Register Form */}
 							<View style={styles.inputGroup}>
 								<Text style={styles.label}>Imię</Text>
 								<TextInput
@@ -205,155 +202,156 @@ export default function Login() {
 	);
 }
 
-const styles = StyleSheet.create({
-	container: {
-		flex: 1,
-		backgroundColor: "#FFFFFF",
-	},
-	scrollContent: {
-		flexGrow: 1,
-		justifyContent: "center",
-		padding: 24,
-	},
-	logoContainer: {
-		alignItems: "center",
-		marginBottom: 48,
-	},
-	logoCircle: {
-		width: 96,
-		height: 96,
-		borderRadius: 48,
-		backgroundColor: "#10B981",
-		justifyContent: "center",
-		alignItems: "center",
-		marginBottom: 16,
-	},
-	appTitle: {
-		fontSize: 32,
-		fontWeight: "bold",
-		color: "#111827",
-		marginBottom: 8,
-	},
-	appSubtitle: {
-		fontSize: 16,
-		color: "#6B7280",
-	},
-	formContainer: {
-		width: "100%",
-		maxWidth: 400,
-		alignSelf: "center",
-	},
-	inputGroup: {
-		marginBottom: 16,
-	},
-	label: {
-		fontSize: 14,
-		fontWeight: "500",
-		color: "#374151",
-		marginBottom: 8,
-	},
-	input: {
-		height: 48,
-		borderWidth: 1,
-		borderColor: "#D1D5DB",
-		borderRadius: 8,
-		paddingHorizontal: 16,
-		fontSize: 16,
-		color: "#111827",
-		backgroundColor: "#FFFFFF",
-	},
-	passwordContainer: {
-		position: "relative",
-		flexDirection: "row",
-		alignItems: "center",
-	},
-	passwordInput: {
-		flex: 1,
-		height: 48,
-		borderWidth: 1,
-		borderColor: "#D1D5DB",
-		borderRadius: 8,
-		paddingHorizontal: 16,
-		paddingRight: 48,
-		fontSize: 16,
-		color: "#111827",
-		backgroundColor: "#FFFFFF",
-	},
-	eyeIcon: {
-		position: "absolute",
-		right: 16,
-		padding: 4,
-	},
-	primaryButton: {
-		height: 48,
-		backgroundColor: "#10B981",
-		borderRadius: 8,
-		justifyContent: "center",
-		alignItems: "center",
-		marginTop: 8,
-	},
-	primaryButtonText: {
-		fontSize: 16,
-		fontWeight: "600",
-		color: "#FFFFFF",
-	},
-	secondaryButton: {
-		height: 48,
-		backgroundColor: "#F3F4F6",
-		borderRadius: 8,
-		justifyContent: "center",
-		alignItems: "center",
-		marginTop: 12,
-	},
-	secondaryButtonText: {
-		fontSize: 16,
-		fontWeight: "600",
-		color: "#374151",
-	},
-	registerContainer: {
-		flexDirection: "row",
-		justifyContent: "center",
-		marginTop: 24,
-	},
-	registerText: {
-		fontSize: 14,
-		color: "#6B7280",
-	},
-	registerLink: {
-		fontSize: 14,
-		color: "#10B981",
-		fontWeight: "600",
-	},
-	modalOverlay: {
-		flex: 1,
-		backgroundColor: "rgba(0, 0, 0, 0.5)",
-		justifyContent: "flex-end",
-	},
-	modalContainer: {
-		backgroundColor: "#FFFFFF",
-		borderTopLeftRadius: 20,
-		borderTopRightRadius: 20,
-		maxHeight: "90%",
-	},
-	modalContent: {
-		padding: 24,
-	},
-	modalHeader: {
-		flexDirection: "row",
-		justifyContent: "space-between",
-		alignItems: "center",
-		marginBottom: 24,
-	},
-	modalTitle: {
-		fontSize: 24,
-		fontWeight: "bold",
-		color: "#111827",
-	},
-	closeButton: {
-		padding: 4,
-	},
-	closeButtonText: {
-		fontSize: 24,
-		color: "#6B7280",
-	},
-});
+const makeStyles = (colors: any) =>
+	StyleSheet.create({
+		container: {
+			flex: 1,
+			backgroundColor: colors.background,
+		},
+		scrollContent: {
+			flexGrow: 1,
+			justifyContent: "center",
+			padding: 24,
+		},
+		logoContainer: {
+			alignItems: "center",
+			marginBottom: 48,
+		},
+		logoCircle: {
+			width: 96,
+			height: 96,
+			borderRadius: 48,
+			backgroundColor: colors.primary,
+			justifyContent: "center",
+			alignItems: "center",
+			marginBottom: 16,
+		},
+		appTitle: {
+			fontSize: 32,
+			fontWeight: "bold",
+			color: colors.text,
+			marginBottom: 8,
+		},
+		appSubtitle: {
+			fontSize: 16,
+			color: colors.primary,
+		},
+		formContainer: {
+			width: "100%",
+			maxWidth: 400,
+			alignSelf: "center",
+		},
+		inputGroup: {
+			marginBottom: 16,
+		},
+		label: {
+			fontSize: 14,
+			fontWeight: "500",
+			color: colors.text,
+			marginBottom: 8,
+		},
+		input: {
+			height: 48,
+			borderWidth: 1,
+			borderColor: colors.border,
+			borderRadius: 8,
+			paddingHorizontal: 16,
+			fontSize: 16,
+			color: colors.text,
+			backgroundColor: colors.background,
+		},
+		passwordContainer: {
+			position: "relative",
+			flexDirection: "row",
+			alignItems: "center",
+		},
+		passwordInput: {
+			flex: 1,
+			height: 48,
+			borderWidth: 1,
+			borderColor: colors.border,
+			borderRadius: 8,
+			paddingHorizontal: 16,
+			paddingRight: 48,
+			fontSize: 16,
+			color: colors.text,
+			backgroundColor: colors.background,
+		},
+		eyeIcon: {
+			position: "absolute",
+			right: 16,
+			padding: 4,
+		},
+		primaryButton: {
+			height: 48,
+			backgroundColor: colors.primary,
+			borderRadius: 8,
+			justifyContent: "center",
+			alignItems: "center",
+			marginTop: 8,
+		},
+		primaryButtonText: {
+			fontSize: 16,
+			fontWeight: "600",
+			color: colors.onPrimary,
+		},
+		secondaryButton: {
+			height: 48,
+			backgroundColor: colors.secondary,
+			borderRadius: 8,
+			justifyContent: "center",
+			alignItems: "center",
+			marginTop: 12,
+		},
+		secondaryButtonText: {
+			fontSize: 16,
+			fontWeight: "600",
+			color: colors.primary,
+		},
+		registerContainer: {
+			flexDirection: "row",
+			justifyContent: "center",
+			marginTop: 24,
+		},
+		registerText: {
+			fontSize: 14,
+			color: colors.text,
+		},
+		registerLink: {
+			fontSize: 14,
+			color: colors.primary,
+			fontWeight: "600",
+		},
+		modalOverlay: {
+			flex: 1,
+			backgroundColor: "rgba(0, 0, 0, 0.5)",
+			justifyContent: "flex-end",
+		},
+		modalContainer: {
+			backgroundColor: colors.background,
+			borderTopLeftRadius: 20,
+			borderTopRightRadius: 20,
+			maxHeight: "90%",
+		},
+		modalContent: {
+			padding: 24,
+		},
+		modalHeader: {
+			flexDirection: "row",
+			justifyContent: "space-between",
+			alignItems: "center",
+			marginBottom: 24,
+		},
+		modalTitle: {
+			fontSize: 24,
+			fontWeight: "bold",
+			color: colors.text,
+		},
+		closeButton: {
+			padding: 4,
+		},
+		closeButtonText: {
+			fontSize: 24,
+			color: colors.secondary,
+		},
+	});

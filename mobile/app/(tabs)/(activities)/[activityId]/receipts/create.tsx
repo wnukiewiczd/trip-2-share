@@ -4,6 +4,8 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import { ArrowLeft, Plus, Trash2, Calendar as CalendarIcon } from "lucide-react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Picker } from "@react-native-picker/picker";
+import { useTheme } from "@/theme/theme-provider";
+import { ThemePallete } from "@/theme/types";
 
 interface Product {
 	id: string;
@@ -13,25 +15,325 @@ interface Product {
 	totalPrice: number;
 }
 
+const makeStyles = (colors: ThemePallete) =>
+	StyleSheet.create({
+		container: {
+			flex: 1,
+			backgroundColor: colors.background,
+		},
+		header: {
+			flexDirection: "row",
+			alignItems: "center",
+			padding: 16,
+			backgroundColor: colors.background,
+			borderBottomWidth: 1,
+			borderBottomColor: colors.border,
+		},
+		headerTitle: {
+			fontSize: 20,
+			fontWeight: "bold",
+			color: colors.primary,
+			marginLeft: 16,
+		},
+		backButton: {
+			padding: 8,
+		},
+		content: {
+			flex: 1,
+			padding: 16,
+		},
+		card: {
+			backgroundColor: colors.background,
+			borderRadius: 8,
+			padding: 16,
+			marginBottom: 16,
+			borderWidth: 1,
+			borderColor: colors.border,
+		},
+		cardTitle: {
+			fontSize: 18,
+			fontWeight: "bold",
+			color: colors.text,
+			marginBottom: 16,
+		},
+		input: {
+			height: 40,
+			borderColor: colors.border,
+			borderWidth: 1,
+			marginBottom: 12,
+			paddingHorizontal: 8,
+			borderRadius: 4,
+			backgroundColor: colors.background,
+			color: colors.text,
+		},
+		inputGroup: {
+			marginBottom: 16,
+		},
+		label: {
+			fontSize: 16,
+			marginBottom: 4,
+			color: colors.text,
+		},
+		dateButton: {
+			flexDirection: "row",
+			alignItems: "center",
+			height: 40,
+			borderColor: colors.border,
+			borderWidth: 1,
+			borderRadius: 4,
+			paddingHorizontal: 8,
+			backgroundColor: colors.background,
+		},
+		dateText: {
+			marginLeft: 8,
+			fontSize: 16,
+			color: colors.text,
+		},
+		pickerButton: {
+			flexDirection: "row",
+			alignItems: "center",
+			height: 40,
+			borderColor: colors.border,
+			borderWidth: 1,
+			borderRadius: 4,
+			paddingHorizontal: 8,
+			backgroundColor: colors.background,
+		},
+		pickerButtonText: {
+			fontSize: 16,
+			color: colors.text,
+		},
+		productsHeader: {
+			flexDirection: "row",
+			alignItems: "center",
+			justifyContent: "space-between",
+			marginBottom: 16,
+		},
+		addButton: {
+			padding: 8,
+			backgroundColor: colors.primary,
+			borderRadius: 4,
+			flexDirection: "row",
+			alignItems: "center",
+		},
+		addButtonText: {
+			color: colors.onPrimary,
+			marginLeft: 4,
+		},
+		button: {
+			backgroundColor: colors.primary,
+			padding: 12,
+			borderRadius: 8,
+			alignItems: "center",
+			marginBottom: 12,
+		},
+		buttonText: {
+			color: colors.onPrimary,
+			fontSize: 16,
+			fontWeight: "bold",
+		},
+		modalContainer: {
+			flex: 1,
+			justifyContent: "center",
+			alignItems: "center",
+			backgroundColor: "rgba(0, 0, 0, 0.5)",
+		},
+		modalContent: {
+			backgroundColor: colors.background,
+			padding: 16,
+			borderRadius: 8,
+			width: "80%",
+		},
+		modalTitle: {
+			fontSize: 20,
+			fontWeight: "bold",
+			marginBottom: 16,
+			textAlign: "center",
+			color: colors.text,
+		},
+		modalButtons: {
+			flexDirection: "row",
+			justifyContent: "space-between",
+			marginTop: 16,
+		},
+		modalButton: {
+			padding: 8,
+			borderRadius: 4,
+			width: "45%",
+			alignItems: "center",
+		},
+		modalButtonText: {
+			color: colors.onPrimary,
+			fontSize: 16,
+		},
+		modalCancelButton: {
+			backgroundColor: colors.secondary,
+		},
+		modalAddButton: {
+			backgroundColor: colors.primary,
+		},
+		errorText: {
+			color: colors.error,
+			marginBottom: 12,
+		},
+		productCard: {
+			backgroundColor: colors.background,
+			borderRadius: 8,
+			padding: 16,
+			marginBottom: 16,
+			borderWidth: 1,
+			borderColor: colors.border,
+		},
+		productHeader: {
+			flexDirection: "row",
+			justifyContent: "space-between",
+			alignItems: "center",
+			marginBottom: 16,
+		},
+		productTitle: {
+			fontSize: 16,
+			fontWeight: "bold",
+			color: colors.text,
+		},
+		productRow: {
+			flexDirection: "row",
+			justifyContent: "space-between",
+		},
+		productTotal: {
+			flexDirection: "row",
+			justifyContent: "space-between",
+			alignItems: "center",
+			marginTop: 16,
+			paddingTop: 16,
+			borderTopWidth: 1,
+			borderTopColor: colors.border,
+		},
+		productTotalLabel: {
+			fontSize: 16,
+			fontWeight: "bold",
+			color: colors.text,
+		},
+		productTotalValue: {
+			fontSize: 16,
+			fontWeight: "bold",
+			color: colors.primary,
+		},
+		emptyState: {
+			alignItems: "center",
+			justifyContent: "center",
+			padding: 24,
+		},
+		emptyText: {
+			color: colors.textSecondary,
+			textAlign: "center",
+			fontSize: 16,
+		},
+		totalCard: {
+			backgroundColor: colors.background,
+			borderRadius: 8,
+			padding: 16,
+			marginBottom: 16,
+			borderWidth: 1,
+			borderColor: colors.border,
+		},
+		totalLabel: {
+			fontSize: 18,
+			fontWeight: "bold",
+			color: colors.text,
+		},
+		totalAmount: {
+			fontSize: 24,
+			fontWeight: "bold",
+			color: colors.primary,
+			marginTop: 8,
+		},
+		saveButton: {
+			backgroundColor: colors.primary,
+			padding: 16,
+			borderRadius: 8,
+			alignItems: "center",
+			marginTop: 8,
+		},
+		saveButtonText: {
+			color: colors.onPrimary,
+			fontSize: 16,
+			fontWeight: "bold",
+		},
+		modalOverlay: {
+			flex: 1,
+			backgroundColor: "rgba(0, 0, 0, 0.5)",
+			justifyContent: "center",
+			alignItems: "center",
+		},
+		modalHeader: {
+			flexDirection: "row",
+			justifyContent: "space-between",
+			alignItems: "center",
+			marginBottom: 16,
+			paddingHorizontal: 16,
+			paddingTop: 16,
+		},
+		closeButton: {
+			fontSize: 24,
+			color: colors.text,
+			padding: 4,
+		},
+		modalTotal: {
+			flexDirection: "row",
+			justifyContent: "space-between",
+			alignItems: "center",
+			marginTop: 16,
+			paddingTop: 16,
+			borderTopWidth: 1,
+			borderTopColor: colors.border,
+		},
+		modalTotalLabel: {
+			fontSize: 16,
+			fontWeight: "bold",
+			color: colors.text,
+		},
+		modalTotalValue: {
+			fontSize: 16,
+			fontWeight: "bold",
+			color: colors.primary,
+		},
+		modalFooter: {
+			flexDirection: "row",
+			justifyContent: "space-between",
+			marginTop: 16,
+			paddingHorizontal: 16,
+			paddingBottom: 16,
+		},
+		modalCancelText: {
+			color: colors.textSecondary,
+			fontSize: 16,
+			textAlign: "center",
+		},
+		modalAddText: {
+			color: colors.onPrimary,
+			fontSize: 16,
+			fontWeight: "bold",
+			textAlign: "center",
+		},
+	});
+
 export default function CreateReceipt() {
 	const router = useRouter();
 	const { id: activityId } = useLocalSearchParams();
+	const { colors } = useTheme();
+	const styles = makeStyles(colors);
 
-	// Basic receipt info - PUSTE dla nowego paragonu
 	const [receiptName, setReceiptName] = useState("");
 	const [date, setDate] = useState(new Date());
 	const [showDatePicker, setShowDatePicker] = useState(false);
-	const [paidBy, setPaidBy] = useState("Jan Kowalski"); // Domyślnie zalogowany użytkownik
+	const [paidBy, setPaidBy] = useState("Jan Kowalski");
 	const [category, setCategory] = useState("");
 	const [showPaidByPicker, setShowPaidByPicker] = useState(false);
 
-	// Mock users
 	const users = ["Jan Kowalski", "Anna Nowak", "Piotr Wiśniewski", "Maria Kowalczyk"];
 
-	// Products state - PUSTA lista dla nowego paragonu
 	const [products, setProducts] = useState<Product[]>([]);
 
-	// Add product modal state
 	const [isAddProductModalOpen, setIsAddProductModalOpen] = useState(false);
 	const [newProductName, setNewProductName] = useState("");
 	const [newProductQuantity, setNewProductQuantity] = useState("1");
@@ -103,7 +405,6 @@ export default function CreateReceipt() {
 	};
 
 	const handleSave = () => {
-		// Walidacja
 		if (!receiptName.trim()) {
 			Alert.alert("Błąd", "Podaj nazwę paragonu");
 			return;
@@ -114,7 +415,6 @@ export default function CreateReceipt() {
 			return;
 		}
 
-		// Tutaj zapisz do API/store
 		console.log("Creating receipt:", {
 			activityId,
 			name: receiptName,
@@ -137,17 +437,15 @@ export default function CreateReceipt() {
 
 	return (
 		<View style={styles.container}>
-			{/* Header */}
 			<View style={styles.header}>
 				<TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-					<ArrowLeft color="#111827" size={24} />
+					<ArrowLeft color={colors.primary} size={24} />
 				</TouchableOpacity>
 				<Text style={styles.headerTitle}>Dodaj paragon</Text>
 				<View style={{ width: 24 }} />
 			</View>
 
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-				{/* Basic Information */}
 				<View style={styles.card}>
 					<Text style={styles.cardTitle}>Podstawowe informacje</Text>
 
@@ -207,12 +505,11 @@ export default function CreateReceipt() {
 					</View>
 				</View>
 
-				{/* Products List */}
 				<View style={styles.card}>
 					<View style={styles.productsHeader}>
 						<Text style={styles.cardTitle}>Produkty ({products.length})</Text>
 						<TouchableOpacity style={styles.addButton} onPress={() => setIsAddProductModalOpen(true)}>
-							<Plus color="#FFFFFF" size={16} />
+							<Plus color={colors.onPrimary} size={16} />
 							<Text style={styles.addButtonText}>Dodaj</Text>
 						</TouchableOpacity>
 					</View>
@@ -275,7 +572,6 @@ export default function CreateReceipt() {
 					)}
 				</View>
 
-				{/* Total */}
 				{products.length > 0 && (
 					<View style={styles.totalCard}>
 						<Text style={styles.totalLabel}>Suma całkowita</Text>
@@ -283,13 +579,11 @@ export default function CreateReceipt() {
 					</View>
 				)}
 
-				{/* Save Button */}
 				<TouchableOpacity style={styles.saveButton} onPress={handleSave}>
 					<Text style={styles.saveButtonText}>Dodaj paragon</Text>
 				</TouchableOpacity>
 			</ScrollView>
 
-			{/* Add Product Modal */}
 			<Modal
 				visible={isAddProductModalOpen}
 				animationType="slide"
@@ -363,281 +657,3 @@ export default function CreateReceipt() {
 		</View>
 	);
 }
-
-// Style - identyczne jak w edit.tsx, możesz skopiować
-const styles = StyleSheet.create({
-	// ... WSZYSTKIE STYLE Z POPRZEDNIEGO KODU ...
-	// (Skopiuj cały StyleSheet z mojego poprzedniego kodu edit.tsx)
-	container: {
-		flex: 1,
-		backgroundColor: "#F9FAFB",
-	},
-	header: {
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "space-between",
-		paddingHorizontal: 16,
-		paddingTop: 60,
-		paddingBottom: 16,
-		backgroundColor: "#FFFFFF",
-		borderBottomWidth: 1,
-		borderBottomColor: "#E5E7EB",
-	},
-	backButton: {
-		padding: 4,
-	},
-	headerTitle: {
-		fontSize: 18,
-		fontWeight: "600",
-		color: "#111827",
-	},
-	content: {
-		flex: 1,
-		padding: 16,
-	},
-	card: {
-		backgroundColor: "#FFFFFF",
-		borderRadius: 12,
-		padding: 16,
-		marginBottom: 16,
-		borderWidth: 1,
-		borderColor: "#E5E7EB",
-	},
-	cardTitle: {
-		fontSize: 16,
-		fontWeight: "600",
-		color: "#111827",
-		marginBottom: 16,
-	},
-	inputGroup: {
-		marginBottom: 16,
-	},
-	label: {
-		fontSize: 14,
-		fontWeight: "500",
-		color: "#374151",
-		marginBottom: 8,
-	},
-	input: {
-		height: 48,
-		borderWidth: 1,
-		borderColor: "#D1D5DB",
-		borderRadius: 8,
-		paddingHorizontal: 16,
-		fontSize: 16,
-		color: "#111827",
-		backgroundColor: "#FFFFFF",
-	},
-	dateButton: {
-		flexDirection: "row",
-		alignItems: "center",
-		gap: 12,
-		height: 48,
-		borderWidth: 1,
-		borderColor: "#D1D5DB",
-		borderRadius: 8,
-		paddingHorizontal: 16,
-		backgroundColor: "#FFFFFF",
-	},
-	dateText: {
-		fontSize: 16,
-		color: "#111827",
-	},
-	pickerButton: {
-		height: 48,
-		borderWidth: 1,
-		borderColor: "#D1D5DB",
-		borderRadius: 8,
-		paddingHorizontal: 16,
-		justifyContent: "center",
-		backgroundColor: "#F9FAFB",
-	},
-	pickerButtonText: {
-		fontSize: 16,
-		color: "#111827",
-	},
-	productsHeader: {
-		flexDirection: "row",
-		justifyContent: "space-between",
-		alignItems: "center",
-		marginBottom: 16,
-	},
-	addButton: {
-		flexDirection: "row",
-		alignItems: "center",
-		gap: 6,
-		backgroundColor: "#10B981",
-		paddingHorizontal: 12,
-		paddingVertical: 8,
-		borderRadius: 6,
-	},
-	addButtonText: {
-		fontSize: 14,
-		fontWeight: "600",
-		color: "#FFFFFF",
-	},
-	productCard: {
-		backgroundColor: "#F9FAFB",
-		borderRadius: 8,
-		padding: 12,
-		marginBottom: 12,
-		borderWidth: 1,
-		borderColor: "#E5E7EB",
-	},
-	productHeader: {
-		flexDirection: "row",
-		justifyContent: "space-between",
-		alignItems: "center",
-		marginBottom: 12,
-	},
-	productTitle: {
-		fontSize: 14,
-		fontWeight: "600",
-		color: "#6B7280",
-	},
-	productRow: {
-		flexDirection: "row",
-	},
-	productTotal: {
-		flexDirection: "row",
-		justifyContent: "space-between",
-		alignItems: "center",
-		paddingTop: 12,
-		borderTopWidth: 1,
-		borderTopColor: "#E5E7EB",
-	},
-	productTotalLabel: {
-		fontSize: 14,
-		fontWeight: "500",
-		color: "#6B7280",
-	},
-	productTotalValue: {
-		fontSize: 16,
-		fontWeight: "600",
-		color: "#111827",
-	},
-	emptyState: {
-		paddingVertical: 32,
-		alignItems: "center",
-	},
-	emptyText: {
-		fontSize: 14,
-		color: "#6B7280",
-		textAlign: "center",
-	},
-	totalCard: {
-		backgroundColor: "#10B981",
-		borderRadius: 12,
-		padding: 20,
-		marginBottom: 16,
-		flexDirection: "row",
-		justifyContent: "space-between",
-		alignItems: "center",
-	},
-	totalLabel: {
-		fontSize: 18,
-		fontWeight: "600",
-		color: "#FFFFFF",
-	},
-	totalAmount: {
-		fontSize: 24,
-		fontWeight: "700",
-		color: "#FFFFFF",
-	},
-	saveButton: {
-		height: 48,
-		backgroundColor: "#10B981",
-		borderRadius: 8,
-		justifyContent: "center",
-		alignItems: "center",
-		marginBottom: 24,
-	},
-	saveButtonText: {
-		fontSize: 16,
-		fontWeight: "600",
-		color: "#FFFFFF",
-	},
-	modalOverlay: {
-		flex: 1,
-		backgroundColor: "rgba(0, 0, 0, 0.5)",
-		justifyContent: "flex-end",
-	},
-	modalContainer: {
-		backgroundColor: "#FFFFFF",
-		borderTopLeftRadius: 20,
-		borderTopRightRadius: 20,
-		maxHeight: "80%",
-	},
-	modalHeader: {
-		flexDirection: "row",
-		justifyContent: "space-between",
-		alignItems: "center",
-		padding: 20,
-		borderBottomWidth: 1,
-		borderBottomColor: "#E5E7EB",
-	},
-	modalTitle: {
-		fontSize: 20,
-		fontWeight: "600",
-		color: "#111827",
-	},
-	closeButton: {
-		fontSize: 24,
-		color: "#6B7280",
-	},
-	modalContent: {
-		padding: 20,
-	},
-	modalTotal: {
-		flexDirection: "row",
-		justifyContent: "space-between",
-		alignItems: "center",
-		paddingVertical: 16,
-		paddingHorizontal: 12,
-		backgroundColor: "#F3F4F6",
-		borderRadius: 8,
-	},
-	modalTotalLabel: {
-		fontSize: 16,
-		fontWeight: "500",
-		color: "#6B7280",
-	},
-	modalTotalValue: {
-		fontSize: 20,
-		fontWeight: "700",
-		color: "#10B981",
-	},
-	modalFooter: {
-		flexDirection: "row",
-		gap: 12,
-		padding: 20,
-		borderTopWidth: 1,
-		borderTopColor: "#E5E7EB",
-	},
-	modalCancelButton: {
-		flex: 1,
-		height: 48,
-		backgroundColor: "#F3F4F6",
-		borderRadius: 8,
-		justifyContent: "center",
-		alignItems: "center",
-	},
-	modalCancelText: {
-		fontSize: 16,
-		fontWeight: "600",
-		color: "#374151",
-	},
-	modalAddButton: {
-		flex: 1,
-		height: 48,
-		backgroundColor: "#10B981",
-		borderRadius: 8,
-		justifyContent: "center",
-		alignItems: "center",
-	},
-	modalAddText: {
-		fontSize: 16,
-		fontWeight: "600",
-		color: "#FFFFFF",
-	},
-});

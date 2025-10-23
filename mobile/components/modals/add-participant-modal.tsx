@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform } from "react-native";
+import { useTheme } from "@/theme/theme-provider";
 
 interface ParticipantModalProps {
 	visible: boolean;
@@ -9,7 +10,9 @@ interface ParticipantModalProps {
 	title?: string;
 }
 
-export function ParticipantModal({ visible, onClose, onSave, initialName = "", title = "Dodaj uczestnika" }: ParticipantModalProps) {
+export function AddParticipantModal({ visible, onClose, onSave, initialName = "", title = "Dodaj uczestnika" }: ParticipantModalProps) {
+	const { colors } = useTheme();
+	const styles = makeStyles(colors);
 	const [name, setName] = useState(initialName);
 
 	useEffect(() => {
@@ -46,7 +49,7 @@ export function ParticipantModal({ visible, onClose, onSave, initialName = "", t
 							value={name}
 							onChangeText={setName}
 							placeholder="Jan Kowalski"
-							placeholderTextColor="#9CA3AF"
+							placeholderTextColor={colors.placeholder}
 							autoFocus
 							onSubmitEditing={handleSave}
 						/>
@@ -67,78 +70,78 @@ export function ParticipantModal({ visible, onClose, onSave, initialName = "", t
 	);
 }
 
-const styles = StyleSheet.create({
-	overlay: {
-		flex: 1,
-		justifyContent: "flex-end",
-	},
-	backdrop: {
-		flex: 1,
-		backgroundColor: "rgba(0, 0, 0, 0.5)",
-	},
-	container: {
-		backgroundColor: "#FFFFFF",
-		borderTopLeftRadius: 20,
-		borderTopRightRadius: 20,
-		paddingBottom: 24,
-	},
-	header: {
-		padding: 20,
-		borderBottomWidth: 1,
-		borderBottomColor: "#E5E7EB",
-	},
-	title: {
-		fontSize: 20,
-		fontWeight: "600",
-		color: "#111827",
-	},
-	content: {
-		padding: 20,
-	},
-	label: {
-		fontSize: 14,
-		fontWeight: "500",
-		color: "#374151",
-		marginBottom: 8,
-	},
-	input: {
-		height: 48,
-		borderWidth: 1,
-		borderColor: "#D1D5DB",
-		borderRadius: 8,
-		paddingHorizontal: 16,
-		fontSize: 16,
-		color: "#111827",
-	},
-	footer: {
-		flexDirection: "row",
-		gap: 12,
-		paddingHorizontal: 20,
-	},
-	cancelButton: {
-		flex: 1,
-		height: 48,
-		backgroundColor: "#F3F4F6",
-		borderRadius: 8,
-		justifyContent: "center",
-		alignItems: "center",
-	},
-	cancelButtonText: {
-		fontSize: 16,
-		fontWeight: "600",
-		color: "#374151",
-	},
-	saveButton: {
-		flex: 1,
-		height: 48,
-		backgroundColor: "#10B981",
-		borderRadius: 8,
-		justifyContent: "center",
-		alignItems: "center",
-	},
-	saveButtonText: {
-		fontSize: 16,
-		fontWeight: "600",
-		color: "#FFFFFF",
-	},
-});
+const makeStyles = (colors: any) =>
+	StyleSheet.create({
+		overlay: {
+			flex: 1,
+			justifyContent: "flex-end",
+		},
+		backdrop: {
+			flex: 1,
+			backgroundColor: colors.modalOverlay,
+		},
+		container: {
+			backgroundColor: colors.background,
+			borderTopLeftRadius: 20,
+			borderTopRightRadius: 20,
+			paddingBottom: 24,
+		},
+		header: {
+			padding: 20,
+			borderBottomWidth: 1,
+			borderBottomColor: colors.border,
+		},
+		title: {
+			fontSize: 20,
+			fontWeight: "600",
+			color: colors.text,
+		},
+		content: {
+			padding: 20,
+		},
+		label: {
+			fontSize: 14,
+			fontWeight: "500",
+			color: colors.secondary,
+			marginBottom: 8,
+		},
+		input: {
+			height: 48,
+			borderWidth: 1,
+			borderColor: colors.border,
+			borderRadius: 8,
+			paddingHorizontal: 16,
+			fontSize: 16,
+			color: colors.text,
+		},
+		footer: {
+			flexDirection: "row",
+			gap: 12,
+			paddingHorizontal: 20,
+		},
+		cancelButton: {
+			flex: 1,
+			height: 48,
+			borderRadius: 8,
+			justifyContent: "center",
+			alignItems: "center",
+		},
+		cancelButtonText: {
+			fontSize: 16,
+			fontWeight: "600",
+			color: colors.text,
+		},
+		saveButton: {
+			flex: 1,
+			height: 48,
+			backgroundColor: colors.primary,
+			borderRadius: 8,
+			justifyContent: "center",
+			alignItems: "center",
+		},
+		saveButtonText: {
+			fontSize: 16,
+			fontWeight: "600",
+			color: colors.onPrimary,
+		},
+	});
