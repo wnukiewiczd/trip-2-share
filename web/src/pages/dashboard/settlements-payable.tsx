@@ -30,7 +30,7 @@ export default function SettlementsPayable() {
     const totalToPay = payableActivities.reduce((sum, a) => sum + a.amount, 0);
 
     const handleActivityClick = (activityId: number) => {
-        navigate(`/activities/${activityId}/receipts`);
+        navigate(`/my-activities/${activityId}/receipts`);
     };
 
     return (
@@ -41,13 +41,13 @@ export default function SettlementsPayable() {
                         <Icon icon="mdi:cash-minus" size={32} className="text-white" />
                     </div>
                     <div className="flex flex-col justify-center">
-                        <Text variant="body1" className="text-gray-500 font-medium">
+                        <Text variant="h3" className="text-5xl font-bold text-gray-900 dark:text-gray-100">
                             Łącznie do zapłaty
                         </Text>
                     </div>
                 </div>
                 <div className="ml-auto">
-                    <Text variant="h3" className="text-5xl font-bold text-red-600">
+                    <Text variant="h3" className="text-5xl font-semibold text-red-600">
                         {totalToPay.toFixed(2)} zł
                     </Text>
                 </div>
@@ -61,11 +61,6 @@ export default function SettlementsPayable() {
                                 className="border-b last:border-0 cursor-pointer hover:bg-accent transition-colors"
                                 onClick={() => handleActivityClick(activity.id)}
                             >
-                                <td className="py-3 w-14">
-                                    <div className={`inline-flex items-center justify-center w-12 h-12 rounded-lg ${activity.iconBg}`}>
-                                        <Icon icon={activity.icon} size={24} className="text-white" />
-                                    </div>
-                                </td>
                                 <td className="py-3">
                                     <div className="font-semibold">{activity.activityName}</div>
                                     <div className="text-xs text-gray-500">
@@ -73,7 +68,7 @@ export default function SettlementsPayable() {
                                     </div>
                                 </td>
                                 <td className="py-3 text-right">
-                                    <div className="font-bold text-lg text-red-500">
+                                    <div className="font-semibold text-lg text-red-500">
                                         {activity.amount.toFixed(2)} zł
                                     </div>
                                 </td>
