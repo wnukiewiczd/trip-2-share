@@ -5,3 +5,4 @@ django-cors-headers
 easyocr
 numpy
 mysqlclient
+matplotlib==3.9.2
