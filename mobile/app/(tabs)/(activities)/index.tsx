@@ -90,6 +90,7 @@ export default function Activities() {
         >
             <View style={styles.activityHeader}>
                 <Text style={styles.activityName}>{item.name}</Text>
+                <ChevronRight color={colors.primary} size={20} />
             </View>
 
             <View style={styles.activityInfo}>
@@ -105,7 +106,7 @@ export default function Activities() {
             </View>
 
             <TouchableOpacity
-                style={[styles.detailsButton, { backgroundColor: colors.primary }]}
+                style={styles.detailsButton}
                 onPress={(e) => {
                     e.stopPropagation();
                     router.push(`/(tabs)/(activities)/${item.id}`);
@@ -273,9 +274,10 @@ const makeStyles = (colors: any) =>
             alignItems: 'center',
             justifyContent: 'center',
             marginTop: 12,
+            backgroundColor: colors.primary,
         },
         detailsButtonText: {
-            color: '#FFFFFF',
+            color: colors.onPrimary,
             fontSize: 16,
             fontWeight: '600',
         },
