@@ -79,7 +79,7 @@ export default function SettingButton() {
 	return (
 		<Sheet modal={false}>
 			<SheetTrigger asChild>
-				<Button variant="outline" size="icon" className="rounded-full animate-slow-spin bg-background">
+				<Button variant="outline" size="icon" className="rounded-full bg-background">
     				<Icon icon="local:ic-setting" size={24} />
 				</Button>
 			</SheetTrigger>
