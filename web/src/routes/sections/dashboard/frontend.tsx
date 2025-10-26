@@ -19,6 +19,10 @@ export function getFrontendDashboardRoutes(): RouteObject[] {
       element: Component("/pages/activities/[activityId]/index"),
     },
     {
+  path: "activities/:activityId/receipts/:receiptId",
+  element: Component("/pages/activities/[activityId]/receipts/[receiptId]/index"),
+  },
+    {
       path: "components",
       children: [
         { index: true, element: <Navigate to="animate" replace /> },

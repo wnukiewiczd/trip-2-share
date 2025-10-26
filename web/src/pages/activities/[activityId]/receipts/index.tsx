@@ -25,7 +25,7 @@ const receiptsData = {
       amount: 320.00,
       yourShare: 64.00,
       icon: "mdi:gas-station",
-      iconBg: "bg-teal-500",
+      iconBg: "bg-cyan-500",
     },
     {
       id: 3,
@@ -36,10 +36,149 @@ const receiptsData = {
       amount: 450.00,
       yourShare: 90.00,
       icon: "mdi:ski",
-      iconBg: "bg-teal-500",
+      iconBg: "bg-blue-500",
+    },
+  ],
+  2: [
+    {
+      id: 4,
+      title: "Czynsz za luty",
+      date: "1 sty",
+      category: "Mieszkanie",
+      paidBy: "Jan Kowalski",
+      amount: 2500.00,
+      yourShare: 833.33,
+      icon: "mdi:home",
+      iconBg: "bg-blue-500",
+    },
+    {
+      id: 5,
+      title: "Media - prąd i gaz",
+      date: "1 sty",
+      category: "Mieszkanie",
+      paidBy: "Krzysztof Zieliński",
+      amount: 850.00,
+      yourShare: 283.33,
+      icon: "mdi:lightning-bolt",
+      iconBg: "bg-yellow-500",
+    },
+    {
+      id: 6,
+      title: "Internet",
+      date: "5 sty",
+      category: "Mieszkanie",
+      paidBy: "Anna Nowak",
+      amount: 89.00,
+      yourShare: 29.67,
+      icon: "mdi:wifi",
+      iconBg: "bg-purple-500",
+    },
+    {
+      id: 7,
+      title: "Sprzątanie",
+      date: "15 sty",
+      category: "Usługi",
+      paidBy: "Jan Kowalski",
+      amount: 200.00,
+      yourShare: 66.67,
+      icon: "mdi:broom",
+      iconBg: "bg-green-500",
+    },
+  ],
+  3: [
+    {
+      id: 8,
+      title: "Tort urodzinowy",
+      date: "20 sty",
+      category: "Jedzenie",
+      paidBy: "Jan Kowalski",
+      amount: 180.00,
+      yourShare: 22.50,
+      icon: "mdi:cake",
+      iconBg: "bg-pink-500",
+    },
+    {
+      id: 9,
+      title: "Dekoracje",
+      date: "19 sty",
+      category: "Inne",
+      paidBy: "Piotr Wiśniewski",
+      amount: 120.00,
+      yourShare: 15.00,
+      icon: "mdi:balloon",
+      iconBg: "bg-red-500",
+    },
+    {
+      id: 10,
+      title: "Alkohol",
+      date: "20 sty",
+      category: "Napoje",
+      paidBy: "Maria Dąbrowska",
+      amount: 350.00,
+      yourShare: 43.75,
+      icon: "mdi:bottle-wine",
+      iconBg: "bg-purple-600",
+    },
+    {
+      id: 11,
+      title: "Pizza",
+      date: "20 sty",
+      category: "Jedzenie",
+      paidBy: "Tomasz Lewandowski",
+      amount: 240.00,
+      yourShare: 30.00,
+      icon: "mdi:pizza",
+      iconBg: "bg-orange-500",
+    },
+  ],
+  4: [
+    {
+      id: 12,
+      title: "Lidl - zakupy tygodniowe",
+      date: "10 sty",
+      category: "Żywność",
+      paidBy: "Jan Kowalski",
+      amount: 256.50,
+      yourShare: 128.25,
+      icon: "mdi:cart",
+      iconBg: "bg-blue-600",
+    },
+    {
+      id: 13,
+      title: "Warzywa na targu",
+      date: "10 sty",
+      category: "Żywność",
+      paidBy: "Anna Nowak",
+      amount: 85.00,
+      yourShare: 42.50,
+      icon: "mdi:carrot",
+      iconBg: "bg-green-600",
+    },
+    {
+      id: 14,
+      title: "Piekarnia",
+      date: "11 sty",
+      category: "Żywność",
+      paidBy: "Jan Kowalski",
+      amount: 45.00,
+      yourShare: 22.50,
+      icon: "mdi:bread-slice",
+      iconBg: "bg-amber-600",
+    },
+    {
+      id: 15,
+      title: "Apteka",
+      date: "12 sty",
+      category: "Zdrowie",
+      paidBy: "Anna Nowak",
+      amount: 70.00,
+      yourShare: 35.00,
+      icon: "mdi:medication",
+      iconBg: "bg-red-600",
     },
   ],
 };
+
 
 export default function Receipts() {
   const navigate = useNavigate();
@@ -53,6 +192,10 @@ export default function Receipts() {
   const totalPaid = receipts.filter(r => r.paidBy === participantName).reduce((sum, r) => sum + r.amount, 0);
   const totalYourShare = receipts.reduce((sum, r) => sum + r.yourShare, 0);
   const yourBalance = totalPaid - totalYourShare;
+
+  const handleReceiptClick = (receiptId: number) => {
+    navigate(`/activities/${activityId}/receipts/${receiptId}`);
+  };
 
   return (
     <div className="flex flex-col h-screen">
@@ -104,7 +247,9 @@ export default function Receipts() {
 
           <div className="flex flex-col gap-3">
             {receipts.map((receipt) => (
-              <Card key={receipt.id} className="hover:shadow-md transition-shadow cursor-pointer">
+              <Card key={receipt.id} className="hover:shadow-md transition-shadow cursor-pointer"
+              onClick={() => handleReceiptClick(receipt.id)}
+              >
                 <CardContent className="p-4">
                   <div className="flex items-center gap-3">
                     <div className={`w-12 h-12 rounded-lg ${receipt.iconBg} flex items-center justify-center shrink-0`}>
