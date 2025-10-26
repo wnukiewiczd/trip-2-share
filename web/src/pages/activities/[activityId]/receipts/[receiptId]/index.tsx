@@ -2,6 +2,8 @@ import { Icon } from "@/components/icon";
 import { Button } from "@/ui/button";
 import { Card, CardContent } from "@/ui/card";
 import { useNavigate, useParams } from "react-router";
+import { lazy } from "react";
+const Page403 = lazy(() => import("@/pages/sys/error/Page403"));
 
 const receiptDetailsData = {
   1: {
@@ -229,7 +231,7 @@ export default function ReceiptDetails() {
   const receipt = receiptDetailsData[Number(receiptId)];
 
   if (!receipt) {
-    return <div>Paragon nie znaleziony</div>;
+    return <Page403 />;
   }
 
   const totalAmount = receipt.products.reduce((sum, p) => sum + p.total, 0);

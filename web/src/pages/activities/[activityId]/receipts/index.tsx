@@ -194,7 +194,7 @@ export default function Receipts() {
   const yourBalance = totalPaid - totalYourShare;
 
   const handleReceiptClick = (receiptId: number) => {
-    navigate(`/activities/${activityId}/${receiptId}`);
+    navigate(`/activities/${activityId}/receipts/${receiptId}`);
   };
 
   return (
