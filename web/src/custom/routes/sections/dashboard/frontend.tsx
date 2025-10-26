@@ -1,8 +1,7 @@
 import type { RouteObject } from "react-router";
-import { Navigate } from "react-router";
-import { Component } from "./utils";
+import { Component } from "@/routes/sections/dashboard/utils";
 
-export function getFrontendDashboardRoutess(): RouteObject[] {
+export function getFrontendDashboardRoutes(): RouteObject[] {
   const frontendDashboardRoutes: RouteObject[] = [
     { path: "dashboard", element: Component("/custom/pages/dashboard") },
     { path: "activities", element: Component("/custom/pages/activities") },
@@ -17,19 +16,6 @@ export function getFrontendDashboardRoutess(): RouteObject[] {
     {
       path: "activities/:activityId",  
       element: Component("/custom/pages/activities/[activityId]/index"),
-    },
-    {
-      path: "components",
-      children: [
-        { index: true, element: <Navigate to="animate" replace /> },
-        { path: "animate", element: Component("/pages/components/animate") },
-        { path: "scroll", element: Component("/pages/components/scroll") },
-        { path: "multi-language", element: Component("/pages/components/multi-language") },
-        { path: "icon", element: Component("/pages/components/icon") },
-        { path: "upload", element: Component("/pages/components/upload") },
-        { path: "chart", element: Component("/pages/components/chart") },
-        { path: "toast", element: Component("/pages/components/toast") },
-      ],
     },
     { path: "about-us", element: Component("/pages/sys/others/about-us") },
   ];

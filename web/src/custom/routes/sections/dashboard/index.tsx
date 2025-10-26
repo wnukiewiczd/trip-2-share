@@ -2,10 +2,10 @@ import { GLOBAL_CONFIG } from "@/global-config";
 import DashboardLayout from "@/layouts/dashboard";
 import LoginAuthGuard from "@/routes/components/login-auth-guard";
 import { Navigate, type RouteObject } from "react-router";
-import { getFrontendDashboardRoutess } from "./frontend";
+import { getFrontendDashboardRoutes } from "./frontend";
 
 const getRoutes = (): RouteObject[] => {
-		return getFrontendDashboardRoutess();
+		return getFrontendDashboardRoutes();
 };
 
 export const dashboardRoutes: RouteObject[] = [
