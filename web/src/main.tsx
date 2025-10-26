@@ -9,7 +9,7 @@ import menuService from "./api/services/menuService";
 import { registerLocalIcons } from "./components/icon";
 import { GLOBAL_CONFIG } from "./global-config";
 import ErrorBoundary from "./routes/components/error-boundary";
-import { routesSection } from "./routes/sections";
+import { routesSection } from "@/custom/routes/sections";
 import { urlJoin } from "./utils";
 
 await registerLocalIcons();
