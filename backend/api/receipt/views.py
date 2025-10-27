@@ -1,4 +1,3 @@
-import io
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework.decorators import api_view, parser_classes
@@ -7,8 +6,8 @@ from rest_framework import status
 from .serializers import ReceiptImageSerializer
 import numpy as np
 from PIL import Image
-# import cv2
-from .utils.pipelines import process_and_ocr
+from .utils.ocr.ocr import fetchReceiptDataFromImage
+
 
 @api_view(['POST'])
 def processData(request):
@@ -22,9 +21,9 @@ def processData(request):
         return Response({'pixels': pixels})
     return Response(serializer.errors)
 
-# Feature/18 START: Endpoint utworzony na potrzeby testów OCR
+
 @api_view(['POST'])
-@parser_classes([MultiPartParser, FormParser])
+@parser_classes([MultiPartParser])
 def testOCR(request):
     serializer = ReceiptImageSerializer(data=request.data)
     if serializer.is_valid():
@@ -34,14 +33,13 @@ def testOCR(request):
         rgb_img = np.array(pil_img)
         bgr_img = rgb_img[:, :, ::-1] 
         
-        result = process_and_ocr(
-            bgr_img,
+        receiptData = fetchReceiptDataFromImage(
+            img=bgr_img,
             max_dim=1400,
             scale_for_ocr=1.7,
             langs=['pl', 'en'],
             recog_network='latin_g2'
         )  
 
-        return Response(result)
+        return Response(receiptData)
     return Response(serializer.errors)
-# Feature/18 END

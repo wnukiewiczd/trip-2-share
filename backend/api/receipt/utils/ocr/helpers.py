@@ -1,7 +1,8 @@
 import re
+from .constants import NIP_WORD_PATTERN, RECEIPT_TOTAL_KEYWORDS
 
 
-def _normalize_pl_ascii(s):
+def normalizePlAscii(s):
     repl = str.maketrans({
         "Ą": "A", "Ć": "C", "Ę": "E", "Ł": "L", "Ń": "N", "Ó": "O", "Ś": "S", "Ź": "Z", "Ż": "Z",
         "ą": "a", "ć": "c", "ę": "e", "ł": "l", "ń": "n", "ó": "o", "ś": "s", "ź": "z", "ż": "z",
@@ -12,34 +13,30 @@ def _normalize_pl_ascii(s):
     s = re.sub(r"\bSUWA\b", "SUMA", s, flags=re.IGNORECASE)
     return s
 
-def _has_total_keyword(s):
-    u = _normalize_pl_ascii(s.upper())
-    keywords = [
-        "SUMA PLN", "SUMA RAZEM", "SUMA", "RAZEM",
-        "DO ZAPLATY", "DO ZAPLATA",
-        "WARTOSC PARAGONU", "WARTOSC", "ZAPLACONO", "ZAPLATONO"
-    ]
-    for k in keywords:
+def hasTotalKeyword(s):
+    u = normalizePlAscii(s.upper())
+
+    for k in RECEIPT_TOTAL_KEYWORDS:
         if u.find(k) != -1:
             return True
     return False
 
-def _has_nip_line(s):
-    t = _normalize_pl_ascii(s).lower()
-    if not re.search(r"\b[nm]\s*[i1l\|/]\s*p\b", t):
+def hasNipLine(s):
+    t = normalizePlAscii(s).lower()
+    if not re.search(NIP_WORD_PATTERN, t):
         return False
     digits = re.findall(r"\d", t)
     return len(digits) >= 6
 
-def _extract_decimals(line):
+def extractDecimals(line):
     norm = re.sub(r"[oO]", "0", line)
     pattern = re.compile(r"(\d{1,7})\s*[., ]\s*(\d{2})")
-    vals = []
+    decimals = []
     for m in pattern.finditer(norm):
-        vals.append(float(f"{m.group(1)}.{m.group(2)}"))
-    return vals
+        decimals.append(float(f"{m.group(1)}.{m.group(2)}"))
+    return decimals
 
-def _preclean_datetime(s):
+def precleanDatetime(s):
     t = s.replace("O", "0").replace("o", "0")
 
     t = re.sub(r"([\-\/\.])\s*\/\s*0\s*([\-\/\.])", r"\1-10-\2", t)

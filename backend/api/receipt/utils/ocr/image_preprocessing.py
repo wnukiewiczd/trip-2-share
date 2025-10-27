@@ -2,14 +2,15 @@ import cv2
 import numpy as np
 
 
-def resize_max(img,max_dim: int = 2000):
+def resizeMax(img,max_dim: int = 2000):
     h, w = img.shape[:2]
     if max(h, w) > max_dim:
         scale = max_dim / max(h, w)
         img = cv2.resize(img, (int(w * scale), int(h * scale)))
     return img
 
-def prepare_for_ocr(img):
+def prepareForOcr(img, scale_for_ocr, max_dim):
+    img = resizeMax(img, max_dim=max_dim)
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY) if img.ndim == 3 else img
     denoised = cv2.fastNlMeansDenoising(gray, None, 25, 7, 21)
     clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
@@ -19,7 +20,10 @@ def prepare_for_ocr(img):
         cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY,
         31, 10
     )
-    return gray_enh, th
+
+    gray_big = upscale(gray_enh, scale_for_ocr)
+    gray_big_sharp = unsharp(gray_big, strength=0.4, sigma=0.8)
+    return gray_big_sharp, th
 
 def unsharp(img_gray: np.ndarray, strength: float = 0.4, sigma: float = 0.8):
     blur = cv2.GaussianBlur(img_gray, (0, 0), sigmaX=sigma)
