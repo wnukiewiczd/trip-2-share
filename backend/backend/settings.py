@@ -29,21 +29,21 @@ TEMPLATES = [
         'OPTIONS': {
             'context_processors': [
                 'django.template.context_processors.debug',
-                'django.template.context_processors.request',
-                'django.contrib.auth.context_processors.auth',
-                'django.contrib.messages.context_processors.messages',
+                'django.template.context_processors.request'
             ],
         },
     },
 ]
 
+REST_FRAMEWORK = { #w przyszlosci bedzie trzeba dodac autoryzacje przez firebase id token
+    'UNAUTHENTICATED_USER': None,
+}
+
 
 # Application definition
 INSTALLED_APPS = [
     'django.contrib.contenttypes',
-    'rest_framework',
-    'django.contrib.auth',
-    'django.contrib.sessions',           
+    'rest_framework',           
     'api',
     'backend',
     'corsheaders',
@@ -53,11 +53,8 @@ MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware', 
     'django.middleware.common.CommonMiddleware',
     'django.middleware.security.SecurityMiddleware',
-    'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
-    'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
