@@ -6,7 +6,7 @@ from backend.models import Activity, Member, ActivityMember
 class MemberSerializer(serializers.ModelSerializer):
     class Meta:
         model = Member
-        fields = ("id", "first_name", "last_name", "nickname")
+        fields = '__all__'
 
 
 class ActivitySerializer(serializers.ModelSerializer):
@@ -16,7 +16,7 @@ class ActivitySerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Activity
-        fields = ("id", "title", "date", "status", "members")
+        fields = '__all__'
         read_only_fields = ("id",)
 
     def create(self, validated_data):

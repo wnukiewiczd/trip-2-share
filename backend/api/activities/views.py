@@ -1,5 +1,5 @@
 from rest_framework.decorators import api_view
-from .methods import getActivities, createActivities, getActivity, deleteActivity, updateActivity
+from .methods import getActivities, createActivity, getActivity, deleteActivity, updateActivity
 
 
 @api_view(['GET', 'POST'])
@@ -8,7 +8,7 @@ def activities(request):
         return getActivities()
 
     elif request.method == 'POST':
-        return createActivities(request.data)
+        return createActivity(request.data)
     
 
 @api_view(['GET', 'PUT', 'DELETE'])

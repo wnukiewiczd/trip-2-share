@@ -5,7 +5,7 @@ from rest_framework import status
 from .serializers import ActivitySerializer
 
 
-def createActivities(data):
+def createActivity(data):
     payload = data.copy()
     payload["status"] = payload.get("status") or "unsettled"
 
@@ -46,7 +46,9 @@ def updateActivity(activity_id, data):
     except Activity.DoesNotExist:
         return Response({'detail': 'Activity not found.'}, status=status.HTTP_404_NOT_FOUND)
     
-    serializer = ActivitySerializer(activity,data = data, partial=False)
+    payload = data.copy()
+    payload["status"] = payload.get("status") or "unsettled"
+    serializer = ActivitySerializer(activity,data = payload, partial=False)
     if serializer.is_valid():
         serializer.save()
         return Response(serializer.data)
