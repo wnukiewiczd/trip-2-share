@@ -2,7 +2,7 @@ import axios, { type AxiosRequestConfig, type AxiosError, type AxiosResponse } f
 import {Result, ResultStatus} from "../types/result";
 
 const axiosInstance = axios.create({
-    baseURL: "/api",
+    baseURL: "http://localhost:8090/api",
     timeout: 50000,
     headers: { "Content-Type": "application/json;charset=utf-8" },
 });
@@ -31,7 +31,7 @@ axiosInstance.interceptors.response.use(
     },
 );
 
-class SharedAPIClient {
+ class BackendClient {
     get<T = unknown>(config: AxiosRequestConfig): Promise<T> {
         return this.request<T>({ ...config, method: "GET" });
     }
@@ -49,4 +49,4 @@ class SharedAPIClient {
     }
 }
 
-export default new SharedAPIClient();
+export default new BackendClient();
