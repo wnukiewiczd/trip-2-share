@@ -2,9 +2,10 @@ import React, { useState } from "react";
 import { View, Text, TextInput, StyleSheet, ScrollView, TouchableOpacity, FlatList, Alert, Platform } from "react-native";
 import { useRouter } from "expo-router";
 import { ArrowLeft, UserPlus, Edit2, Trash2, Calendar } from "lucide-react-native";
-import { AddParticipantModal } from "../../../components/modals/add-participant-modal";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useTheme } from "@/theme/theme-provider";
+import AddParticipantButton from "@/components/buttons/add-participant-button";
+import ParticipantModal from "@/components/modals/participant-modal";
 
 interface Participant {
 	id: string;
@@ -20,7 +21,6 @@ export default function CreateActivity() {
 	const [activityDate, setActivityDate] = useState(new Date());
 	const [showDatePicker, setShowDatePicker] = useState(false);
 	const [participants, setParticipants] = useState<Participant[]>([]);
-	const [isModalOpen, setIsModalOpen] = useState(false);
 	const [editingParticipant, setEditingParticipant] = useState<Participant | null>(null);
 
 	const handleAddParticipant = (name: string) => {
@@ -51,14 +51,8 @@ export default function CreateActivity() {
 		]);
 	};
 
-	const openEditDialog = (participant: Participant) => {
+	const startParticipantEdit = (participant: Participant) => {
 		setEditingParticipant(participant);
-		setIsModalOpen(true);
-	};
-
-	const closeModal = () => {
-		setIsModalOpen(false);
-		setEditingParticipant(null);
 	};
 
 	const handleSave = () => {
@@ -93,7 +87,7 @@ export default function CreateActivity() {
 			</View>
 
 			<View style={styles.participantActions}>
-				<TouchableOpacity onPress={() => openEditDialog(item)} style={styles.actionButton}>
+				<TouchableOpacity onPress={() => startParticipantEdit(item)} style={styles.actionButton}>
 					<Edit2 color="#6B7280" size={18} />
 				</TouchableOpacity>
 
@@ -157,16 +151,7 @@ export default function CreateActivity() {
 					<View style={styles.participantsHeader}>
 						<Text style={styles.cardTitle}>Uczestnicy ({participants.length})</Text>
 
-						<TouchableOpacity
-							style={styles.addButton}
-							onPress={() => {
-								setEditingParticipant(null);
-								setIsModalOpen(true);
-							}}
-						>
-							<UserPlus color="#FFFFFF" size={16} />
-							<Text style={styles.addButtonText}>Dodaj</Text>
-						</TouchableOpacity>
+						<AddParticipantButton onParticipantAdd={handleAddParticipant} />
 					</View>
 
 					{participants.length > 0 ? (
@@ -200,12 +185,12 @@ export default function CreateActivity() {
 				</TouchableOpacity>
 			</ScrollView>
 
-			<AddParticipantModal
-				visible={isModalOpen}
-				onClose={closeModal}
-				onSave={editingParticipant ? handleEditParticipant : handleAddParticipant}
+			<ParticipantModal
+				visible={editingParticipant !== null}
+				onClose={() => setEditingParticipant(null)}
+				onSave={handleEditParticipant}
+				title="Edytuj uczestnika"
 				initialName={editingParticipant?.name}
-				title={editingParticipant ? "Edytuj uczestnika" : "Dodaj uczestnika"}
 			/>
 		</View>
 	);

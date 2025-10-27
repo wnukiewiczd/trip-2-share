@@ -1,9 +1,9 @@
 import React, { useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, FlatList } from "react-native";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import { ArrowLeft, UserPlus } from "lucide-react-native";
-import { AddParticipantModal } from "../../../../components/modals/add-participant-modal";
+import { ArrowLeft } from "lucide-react-native";
 import { useTheme } from "@/theme/theme-provider";
+import AddParticipantButton from "@/components/buttons/add-participant-button";
 
 interface Participant {
 	id: string;
@@ -24,7 +24,6 @@ export default function WhoAreYou() {
 		{ id: "4", name: "Maria Dąbrowska" },
 		{ id: "5", name: "Tomasz Lewandowski" },
 	]);
-	const [isModalOpen, setIsModalOpen] = useState(false);
 
 	const handleSelectParticipant = (participantId: string) => {
 		router.push(`/(tabs)/(activities)/${id}/receipts`);
@@ -37,19 +36,6 @@ export default function WhoAreYou() {
 		};
 		setParticipants([...participants, newParticipant]);
 	};
-
-	const renderParticipant = ({ item, index }: { item: Participant; index: number }) => (
-		<TouchableOpacity
-			style={[styles.participantCard, index % 2 === 0 ? styles.participantCardLeft : styles.participantCardRight]}
-			onPress={() => handleSelectParticipant(item.id)}
-			activeOpacity={0.7}
-		>
-			<View style={styles.participantAvatar}>
-				<Text style={styles.participantAvatarText}>{item.name.charAt(0).toUpperCase()}</Text>
-			</View>
-			<Text style={styles.participantCardName}>{item.name}</Text>
-		</TouchableOpacity>
-	);
 
 	return (
 		<View style={styles.container}>
@@ -83,20 +69,10 @@ export default function WhoAreYou() {
 					))}
 				</View>
 
-				<TouchableOpacity style={styles.addButton} onPress={() => setIsModalOpen(true)} activeOpacity={0.7}>
-					<UserPlus color={colors.primary} size={20} />
-					<Text style={styles.addButtonText}>Dodaj uczestnika</Text>
-				</TouchableOpacity>
+				<AddParticipantButton onParticipantAdd={handleAddParticipant} />
 
 				<Text style={styles.helperText}>Nie ma Cię na liście? Dodaj siebie jako uczestnika</Text>
 			</ScrollView>
-
-			<AddParticipantModal
-				visible={isModalOpen}
-				onClose={() => setIsModalOpen(false)}
-				onSave={handleAddParticipant}
-				title="Dodaj uczestnika"
-			/>
 		</View>
 	);
 }
@@ -186,21 +162,6 @@ const makeStyles = (colors: any) =>
 			fontWeight: "500",
 			color: colors.text,
 			textAlign: "center",
-		},
-		addButton: {
-			flexDirection: "row",
-			alignItems: "center",
-			justifyContent: "center",
-			gap: 8,
-			height: 48,
-			backgroundColor: colors.primary,
-			borderRadius: 8,
-			marginBottom: 12,
-		},
-		addButtonText: {
-			fontSize: 16,
-			fontWeight: "600",
-			color: colors.onPrimary,
 		},
 		helperText: {
 			fontSize: 14,

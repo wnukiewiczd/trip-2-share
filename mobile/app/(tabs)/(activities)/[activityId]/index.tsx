@@ -2,8 +2,8 @@ import React, { useState } from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, FlatList } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { ArrowLeft, Calendar, Users, Edit, UserPlus, Trash2 } from "lucide-react-native";
-import { AddParticipantModal } from "@/components/modals/add-participant-modal";
 import { useTheme } from "@/theme/theme-provider";
+import AddParticipantButton from "@/components/buttons/add-participant-button";
 
 interface Participant {
 	id: string;
@@ -30,8 +30,6 @@ export default function ActivityDetails() {
 		{ id: "4", name: "Maria Dąbrowska" },
 		{ id: "5", name: "Tomasz Lewandowski" },
 	]);
-
-	const [isModalOpen, setIsModalOpen] = useState(false);
 
 	const formatDate = (dateString: string) => {
 		const date = new Date(dateString);
@@ -102,10 +100,7 @@ export default function ActivityDetails() {
 							<Text style={styles.cardTitle}>Uczestnicy ({participants.length})</Text>
 						</View>
 
-						<TouchableOpacity style={styles.addButton} onPress={() => setIsModalOpen(true)}>
-							<UserPlus color="#FFFFFF" size={16} />
-							<Text style={styles.addButtonText}>Dodaj</Text>
-						</TouchableOpacity>
+						<AddParticipantButton onParticipantAdd={handleAddParticipant} />
 					</View>
 
 					{participants.length > 0 ? (
@@ -126,13 +121,6 @@ export default function ActivityDetails() {
 					<Text style={styles.editButtonText}>Edytuj aktywność</Text>
 				</TouchableOpacity>
 			</ScrollView>
-
-			<AddParticipantModal
-				visible={isModalOpen}
-				onClose={() => setIsModalOpen(false)}
-				onSave={handleAddParticipant}
-				title="Dodaj uczestnika"
-			/>
 		</View>
 	);
 }
