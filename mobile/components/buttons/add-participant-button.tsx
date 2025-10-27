@@ -18,7 +18,7 @@ export default function AddParticipantButton({ activityId, onParticipantAdd }: A
 	return (
 		<>
 			<TouchableOpacity style={styles.addButton} onPress={() => setIsModalOpen(true)}>
-				<UserPlus color="#FFFFFF" size={16} />
+				<UserPlus color={colors.onPrimary} size={16} />
 				<Text style={styles.addButtonText}>Dodaj</Text>
 			</TouchableOpacity>
 
