@@ -25,36 +25,36 @@ jobs:
             if (eventName === 'pull_request' && action === 'opened') {
               color = 2664261; // 0x28a745 w decimal
               title = '🔍 Pull Request gotowy do CR';
-              description = `**${pr.title}**\\nOpened by: ${pr.user.login}\\n[View PR](${pr.html_url})`;
+              description = `**${pr.title}**\nOpened by: ${pr.user.login}\n[View PR](${pr.html_url})`;
             }
             
             // PR merged
             else if (eventName === 'pull_request' && action === 'closed' && pr.merged) {
               color = 7356849; // 0x6f42c1 w decimal
               title = '📥 Kod z Pull Request zmergowany do develop';
-              description = `**${pr.title}**\\nMerged by: ${pr.merged_by.login}\\n[View PR](${pr.html_url})`;
+              description = `**${pr.title}**\nMerged by: ${pr.merged_by.login}\n[View PR](${pr.html_url})`;
             }
             
             // PR review requested
             else if (eventName === 'pull_request' && action === 'review_requested') {
               const reviewer = context.payload.requested_reviewer?.login || 'team';
               color = 225501; // 0x0366d6 w decimal
-              title = '🔓 Prośba o CR Pull Requesta';
-              description = `**${pr.title}**\\nReviewer: ${reviewer}\\nRequested by: ${pr.user.login}\\n[View PR](${pr.html_url})`;
+              title = '🔓 Pull Request gotowy do CR';
+              description = `**${pr.title}**\nReviewer: ${reviewer}\nRequested by: ${pr.user.login}\n[View PR](${pr.html_url})`;
             }
 
             // PR approved
             else if (eventName === 'pull_request_review' && review?.state === 'approved') {
               color = 2664261; // 0x28a745 w decimal
               title = '✅ Kod z Pull Request zaakceptowany';
-              description = `**${pr.title}**\\nReviewer: ${review.user.login}\\n${review.body || 'Approved without comment'}\\n[View PR](${pr.html_url})`;
+              description = `**${pr.title}**\nReviewer: ${review.user.login}\n[View PR](${pr.html_url})`;
             }
             
             // PR changes requested
             else if (eventName === 'pull_request_review' && review?.state === 'changes_requested') {
               color = 14103113; // 0xd73a49 w decimal
               title = '🔒 Wymagana poprawka Pull Request';
-              description = `**${pr.title}**\\nReviewer: ${review.user.login}\\n${review.body || 'No comment'}\\n[View PR](${pr.html_url})`;
+              description = `**${pr.title}**\nReviewer: ${review.user.login}\n[View PR](${pr.html_url})`;
             }
             
             // Ignore inne eventy
