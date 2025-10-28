@@ -7,3 +7,4 @@ numpy
 mysqlclient
 pyrebase4
 firebase-admin
+matplotlib

@@ -30,7 +30,7 @@ export default function SettlementsPayable() {
     const totalToPay = payableActivities.reduce((sum, a) => sum + a.amount, 0);
 
     const handleActivityClick = (activityId: number) => {
-        navigate(`/my-activities/${activityId}/receipts`);
+        navigate(`/activities/${activityId}/receipts`);
     };
 
     return (

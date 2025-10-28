@@ -10,7 +10,13 @@ interface ParticipantModalProps {
 	title?: string;
 }
 
-export function AddParticipantModal({ visible, onClose, onSave, initialName = "", title = "Dodaj uczestnika" }: ParticipantModalProps) {
+export default function ParticipantModal({
+	visible,
+	onClose,
+	onSave,
+	initialName = "",
+	title = "Dodaj uczestnika",
+}: ParticipantModalProps) {
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
 	const [name, setName] = useState(initialName);
@@ -48,7 +54,7 @@ export function AddParticipantModal({ visible, onClose, onSave, initialName = ""
 							style={styles.input}
 							value={name}
 							onChangeText={setName}
-							placeholder="Jan Kowalski"
+							placeholder="Imię i nazwisko"
 							placeholderTextColor={colors.placeholder}
 							autoFocus
 							onSubmitEditing={handleSave}
