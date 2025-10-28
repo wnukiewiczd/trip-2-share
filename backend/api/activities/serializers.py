@@ -1,14 +1,6 @@
 from rest_framework import serializers
 from backend.models import Activity, Member, ActivityMember
 
-
-
-class MemberSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Member
-        fields = '__all__'
-
-
 class ActivitySerializer(serializers.ModelSerializer):
     members = serializers.PrimaryKeyRelatedField(
         many=True, queryset=Member.objects.all(), write_only=True, required=False
