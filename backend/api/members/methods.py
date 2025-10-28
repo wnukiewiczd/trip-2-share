@@ -20,7 +20,6 @@ def getMember(member_id):
         return Response({'detail': 'Member not found.'}, status=status.HTTP_404_NOT_FOUND)
     
 
-@csrf_exempt     #to pozwala tworzyc/usuwac bez tokena
 def createMember(data):
     serializer = MemberSerializer(data=data)
     if serializer.is_valid():
@@ -29,7 +28,6 @@ def createMember(data):
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
-@csrf_exempt
 def updateMember(member_id, data):
     try:
         member = Member.objects.get(id=member_id)
@@ -43,7 +41,6 @@ def updateMember(member_id, data):
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
-@csrf_exempt
 def deleteMember(member_id):
     try:
         member = Member.objects.get(id=member_id)
