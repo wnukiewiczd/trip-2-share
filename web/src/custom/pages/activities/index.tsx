@@ -66,7 +66,7 @@ export default function MyActivities() {
 			<div className="flex flex-col gap-4">
 				{activitiesData.map((activity) => (
 					<Card key={activity.id} className="hover:shadow-lg transition-shadow cursor-pointer" onClick={() => handleCardClick(activity.id)}>
-						<CardContent className="p-4 cursor-pointer">
+						<CardContent className="px-4 cursor-pointer">
 							<div className="flex items-center justify-between">
 								<div className="flex flex-col gap-1 flex-1">
 									<h3 className="text-lg font-semibold">{activity.title}</h3>
@@ -101,12 +101,15 @@ export default function MyActivities() {
 											{activity.yourBalance.toFixed(2)} zł
 										</span>
 									</div>
-
-									<Button variant="ghost" size="icon" onClick={(e) => handleDetailsClick(e, activity.id)} className="ml-2 cursor-pointer">
-										<Icon icon="mdi:chevron-right" size={24} className="text-gray-400" />
-									</Button>
+									<Icon icon="mdi:chevron-right" size={24} className="text-gray-400" />
 								</div>
 							</div>
+							<Button
+								className="w-full bg-teal-500 hover:bg-teal-600 text-white cursor-pointer"
+								onClick={(e) => handleDetailsClick(e, activity.id)}
+							>
+								Szczegóły
+							</Button>
 						</CardContent>
 					</Card>
 				))}
