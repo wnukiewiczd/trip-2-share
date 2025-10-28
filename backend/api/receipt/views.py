@@ -24,7 +24,7 @@ def processData(request):
 
 @api_view(['POST'])
 @parser_classes([MultiPartParser])
-def testOCR(request):
+def extractReceiptData(request):
     serializer = ReceiptImageSerializer(data=request.data)
     if serializer.is_valid():
         receipt_image = serializer.validated_data['receipt_image']

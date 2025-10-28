@@ -3,5 +3,5 @@ from . import views
 
 urlpatterns = [
     path('processData', views.processData),
-    path('testOCR', views.testOCR),
+    path('extractReceiptData', views.extractReceiptData),
 ]
