@@ -5,4 +5,5 @@ urlpatterns = [
     path('', views.getRoutes),
     path('receipt/', include('api.receipt.urls')),
     path('members/', include('api.members.urls')),
+    path('activities/', include('api.activities.urls')),
 ]
