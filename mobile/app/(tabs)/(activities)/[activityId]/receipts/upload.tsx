@@ -4,8 +4,7 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import { ArrowLeft, Camera, Upload as UploadIcon, Image as ImageIcon } from "lucide-react-native";
 import * as ImagePicker from "expo-image-picker";
 import { useTheme } from "@/theme/theme-provider";
-import * as FileSystem from 'expo-file-system/legacy';
-import uploadService from "./uploadService";
+import { extractReceiptData } from "@shared/api/services/receiptService";
 
 export default function UploadReceipt() {
 	const router = useRouter();
@@ -13,7 +12,7 @@ export default function UploadReceipt() {
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
 
-	const [selectedImage, setSelectedImage] = useState<string | null>(null);
+	const [selectedImage, setSelectedImage] = useState<any | null>(null);
 	const [isProcessing, setIsProcessing] = useState(false);
 
 	const requestCameraPermission = async () => {
@@ -42,7 +41,6 @@ export default function UploadReceipt() {
             mediaTypes: ['images'],
 			allowsEditing: true,
 			quality: 1,
-            base64: true,
 		});
 
 		if (!result.canceled && result.assets[0]) {
@@ -58,7 +56,6 @@ export default function UploadReceipt() {
             mediaTypes: ['images'],
 			allowsEditing: true,
 			quality: 1,
-            base64: true,
 		});
 
 		if (!result.canceled && result.assets[0]) {
@@ -72,8 +69,8 @@ export default function UploadReceipt() {
         setIsProcessing(true);
 
         try {
-            const response = await uploadService.uploadImage({
-                image: selectedImage
+            const response = await extractReceiptData({
+                imageUri: selectedImage
             });
 
             router.push({
@@ -81,7 +78,7 @@ export default function UploadReceipt() {
                 params: {
                     activityId: String(activityId),
                     imageUri: selectedImage,
-                    ocrData: JSON.stringify(response.pixels),
+                    ocrData: JSON.stringify(response.ocrData),
                 },
             });
         } catch (error) {

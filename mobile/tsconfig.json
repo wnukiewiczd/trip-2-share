@@ -19,7 +19,4 @@
     "../react-shared/**/*.ts",
     "../react-shared/**/*.tsx"
   ],
-  "exclude": [
-    "node_modules"
-  ]
 }
