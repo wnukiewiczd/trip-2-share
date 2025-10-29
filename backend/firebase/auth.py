@@ -1,5 +1,7 @@
 import pyrebase
 
+
+# WAŻNE: dane do firebase powinny byc bezpiecznie przechowywane. 
 config={
     'apiKey': "AIzaSyBk8RgQejaldhyEn7CAluZ1eX7fVxxHAWQ",
     'authDomain': "trip2share-79e77.firebaseapp.com",
@@ -12,5 +14,5 @@ config={
 }
  
 firebase=pyrebase.initialize_app(config)
-authe = firebase.auth()
+auth = firebase.auth()
 

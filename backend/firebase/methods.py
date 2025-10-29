@@ -1,7 +1,7 @@
 import json
 from django.http import JsonResponse
 from backend.models import Users
-from .auth import authe
+from .auth import auth
 
 def fbError(e):
     try:
@@ -23,13 +23,13 @@ def createUser(request):
             return JsonResponse({"detail": "Email and password are required."}, status=400)
 
         try:
-            fb_user = authe.create_user_with_email_and_password(email, password)
+            fb_user = auth.create_user_with_email_and_password(email, password)
             fb_uid = fb_user.get("localId")
         except Exception as e:
             err = fbError(e)
             if "EMAIL_EXISTS" in err:
                 try:
-                    login = authe.sign_in_with_email_and_password(email, password)
+                    login = auth.sign_in_with_email_and_password(email, password)
                     fb_uid = login.get("localId")
                     if not fb_uid:
                         return JsonResponse({"detail": "Cannot fetch existing user UID."}, status=502)

@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     'api',
     'backend',
     'corsheaders',
+    'firebase',
 ]
 
 MIDDLEWARE = [
