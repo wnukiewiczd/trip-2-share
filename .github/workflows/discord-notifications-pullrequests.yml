@@ -1,0 +1,90 @@
+name: Discord Notifications
+
+on:
+  pull_request:
+    types: [opened, closed, review_requested]
+  pull_request_review:
+    types: [submitted]
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send Discord notification
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const eventName = context.eventName;
+            const action = context.payload.action;
+            const pr = context.payload.pull_request;
+            const review = context.payload.review;
+            
+            let color, title, description;
+            
+            // PR opened
+            if (eventName === 'pull_request' && action === 'opened') {
+              color = 2664261; // 0x28a745 w decimal
+              title = '🔍 Pull Request gotowy do CR';
+              description = `**${pr.title}**\nOpened by: ${pr.user.login}\n[View PR](${pr.html_url})`;
+            }
+            
+            // PR merged
+            else if (eventName === 'pull_request' && action === 'closed' && pr.merged) {
+              color = 7356849; // 0x6f42c1 w decimal
+              title = '📥 Kod z Pull Request zmergowany do develop';
+              description = `**${pr.title}**\nMerged by: ${pr.merged_by.login}\n[View PR](${pr.html_url})`;
+            }
+            
+            // PR review requested
+            else if (eventName === 'pull_request' && action === 'review_requested') {
+              const reviewer = context.payload.requested_reviewer?.login || 'team';
+              color = 225501; // 0x0366d6 w decimal
+              title = '🔓 Pull Request gotowy do CR';
+              description = `**${pr.title}**\nReviewer: ${reviewer}\nRequested by: ${pr.user.login}\n[View PR](${pr.html_url})`;
+            }
+
+            // PR approved
+            else if (eventName === 'pull_request_review' && review?.state === 'approved') {
+              color = 2664261; // 0x28a745 w decimal
+              title = '✅ Kod z Pull Request zaakceptowany';
+              description = `**${pr.title}**\nReviewer: ${review.user.login}\n[View PR](${pr.html_url})`;
+            }
+            
+            // PR changes requested
+            else if (eventName === 'pull_request_review' && review?.state === 'changes_requested') {
+              color = 14103113; // 0xd73a49 w decimal
+              title = '🔒 Wymagana poprawka Pull Request';
+              description = `**${pr.title}**\nReviewer: ${review.user.login}\n[View PR](${pr.html_url})`;
+            }
+            
+            // Ignore inne eventy
+            else {
+              console.log(`Ignored event: ${eventName} / ${action}`);
+              return;
+            }
+            
+            // Przygotuj payload
+            const payload = {
+              embeds: [{
+                title: title,
+                description: description,
+                color: color,
+                timestamp: new Date().toISOString(),
+                footer: {
+                  text: `${context.repo.owner}/${context.repo.repo}`
+                }
+              }]
+            };
+            
+            // Wyślij przez curl
+            const { execSync } = require('child_process');
+            const payloadJson = JSON.stringify(payload);
+            const escapedPayload = payloadJson.replace(/'/g, "'\\''");
+            
+            execSync(`curl -X POST "${process.env.DISCORD_WEBHOOK}" -H "Content-Type: application/json" -d '${escapedPayload}'`, {
+              stdio: 'inherit'
+            });
+            
+            console.log('Notification sent to Discord');
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_PULLREQUESTS_WEBHOOK }}

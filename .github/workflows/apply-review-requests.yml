@@ -1,0 +1,41 @@
+name: Auto Dismiss Changes Requested and Apply Review Required
+
+on:
+  pull_request:
+    types: [review_requested, synchronize]
+
+jobs:
+  dismiss-reviews:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      contents: read
+    steps:
+      - name: Dismiss stale reviews
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const reviews = await github.rest.pulls.listReviews({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.payload.pull_request.number,
+            });
+
+            const changesRequestedReviews = reviews.data.filter(
+              review => review.state === 'CHANGES_REQUESTED'
+            );
+
+            for (const review of changesRequestedReviews) {
+              try {
+                await github.rest.pulls.dismissReview({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  pull_number: context.payload.pull_request.number,
+                  review_id: review.id,
+                  message: 'Automatycznie wyczyszcone Changes Requested po re-request review',
+                });
+                console.log(`Dismissed review ${review.id} od ${review.user.login}`);
+              } catch (error) {
+                console.error(`Nie udało się dismiss review ${review.id}:`, error.message);
+              }
+            }

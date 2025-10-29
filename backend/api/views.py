@@ -7,5 +7,6 @@ def getRoutes(request):
     routes = [
         'GET /api/',
         'POST /api/receipt/processData'
+        'POST /api/receipt/extractReceiptData'
     ]
     return Response(routes)

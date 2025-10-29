@@ -1,15 +1,10 @@
-
 import { Chart, useChart } from "@/components/chart";
 import Icon from "@/components/icon/icon";
-import { GLOBAL_CONFIG } from "@/global-config";
 import { Button } from "@/ui/button";
 import { Card, CardContent } from "@/ui/card";
 import { Text, Title } from "@/ui/typography";
 import { useState } from "react";
-import BannerCard from "./banner-card";
 import { useTranslation } from "react-i18next";
-import SettlementsPayable from "./settlements-payable";
-
 
 
 const monthlyRevenue = {

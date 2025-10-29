@@ -5,6 +5,8 @@ import { Card } from "@/ui/card";
 import { Text } from "@/ui/typography";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import SettlementsPayable from "@/custom/components/settlements-payable";
+import SettlementsReceivable from "@/custom/components/settlements-receivable";
 
 const monthlyRevenue = {
 	series: [
@@ -57,6 +59,8 @@ export default function Dashboard() {
 
 	return (
 		<div className="flex flex-col gap-4 w-full">
+			<SettlementsPayable />
+			<SettlementsReceivable />
 			<div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
 				<Card className="lg:col-span-2 flex flex-col p-6">
 					<div className="flex items-center gap-4 mb-4">
