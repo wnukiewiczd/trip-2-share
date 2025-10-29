@@ -25,21 +25,47 @@ def processData(request):
 @api_view(['POST'])
 @parser_classes([MultiPartParser])
 def extractReceiptData(request):
+    if 'imageUri' not in request.data or not request.data['imageUri']:
+        return Response(
+            {
+                'error': 'Brak zdjęcia',
+                'detail': 'Pole receipt_image jest wymagane'
+            },
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
     serializer = ReceiptImageSerializer(data=request.data)
     if serializer.is_valid():
         receipt_image = serializer.validated_data['receipt_image']
 
-        pil_img = Image.open(receipt_image).convert('RGB')
-        rgb_img = np.array(pil_img)
-        bgr_img = rgb_img[:, :, ::-1] 
-        
-        receiptData = fetchReceiptDataFromImage(
-            img=bgr_img,
-            max_dim=1400,
-            scale_for_ocr=1.7,
-            langs=['pl', 'en'],
-            recog_network='latin_g2'
-        )  
+        try:
+            pil_img = Image.open(receipt_image).convert('RGB')
+            rgb_img = np.array(pil_img)
+            bgr_img = rgb_img[:, :, ::-1]
 
-        return Response(receiptData)
-    return Response(serializer.errors)
+            receiptData = fetchReceiptDataFromImage(
+                img=bgr_img,
+                max_dim=1400,
+                scale_for_ocr=1.7,
+                langs=['pl', 'en'],
+                recog_network='latin_g2'
+            )
+
+            return Response(receiptData, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            return Response(
+                {
+                    'error': 'Błąd przetwarzania zdjęcia',
+                    'detail': str(e)
+                },
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
+    return Response(
+        {
+            'error': 'Błąd walidacji',
+            'detail': serializer.errors
+        },
+        status=status.HTTP_400_BAD_REQUEST
+    )

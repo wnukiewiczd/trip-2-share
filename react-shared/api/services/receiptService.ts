@@ -9,7 +9,7 @@ interface ResponseInterface {
 }
 
 export enum ReceiptApiEndpoints {
-    ProcessData = "/receipt/processData"
+    ProcessData = "/receipt/extractReceiptData"
 }
 
 export const extractReceiptData = (data: RequestInterface) => {
