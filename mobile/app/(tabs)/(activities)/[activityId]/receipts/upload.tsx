@@ -4,6 +4,7 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import { ArrowLeft, Camera, Upload as UploadIcon, Image as ImageIcon } from "lucide-react-native";
 import * as ImagePicker from "expo-image-picker";
 import { useTheme } from "@/theme/theme-provider";
+import { extractReceiptData } from "@shared/api/services/receiptService";
 
 export default function UploadReceipt() {
 	const router = useRouter();
@@ -11,7 +12,7 @@ export default function UploadReceipt() {
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
 
-	const [selectedImage, setSelectedImage] = useState<string | null>(null);
+	const [selectedImage, setSelectedImage] = useState<any | null>(null);
 	const [isProcessing, setIsProcessing] = useState(false);
 
 	const requestCameraPermission = async () => {
@@ -37,10 +38,9 @@ export default function UploadReceipt() {
 		if (!hasPermission) return;
 
 		const result = await ImagePicker.launchCameraAsync({
-			mediaTypes: ImagePicker.MediaTypeOptions.Images,
+            mediaTypes: ['images'],
 			allowsEditing: true,
-			aspect: [4, 3],
-			quality: 0.8,
+			quality: 1,
 		});
 
 		if (!result.canceled && result.assets[0]) {
@@ -53,10 +53,9 @@ export default function UploadReceipt() {
 		if (!hasPermission) return;
 
 		const result = await ImagePicker.launchImageLibraryAsync({
-			mediaTypes: ImagePicker.MediaTypeOptions.Images,
+            mediaTypes: ['images'],
 			allowsEditing: true,
-			aspect: [4, 3],
-			quality: 0.8,
+			quality: 1,
 		});
 
 		if (!result.canceled && result.assets[0]) {
@@ -64,31 +63,30 @@ export default function UploadReceipt() {
 		}
 	};
 
-	const handleUpload = async () => {
-		if (!selectedImage) return;
+    const handleUpload = async () => {
+        if (!selectedImage) return;
 
-		setIsProcessing(true);
+        setIsProcessing(true);
 
-		setTimeout(() => {
-			setIsProcessing(false);
+        try {
+            const response = await extractReceiptData({
+                imageUri: selectedImage
+            });
 
-			router.push({
-				pathname: "/(tabs)/(activities)/[activityId]/receipts/create",
-				params: {
-					activityId: String(activityId),
-					imageUri: selectedImage,
-					ocrData: JSON.stringify({
-						name: "Biedronka - zakupy",
-						date: new Date().toISOString(),
-						products: [
-							{ name: "Mleko", quantity: 2, price: 3.49 },
-							{ name: "Chleb", quantity: 1, price: 4.5 },
-						],
-					}),
-				},
-			});
-		}, 1500);
-	};
+            router.push({
+                pathname: "/(tabs)/(activities)/[activityId]/receipts/create",
+                params: {
+                    activityId: String(activityId),
+                    imageUri: selectedImage,
+                    ocrData: JSON.stringify(response.ocrData),
+                },
+            });
+        } catch (error) {
+            console.error('Błąd podczas przetwarzania obrazu:', error);
+        } finally {
+            setIsProcessing(false);
+        }
+    };
 
 	const handleRemoveImage = () => {
 		setSelectedImage(null);
