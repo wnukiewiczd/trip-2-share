@@ -5,4 +5,6 @@ django-cors-headers
 easyocr
 numpy
 mysqlclient
+pyrebase4
+firebase-admin
 matplotlib
