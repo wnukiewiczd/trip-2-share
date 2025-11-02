@@ -129,7 +129,9 @@ export default function EditReceipt() {
 					<ArrowLeft color={colors.primary} size={24} />
 				</TouchableOpacity>
 				<Text style={styles.headerTitle}>Edytuj paragon</Text>
-				<View style={{ width: 24 }} />
+                <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
+                    <Text style={styles.saveButtonText}>Zapisz</Text>
+                </TouchableOpacity>
 			</View>
 
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
@@ -260,9 +262,6 @@ export default function EditReceipt() {
 					<Text style={styles.totalAmount}>{formatCurrency(totalAmount)}</Text>
 				</View>
 
-				<TouchableOpacity style={styles.saveButton} onPress={handleSave}>
-					<Text style={styles.saveButtonText}>Zapisz zmiany</Text>
-				</TouchableOpacity>
 			</ScrollView>
 
 			<Modal
@@ -495,31 +494,31 @@ const makeStyles = (colors: ThemePallete) =>
 			paddingVertical: 24,
 		},
 		totalCard: {
-			backgroundColor: colors.primary,
-			borderRadius: 12,
-			padding: 20,
-			marginBottom: 16,
-			flexDirection: "row",
-			justifyContent: "space-between",
-			alignItems: "center",
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            paddingTop: 16,
+            marginTop: 16,
+            borderTopWidth: 2,
+            borderTopColor: colors.border,
 		},
 		totalLabel: {
 			fontSize: 18,
 			fontWeight: "600",
-			color: colors.onPrimary,
+			color: colors.text,
 		},
 		totalAmount: {
 			fontSize: 24,
 			fontWeight: "700",
-			color: colors.onPrimary,
+			color: colors.primary,
 		},
 		saveButton: {
-			height: 48,
-			backgroundColor: colors.primary,
-			borderRadius: 8,
-			justifyContent: "center",
-			alignItems: "center",
-			marginBottom: 24,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 6,
+            backgroundColor: colors.primary,
+            padding: 8,
+            borderRadius: 8,
 		},
 		saveButtonText: {
 			fontSize: 16,

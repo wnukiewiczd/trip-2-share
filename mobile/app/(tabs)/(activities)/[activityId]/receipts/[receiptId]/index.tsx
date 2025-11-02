@@ -149,7 +149,7 @@ const makeStyles = (colors: ThemePallete) =>
 			borderRadius: 8,
 		},
 		editButtonText: {
-			fontSize: 14,
+			fontSize: 16,
 			fontWeight: "600",
 			color: colors.onPrimary,
 		},
