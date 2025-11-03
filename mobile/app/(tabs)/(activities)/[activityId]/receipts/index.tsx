@@ -152,9 +152,6 @@ export default function ReceiptList() {
 					<Text style={styles.headerTitle}>{eventName}</Text>
 					<Text style={styles.headerSubtitle}>{participantName}</Text>
 				</View>
-				<TouchableOpacity onPress={handleShare} style={styles.shareButton}>
-					<Share2 color={colors.primary} size={24} />
-				</TouchableOpacity>
 			</View>
 
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
@@ -186,6 +183,11 @@ export default function ReceiptList() {
 						</View>
 					</View>
 				</View>
+
+                <TouchableOpacity onPress={handleShare} style={styles.shareButton}>
+                    <Share2 color={colors.onPrimary} size={24} />
+                    <Text style={styles.shareButtonText}>Udostępnij rozliczenie</Text>
+                </TouchableOpacity>
 
 				<View style={styles.receiptsSection}>
 					<Text style={styles.sectionTitle}>Paragony ({receipts.length})</Text>
@@ -249,8 +251,22 @@ const makeStyles = (colors: any) =>
 			marginTop: 2,
 		},
 		shareButton: {
-			padding: 4,
+            width: '100%',
+            paddingVertical: 14,
+            borderRadius: 8,
+            alignItems: 'center',
+            flexDirection: 'row',
+            justifyContent: 'center',
+            marginTop: 10,
+            marginBottom: 20,
+            backgroundColor: colors.primary,
 		},
+        shareButtonText: {
+            color: colors.onPrimary,
+            marginLeft: 10,
+            fontSize: 16,
+            fontWeight: '600',
+        },
 		content: {
 			flex: 1,
 			padding: 16,
