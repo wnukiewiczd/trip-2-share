@@ -33,7 +33,7 @@ export default function CreateReceipt() {
 
 	const [products, setProducts] = useState<Product[]>([]);
 
-	const [isAddProductModalOpen, setIsAddProductModalOpen] = useState(false);
+	const [addingProduct, setAddingProduct] = useState(false);
 
 	const updateProduct = (id: string, field: keyof Product, value: string | number) => {
 		setProducts(
@@ -54,19 +54,19 @@ export default function CreateReceipt() {
 		);
 	};
 
-    const addProduct = (name: string, quantity: number, price: number) => {
-        const newProduct: Product = {
-            id: Date.now().toString(),
-            name,
-            quantity,
-            price,
-            totalPrice: quantity * price,
-        };
-        setProducts([...products, newProduct]);
-        setIsAddProductModalOpen(false);
-    };
+	const addProduct = (name: string, quantity: number, price: number) => {
+		const newProduct: Product = {
+			id: Date.now().toString(),
+			name,
+			quantity,
+			price,
+			totalPrice: quantity * price,
+		};
+		setProducts([...products, newProduct]);
+		setAddingProduct(false);
+	};
 
-    const removeProduct = (id: string) => {
+	const removeProduct = (id: string) => {
 		Alert.alert("Usuń produkt", "Czy na pewno chcesz usunąć ten produkt?", [
 			{ text: "Anuluj", style: "cancel" },
 			{
@@ -192,7 +192,7 @@ export default function CreateReceipt() {
 				<View style={styles.card}>
 					<View style={styles.productsHeader}>
 						<Text style={styles.cardTitle}>Produkty ({products.length})</Text>
-						<TouchableOpacity style={styles.addButton} onPress={() => setIsAddProductModalOpen(true)}>
+						<TouchableOpacity style={styles.addButton} onPress={() => setAddingProduct(true)}>
 							<Plus color={colors.onPrimary} size={16} />
 							<Text style={styles.addButtonText}>Dodaj</Text>
 						</TouchableOpacity>
@@ -267,214 +267,209 @@ export default function CreateReceipt() {
 					<Text style={styles.saveButtonText}>Dodaj paragon</Text>
 				</TouchableOpacity>
 			</ScrollView>
-            <AddProductModal
-                visible={isAddProductModalOpen}
-                onClose={() => setIsAddProductModalOpen(false)}
-                onAdd={addProduct}
-                formatCurrency={formatCurrency}
-            />
+			<AddProductModal visible={addingProduct} onClose={() => setAddingProduct(false)} onAdd={addProduct} formatCurrency={formatCurrency} />
 		</View>
 	);
 }
 
 const makeStyles = (colors: ThemePallete) =>
-    StyleSheet.create({
-        container: {
-            flex: 1,
-            backgroundColor: colors.background,
-        },
-        header: {
-            flexDirection: "row",
-            alignItems: "center",
-            padding: 16,
-            backgroundColor: colors.background,
-            borderBottomWidth: 1,
-            borderBottomColor: colors.border,
-        },
-        headerTitle: {
-            fontSize: 20,
-            fontWeight: "bold",
-            color: colors.primary,
-            marginLeft: 16,
-        },
-        backButton: {
-            padding: 8,
-        },
-        content: {
-            flex: 1,
-            padding: 16,
-        },
-        card: {
-            backgroundColor: colors.background,
-            borderRadius: 8,
-            padding: 16,
-            marginBottom: 16,
-            borderWidth: 1,
-            borderColor: colors.border,
-        },
-        cardTitle: {
-            fontSize: 18,
-            fontWeight: "bold",
-            color: colors.text,
-            marginBottom: 16,
-        },
-        input: {
-            height: 40,
-            borderColor: colors.border,
-            borderWidth: 1,
-            marginBottom: 12,
-            paddingHorizontal: 8,
-            borderRadius: 4,
-            backgroundColor: colors.background,
-            color: colors.text,
-        },
-        inputGroup: {
-            marginBottom: 16,
-        },
-        label: {
-            fontSize: 16,
-            marginBottom: 4,
-            color: colors.text,
-        },
-        dateButton: {
-            flexDirection: "row",
-            alignItems: "center",
-            height: 40,
-            borderColor: colors.border,
-            borderWidth: 1,
-            borderRadius: 4,
-            paddingHorizontal: 8,
-            backgroundColor: colors.background,
-        },
-        dateText: {
-            marginLeft: 8,
-            fontSize: 16,
-            color: colors.text,
-        },
-        pickerButton: {
-            flexDirection: "row",
-            alignItems: "center",
-            height: 40,
-            borderColor: colors.border,
-            borderWidth: 1,
-            borderRadius: 4,
-            paddingHorizontal: 8,
-            backgroundColor: colors.background,
-        },
-        pickerButtonText: {
-            fontSize: 16,
-            color: colors.text,
-        },
-        productsHeader: {
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-            marginBottom: 16,
-        },
-        addButton: {
-            padding: 8,
-            backgroundColor: colors.primary,
-            borderRadius: 4,
-            flexDirection: "row",
-            alignItems: "center",
-        },
-        addButtonText: {
-            color: colors.onPrimary,
-            marginLeft: 4,
-        },
-        button: {
-            backgroundColor: colors.primary,
-            padding: 12,
-            borderRadius: 8,
-            alignItems: "center",
-            marginBottom: 12,
-        },
-        buttonText: {
-            color: colors.onPrimary,
-            fontSize: 16,
-            fontWeight: "bold",
-        },
-        productCard: {
-            backgroundColor: colors.background,
-            borderRadius: 8,
-            padding: 16,
-            marginBottom: 16,
-            borderWidth: 1,
-            borderColor: colors.border,
-        },
-        productHeader: {
-            flexDirection: "row",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: 16,
-        },
-        productTitle: {
-            fontSize: 16,
-            fontWeight: "bold",
-            color: colors.text,
-        },
-        productRow: {
-            flexDirection: "row",
-            justifyContent: "space-between",
-        },
-        productTotal: {
-            flexDirection: "row",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginTop: 16,
-            paddingTop: 16,
-            borderTopWidth: 1,
-            borderTopColor: colors.border,
-        },
-        productTotalLabel: {
-            fontSize: 16,
-            fontWeight: "bold",
-            color: colors.text,
-        },
-        productTotalValue: {
-            fontSize: 16,
-            fontWeight: "bold",
-            color: colors.primary,
-        },
-        emptyState: {
-            alignItems: "center",
-            justifyContent: "center",
-            padding: 24,
-        },
-        emptyText: {
-            color: colors.textSecondary,
-            textAlign: "center",
-            fontSize: 16,
-        },
-        totalCard: {
-            backgroundColor: colors.background,
-            borderRadius: 8,
-            padding: 16,
-            marginBottom: 16,
-            borderWidth: 1,
-            borderColor: colors.border,
-        },
-        totalLabel: {
-            fontSize: 18,
-            fontWeight: "bold",
-            color: colors.text,
-        },
-        totalAmount: {
-            fontSize: 24,
-            fontWeight: "bold",
-            color: colors.primary,
-            marginTop: 8,
-        },
-        saveButton: {
-            backgroundColor: colors.primary,
-            padding: 16,
-            borderRadius: 8,
-            alignItems: "center",
-            marginTop: 8,
-        },
-        saveButtonText: {
-            color: colors.onPrimary,
-            fontSize: 16,
-            fontWeight: "bold",
-        },
-    });
+	StyleSheet.create({
+		container: {
+			flex: 1,
+			backgroundColor: colors.background,
+		},
+		header: {
+			flexDirection: "row",
+			alignItems: "center",
+			padding: 16,
+			backgroundColor: colors.background,
+			borderBottomWidth: 1,
+			borderBottomColor: colors.border,
+		},
+		headerTitle: {
+			fontSize: 20,
+			fontWeight: "bold",
+			color: colors.primary,
+			marginLeft: 16,
+		},
+		backButton: {
+			padding: 8,
+		},
+		content: {
+			flex: 1,
+			padding: 16,
+		},
+		card: {
+			backgroundColor: colors.background,
+			borderRadius: 8,
+			padding: 16,
+			marginBottom: 16,
+			borderWidth: 1,
+			borderColor: colors.border,
+		},
+		cardTitle: {
+			fontSize: 18,
+			fontWeight: "bold",
+			color: colors.text,
+			marginBottom: 16,
+		},
+		input: {
+			height: 40,
+			borderColor: colors.border,
+			borderWidth: 1,
+			marginBottom: 12,
+			paddingHorizontal: 8,
+			borderRadius: 4,
+			backgroundColor: colors.background,
+			color: colors.text,
+		},
+		inputGroup: {
+			marginBottom: 16,
+		},
+		label: {
+			fontSize: 16,
+			marginBottom: 4,
+			color: colors.text,
+		},
+		dateButton: {
+			flexDirection: "row",
+			alignItems: "center",
+			height: 40,
+			borderColor: colors.border,
+			borderWidth: 1,
+			borderRadius: 4,
+			paddingHorizontal: 8,
+			backgroundColor: colors.background,
+		},
+		dateText: {
+			marginLeft: 8,
+			fontSize: 16,
+			color: colors.text,
+		},
+		pickerButton: {
+			flexDirection: "row",
+			alignItems: "center",
+			height: 40,
+			borderColor: colors.border,
+			borderWidth: 1,
+			borderRadius: 4,
+			paddingHorizontal: 8,
+			backgroundColor: colors.background,
+		},
+		pickerButtonText: {
+			fontSize: 16,
+			color: colors.text,
+		},
+		productsHeader: {
+			flexDirection: "row",
+			alignItems: "center",
+			justifyContent: "space-between",
+			marginBottom: 16,
+		},
+		addButton: {
+			padding: 8,
+			backgroundColor: colors.primary,
+			borderRadius: 4,
+			flexDirection: "row",
+			alignItems: "center",
+		},
+		addButtonText: {
+			color: colors.onPrimary,
+			marginLeft: 4,
+		},
+		button: {
+			backgroundColor: colors.primary,
+			padding: 12,
+			borderRadius: 8,
+			alignItems: "center",
+			marginBottom: 12,
+		},
+		buttonText: {
+			color: colors.onPrimary,
+			fontSize: 16,
+			fontWeight: "bold",
+		},
+		productCard: {
+			backgroundColor: colors.background,
+			borderRadius: 8,
+			padding: 16,
+			marginBottom: 16,
+			borderWidth: 1,
+			borderColor: colors.border,
+		},
+		productHeader: {
+			flexDirection: "row",
+			justifyContent: "space-between",
+			alignItems: "center",
+			marginBottom: 16,
+		},
+		productTitle: {
+			fontSize: 16,
+			fontWeight: "bold",
+			color: colors.text,
+		},
+		productRow: {
+			flexDirection: "row",
+			justifyContent: "space-between",
+		},
+		productTotal: {
+			flexDirection: "row",
+			justifyContent: "space-between",
+			alignItems: "center",
+			marginTop: 16,
+			paddingTop: 16,
+			borderTopWidth: 1,
+			borderTopColor: colors.border,
+		},
+		productTotalLabel: {
+			fontSize: 16,
+			fontWeight: "bold",
+			color: colors.text,
+		},
+		productTotalValue: {
+			fontSize: 16,
+			fontWeight: "bold",
+			color: colors.primary,
+		},
+		emptyState: {
+			alignItems: "center",
+			justifyContent: "center",
+			padding: 24,
+		},
+		emptyText: {
+			color: colors.textSecondary,
+			textAlign: "center",
+			fontSize: 16,
+		},
+		totalCard: {
+			backgroundColor: colors.background,
+			borderRadius: 8,
+			padding: 16,
+			marginBottom: 16,
+			borderWidth: 1,
+			borderColor: colors.border,
+		},
+		totalLabel: {
+			fontSize: 18,
+			fontWeight: "bold",
+			color: colors.text,
+		},
+		totalAmount: {
+			fontSize: 24,
+			fontWeight: "bold",
+			color: colors.primary,
+			marginTop: 8,
+		},
+		saveButton: {
+			backgroundColor: colors.primary,
+			padding: 16,
+			borderRadius: 8,
+			alignItems: "center",
+			marginTop: 8,
+		},
+		saveButtonText: {
+			color: colors.onPrimary,
+			fontSize: 16,
+			fontWeight: "bold",
+		},
+	});

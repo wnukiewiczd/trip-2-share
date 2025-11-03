@@ -42,7 +42,7 @@ export default function EditReceipt() {
 		{ id: "8", name: "Sok pomarańczowy", quantity: 3, price: 5.99, totalPrice: 17.97 },
 	]);
 
-	const [isAddProductModalOpen, setIsAddProductModalOpen] = useState(false);
+	const [addingProduct, setAddingProduct] = useState(false);
 
 	const updateProduct = (id: string, field: keyof Product, value: string | number) => {
 		setProducts(
@@ -63,19 +63,19 @@ export default function EditReceipt() {
 		);
 	};
 
-    const addProduct = (name: string, quantity: number, price: number) => {
-        const newProduct: Product = {
-            id: Date.now().toString(),
-            name,
-            quantity,
-            price,
-            totalPrice: quantity * price,
-        };
-        setProducts([...products, newProduct]);
-        setIsAddProductModalOpen(false);
-    };
+	const addProduct = (name: string, quantity: number, price: number) => {
+		const newProduct: Product = {
+			id: Date.now().toString(),
+			name,
+			quantity,
+			price,
+			totalPrice: quantity * price,
+		};
+		setProducts([...products, newProduct]);
+		setAddingProduct(false);
+	};
 
-    const removeProduct = (id: string) => {
+	const removeProduct = (id: string) => {
 		Alert.alert("Usuń produkt", "Czy na pewno chcesz usunąć ten produkt?", [
 			{ text: "Anuluj", style: "cancel" },
 			{
@@ -181,7 +181,7 @@ export default function EditReceipt() {
 				<View style={styles.card}>
 					<View style={styles.productsHeader}>
 						<Text style={styles.cardTitle}>Produkty ({products.length})</Text>
-						<TouchableOpacity style={styles.addButton} onPress={() => setIsAddProductModalOpen(true)}>
+						<TouchableOpacity style={styles.addButton} onPress={() => setAddingProduct(true)}>
 							<Plus color={colors.onPrimary} size={16} />
 							<Text style={styles.addButtonText}>Dodaj</Text>
 						</TouchableOpacity>
@@ -250,12 +250,7 @@ export default function EditReceipt() {
 					<Text style={styles.saveButtonText}>Zapisz zmiany</Text>
 				</TouchableOpacity>
 			</ScrollView>
-            <AddProductModal
-                visible={isAddProductModalOpen}
-                onClose={() => setIsAddProductModalOpen(false)}
-                onAdd={addProduct}
-                formatCurrency={formatCurrency}
-            />
+			<AddProductModal visible={addingProduct} onClose={() => setAddingProduct(false)} onAdd={addProduct} formatCurrency={formatCurrency} />
 		</View>
 	);
 }
