@@ -1,11 +1,13 @@
 export enum ResultStatus {
-    SUCCESS = 0,
-    ERROR = -1,
-    TIMEOUT = 401,
+	SUCCESS = 200,
+	ERROR = 400,
+	TIMEOUT = 401,
+	UNAUTHORIZED = 403,
+	SERVER_ERROR = 500,
 }
 
 export interface Result<T = unknown> {
-    status: ResultStatus;
-    message: string;
-    data: T;
+	status: ResultStatus;
+	message: string;
+	data: T;
 }
