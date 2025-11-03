@@ -1,7 +1,6 @@
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
-from rest_framework.decorators import api_view, parser_classes
-from rest_framework.parsers import MultiPartParser, FormParser
+from rest_framework.decorators import api_view
 from rest_framework import status
 from .serializers import ReceiptImageSerializer
 import numpy as np
@@ -23,18 +22,9 @@ def processData(request):
 
 
 @api_view(['POST'])
-@parser_classes([MultiPartParser])
 def extractReceiptData(request):
-    if 'imageUri' not in request.data or not request.data['imageUri']:
-        return Response(
-            {
-                'error': 'Brak zdjęcia',
-                'detail': 'Pole receipt_image jest wymagane'
-            },
-            status=status.HTTP_400_BAD_REQUEST
-        )
-
     serializer = ReceiptImageSerializer(data=request.data)
+
     if serializer.is_valid():
         receipt_image = serializer.validated_data['receipt_image']
 
@@ -51,21 +41,26 @@ def extractReceiptData(request):
                 recog_network='latin_g2'
             )
 
-            return Response(receiptData, status=status.HTTP_200_OK)
+            return Response({
+                'message': 'Receipt data extracted successfully.',
+                'data': receiptData,
+                'status': status.HTTP_200_OK
+            }, status=status.HTTP_200_OK)
 
         except Exception as e:
             return Response(
                 {
-                    'error': 'Błąd przetwarzania zdjęcia',
-                    'detail': str(e)
+                    'message': 'An error occurred while processing the image.',
+                    'status': status.HTTP_500_INTERNAL_SERVER_ERROR
                 },
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
 
     return Response(
         {
-            'error': 'Błąd walidacji',
-            'detail': serializer.errors
+            'message': 'An error occurred while validating the input data.',
+            'errors': serializer.errors,
+            'status': status.HTTP_400_BAD_REQUEST
         },
         status=status.HTTP_400_BAD_REQUEST
     )
