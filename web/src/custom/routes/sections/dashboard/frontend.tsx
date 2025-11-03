@@ -24,6 +24,10 @@ export function getFrontendDashboardRoutes(): RouteObject[] {
                   path: ":receiptId", 
                   element: Component("/custom/pages/activities/[activityId]/receipts/[receiptId]/index") 
                 },
+                { 
+                  path: ":receiptId/edit", 
+                  element: Component("/custom/pages/activities/[activityId]/receipts/[receiptId]/edit") 
+                },
               ],
             },
           ],
