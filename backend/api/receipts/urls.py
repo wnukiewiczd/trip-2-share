@@ -11,5 +11,4 @@ from . import views
 urlpatterns = [
     path('', views.receipts),
     path('<str:id>', views.receipt),
-    path('extractReceiptData', views.extractReceiptData),
 ]

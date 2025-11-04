@@ -3,8 +3,8 @@ from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
 from backend.models import Receipt
 from .serializers import ReceiptSerializer
-from .utils.ocr.ocr import fetchReceiptDataFromImage
-from .ocr_methods import extractOcrDetailsFromImage, mergeOcrData
+from api.ocr_reader.easy_ocr.easy_ocr import extractOcrDetailsFromImage
+from api.ocr_reader.easy_ocr.helpers import mergeOcrData 
 
 
 def createReceipt(request):

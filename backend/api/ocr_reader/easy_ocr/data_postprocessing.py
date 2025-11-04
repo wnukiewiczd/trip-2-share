@@ -1,6 +1,6 @@
 import re
 from statistics import median
-from .helpers import normalizePlAscii, hasNipLine, precleanDatetime, extractDecimals, hasTotalKeyword
+from .receipt_data_manipulation import normalizePlAscii, hasNipLine, precleanDatetime, extractDecimals, hasTotalKeyword
 from .constants import (
     RECEIPT_DATE_PATTERNS, 
     RECEIPT_TIME_PATTERNS, 
