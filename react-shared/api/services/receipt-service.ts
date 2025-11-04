@@ -7,7 +7,7 @@ interface RequestInterface {
 }
 
 export enum ReceiptApiEndpoints {
-	ExtractReceiptData = "/receipt/extractReceiptData",
+	ExtractReceiptData = "/ocrReader/extractReceiptData",
 }
 
 export async function extractReceiptData(data: RequestInterface) {

@@ -1,5 +1,9 @@
+from api.receipts.serializers import ReceiptImageSerializer
 import easyocr
 from .image_preprocessing import prepareForOcr
+from PIL import Image
+import numpy as np
+
 
 from .data_postprocessing import (
     groupWordsIntoLines, 
@@ -53,3 +57,21 @@ def fetchReceiptDataFromImage(
     }
 
     return receiptData
+
+def extractOcrDetailsFromImage(request_data):
+    img_serializer = ReceiptImageSerializer(data=request_data)
+    img_serializer.is_valid(raise_exception=True)
+    receipt_image = img_serializer.validated_data['receipt_image']
+
+    pil_img = Image.open(receipt_image).convert('RGB')
+    rgb_img = np.array(pil_img)
+    bgr_img = rgb_img[:, :, ::-1]
+
+    receipt_data = fetchReceiptDataFromImage(
+        img=bgr_img,
+        max_dim=1400,
+        scale_for_ocr=1.7,
+        langs=['pl', 'en'],
+        recog_network='latin_g2'
+    )
+    return receipt_data
