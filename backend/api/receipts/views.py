@@ -1,26 +1,43 @@
-from rest_framework.decorators import api_view
+from backend.api.receipts.serializers import ReceiptImageSerializer
+from backend.api.receipts.utils.ocr.ocr import fetchReceiptDataFromImage
+from rest_framework.decorators import api_view, parser_classes
 from rest_framework.response import Response
-from rest_framework.decorators import api_view
+from rest_framework.parsers import MultiPartParser
 from rest_framework import status
 from .serializers import ReceiptImageSerializer
 import numpy as np
 from PIL import Image
 from .utils.ocr.ocr import fetchReceiptDataFromImage
+from .crud_methods import (
+    createReceipt,
+    getReceipt,
+    getReceipts,
+    updateReceipt,
+    deleteReceipt,
+)
 
+@api_view(['GET', 'POST'])
+@parser_classes([MultiPartParser])
+def receipts(request):
+    if request.method == 'GET':
+        return getReceipts(request)
+    
+    if request.method == 'POST':
+        return createReceipt(request)
+    
+@api_view(['GET', 'PUT', 'DELETE'])
+@parser_classes([MultiPartParser])
+def receipt(request, id):
+    if request.method == 'GET':
+        return getReceipt(request, id)
 
-@api_view(['POST'])
-def processData(request):
-    serializer = ReceiptImageSerializer(data=request.data)
-    if serializer.is_valid():
-        receipt_image = serializer.validated_data['receipt_image']
+    if request.method == 'PUT':
+        return updateReceipt(request, id)
+    
+    if request.method == 'DELETE':
+        return deleteReceipt(request, id)
 
-        img = Image.open(receipt_image)
-        w, h = img.size
-        pixels = w * h
-        return Response({'pixels': pixels})
-    return Response(serializer.errors)
-
-
+# Tutaj był konflikt, generalnie jest to obsługa aplikacji mobilnej. Później można to dostosować. Na razie niech zostanie
 @api_view(['POST'])
 def extractReceiptData(request):
     serializer = ReceiptImageSerializer(data=request.data)
