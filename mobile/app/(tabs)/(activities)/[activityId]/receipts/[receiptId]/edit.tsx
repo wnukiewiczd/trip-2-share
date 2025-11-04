@@ -6,6 +6,7 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import { Picker } from "@react-native-picker/picker";
 import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
+import AddProductModal from "@/components/modals/add-product-modal";
 
 interface Product {
 	id: string;
@@ -41,10 +42,7 @@ export default function EditReceipt() {
 		{ id: "8", name: "Sok pomarańczowy", quantity: 3, price: 5.99, totalPrice: 17.97 },
 	]);
 
-	const [isAddProductModalOpen, setIsAddProductModalOpen] = useState(false);
-	const [newProductName, setNewProductName] = useState("");
-	const [newProductQuantity, setNewProductQuantity] = useState("1");
-	const [newProductPrice, setNewProductPrice] = useState("0");
+	const [addingProduct, setAddingProduct] = useState(false);
 
 	const updateProduct = (id: string, field: keyof Product, value: string | number) => {
 		setProducts(
@@ -65,28 +63,16 @@ export default function EditReceipt() {
 		);
 	};
 
-	const addProduct = () => {
-		if (!newProductName.trim()) {
-			Alert.alert("Błąd", "Podaj nazwę produktu");
-			return;
-		}
-
-		const quantity = parseFloat(newProductQuantity) || 0;
-		const price = parseFloat(newProductPrice) || 0;
-
+	const addProduct = (name: string, quantity: number, price: number) => {
 		const newProduct: Product = {
 			id: Date.now().toString(),
-			name: newProductName.trim(),
+			name,
 			quantity,
 			price,
 			totalPrice: quantity * price,
 		};
-
 		setProducts([...products, newProduct]);
-		setIsAddProductModalOpen(false);
-		setNewProductName("");
-		setNewProductQuantity("1");
-		setNewProductPrice("0");
+		setAddingProduct(false);
 	};
 
 	const removeProduct = (id: string) => {
@@ -129,7 +115,9 @@ export default function EditReceipt() {
 					<ArrowLeft color={colors.primary} size={24} />
 				</TouchableOpacity>
 				<Text style={styles.headerTitle}>Edytuj paragon</Text>
-				<View style={{ width: 24 }} />
+                <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
+                    <Text style={styles.saveButtonText}>Zapisz</Text>
+                </TouchableOpacity>
 			</View>
 
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
@@ -195,7 +183,7 @@ export default function EditReceipt() {
 				<View style={styles.card}>
 					<View style={styles.productsHeader}>
 						<Text style={styles.cardTitle}>Produkty ({products.length})</Text>
-						<TouchableOpacity style={styles.addButton} onPress={() => setIsAddProductModalOpen(true)}>
+						<TouchableOpacity style={styles.addButton} onPress={() => setAddingProduct(true)}>
 							<Plus color={colors.onPrimary} size={16} />
 							<Text style={styles.addButtonText}>Dodaj</Text>
 						</TouchableOpacity>
@@ -260,80 +248,8 @@ export default function EditReceipt() {
 					<Text style={styles.totalAmount}>{formatCurrency(totalAmount)}</Text>
 				</View>
 
-				<TouchableOpacity style={styles.saveButton} onPress={handleSave}>
-					<Text style={styles.saveButtonText}>Zapisz zmiany</Text>
-				</TouchableOpacity>
 			</ScrollView>
-
-			<Modal
-				visible={isAddProductModalOpen}
-				animationType="slide"
-				transparent={true}
-				onRequestClose={() => setIsAddProductModalOpen(false)}
-			>
-				<View style={styles.modalOverlay}>
-					<View style={styles.modalContainer}>
-						<View style={styles.modalHeader}>
-							<Text style={styles.modalTitle}>Dodaj nowy produkt</Text>
-							<TouchableOpacity onPress={() => setIsAddProductModalOpen(false)}>
-								<Text style={styles.closeButton}>✕</Text>
-							</TouchableOpacity>
-						</View>
-
-						<ScrollView style={styles.modalContent}>
-							<View style={styles.inputGroup}>
-								<Text style={styles.label}>Nazwa produktu</Text>
-								<TextInput
-									style={styles.input}
-									value={newProductName}
-									onChangeText={setNewProductName}
-									placeholder="Wpisz nazwę produktu"
-									placeholderTextColor={colors.textSecondary}
-								/>
-							</View>
-
-							<View style={styles.inputGroup}>
-								<Text style={styles.label}>Ilość</Text>
-								<TextInput
-									style={styles.input}
-									value={newProductQuantity}
-									onChangeText={setNewProductQuantity}
-									keyboardType="numeric"
-									placeholderTextColor={colors.textSecondary}
-								/>
-							</View>
-
-							<View style={styles.inputGroup}>
-								<Text style={styles.label}>Cena jedn.</Text>
-								<TextInput
-									style={styles.input}
-									value={newProductPrice}
-									onChangeText={setNewProductPrice}
-									keyboardType="decimal-pad"
-									placeholderTextColor={colors.textSecondary}
-								/>
-							</View>
-
-							<View style={styles.modalTotal}>
-								<Text style={styles.modalTotalLabel}>Suma</Text>
-								<Text style={styles.modalTotalValue}>
-									{formatCurrency((parseFloat(newProductQuantity) || 0) * (parseFloat(newProductPrice) || 0))}
-								</Text>
-							</View>
-						</ScrollView>
-
-						<View style={styles.modalFooter}>
-							<TouchableOpacity style={styles.modalCancelButton} onPress={() => setIsAddProductModalOpen(false)}>
-								<Text style={styles.modalCancelText}>Anuluj</Text>
-							</TouchableOpacity>
-
-							<TouchableOpacity style={styles.modalAddButton} onPress={addProduct}>
-								<Text style={styles.modalAddText}>Dodaj produkt</Text>
-							</TouchableOpacity>
-						</View>
-					</View>
-				</View>
-			</Modal>
+			<AddProductModal visible={addingProduct} onClose={() => setAddingProduct(false)} onAdd={addProduct} formatCurrency={formatCurrency} />
 		</View>
 	);
 }
@@ -495,116 +411,33 @@ const makeStyles = (colors: ThemePallete) =>
 			paddingVertical: 24,
 		},
 		totalCard: {
-			backgroundColor: colors.primary,
-			borderRadius: 12,
-			padding: 20,
-			marginBottom: 16,
-			flexDirection: "row",
-			justifyContent: "space-between",
-			alignItems: "center",
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            paddingTop: 16,
+            marginTop: 16,
+            borderTopWidth: 2,
+            borderTopColor: colors.border,
 		},
 		totalLabel: {
 			fontSize: 18,
 			fontWeight: "600",
-			color: colors.onPrimary,
+			color: colors.text,
 		},
 		totalAmount: {
 			fontSize: 24,
 			fontWeight: "700",
-			color: colors.onPrimary,
-		},
-		saveButton: {
-			height: 48,
-			backgroundColor: colors.primary,
-			borderRadius: 8,
-			justifyContent: "center",
-			alignItems: "center",
-			marginBottom: 24,
-		},
-		saveButtonText: {
-			fontSize: 16,
-			fontWeight: "600",
-			color: colors.onPrimary,
-		},
-		modalOverlay: {
-			flex: 1,
-			backgroundColor: "rgba(0, 0, 0, 0.5)",
-			justifyContent: "flex-end",
-		},
-		modalContainer: {
-			backgroundColor: colors.background,
-			borderTopLeftRadius: 20,
-			borderTopRightRadius: 20,
-			maxHeight: "80%",
-		},
-		modalHeader: {
-			flexDirection: "row",
-			justifyContent: "space-between",
-			alignItems: "center",
-			padding: 20,
-			borderBottomWidth: 1,
-			borderBottomColor: colors.border,
-		},
-		modalTitle: {
-			fontSize: 20,
-			fontWeight: "600",
-			color: colors.text,
-		},
-		closeButton: {
-			fontSize: 24,
-			color: colors.textSecondary,
-		},
-		modalContent: {
-			padding: 20,
-		},
-		modalTotal: {
-			flexDirection: "row",
-			justifyContent: "space-between",
-			alignItems: "center",
-			paddingVertical: 16,
-			paddingHorizontal: 12,
-			backgroundColor: colors.background,
-			borderRadius: 8,
-		},
-		modalTotalLabel: {
-			fontSize: 16,
-			fontWeight: "500",
-			color: colors.textSecondary,
-		},
-		modalTotalValue: {
-			fontSize: 20,
-			fontWeight: "700",
 			color: colors.primary,
 		},
-		modalFooter: {
-			flexDirection: "row",
-			gap: 12,
-			padding: 20,
-			borderTopWidth: 1,
-			borderTopColor: colors.border,
+		saveButton: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 6,
+            backgroundColor: colors.primary,
+            padding: 8,
+            borderRadius: 8,
 		},
-		modalCancelButton: {
-			flex: 1,
-			height: 48,
-			backgroundColor: colors.background,
-			borderRadius: 8,
-			justifyContent: "center",
-			alignItems: "center",
-		},
-		modalCancelText: {
-			fontSize: 16,
-			fontWeight: "600",
-			color: colors.textSecondary,
-		},
-		modalAddButton: {
-			flex: 1,
-			height: 48,
-			backgroundColor: colors.primary,
-			borderRadius: 8,
-			justifyContent: "center",
-			alignItems: "center",
-		},
-		modalAddText: {
+		saveButtonText: {
 			fontSize: 16,
 			fontWeight: "600",
 			color: colors.onPrimary,
