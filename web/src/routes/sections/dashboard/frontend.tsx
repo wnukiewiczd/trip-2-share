@@ -7,7 +7,7 @@ export function getFrontendDashboardRoutes(): RouteObject[] {
     { path: "dashboard", element: Component("/pages/dashboard") },
     { path: "activities", element: Component("/pages/activities") },
     {
-      path: "activities/:activityId/who-are-you",  
+      path: "activities/:activityId/who-are-you",
       element: Component("/pages/activities/[activityId]/who-are-you"),
     },
     {
@@ -15,20 +15,25 @@ export function getFrontendDashboardRoutes(): RouteObject[] {
       element: Component("/pages/activities/[activityId]/receipts"),
     },
     {
-      path: "activities/:activityId",  
+      path: "activities/:activityId",
       element: Component("/pages/activities/[activityId]/index"),
     },
     {
-  path: "activities/:activityId/receipts/:receiptId",
-  element: Component("/pages/activities/[activityId]/receipts/[receiptId]/index"),
-  },
+      path: "activities/:activityId/receipts/:receiptId",
+      element: Component(
+        "/pages/activities/[activityId]/receipts/[receiptId]/index"
+      ),
+    },
     {
       path: "components",
       children: [
         { index: true, element: <Navigate to="animate" replace /> },
         { path: "animate", element: Component("/pages/components/animate") },
         { path: "scroll", element: Component("/pages/components/scroll") },
-        { path: "multi-language", element: Component("/pages/components/multi-language") },
+        {
+          path: "multi-language",
+          element: Component("/pages/components/multi-language"),
+        },
         { path: "icon", element: Component("/pages/components/icon") },
         { path: "upload", element: Component("/pages/components/upload") },
         { path: "chart", element: Component("/pages/components/chart") },
@@ -40,7 +45,10 @@ export function getFrontendDashboardRoutes(): RouteObject[] {
       children: [
         { index: true, element: <Navigate to="clipboard" replace /> },
         { path: "clipboard", element: Component("/pages/functions/clipboard") },
-        { path: "token_expired", element: Component("/pages/functions/token-expired") },
+        {
+          path: "token_expired",
+          element: Component("/pages/functions/token-expired"),
+        },
       ],
     },
     {
@@ -51,18 +59,36 @@ export function getFrontendDashboardRoutes(): RouteObject[] {
           path: "user",
           children: [
             { index: true, element: <Navigate to="profile" replace /> },
-            { path: "profile", element: Component("/pages/management/user/profile") },
-            { path: "account", element: Component("/pages/management/user/account") },
+            {
+              path: "profile",
+              element: Component("/pages/management/user/profile"),
+            },
+            {
+              path: "account",
+              element: Component("/pages/management/user/account"),
+            },
           ],
         },
         {
           path: "system",
           children: [
             { index: true, element: <Navigate to="permission" replace /> },
-            { path: "permission", element: Component("/pages/management/system/permission") },
-            { path: "role", element: Component("/pages/management/system/role") },
-            { path: "user", element: Component("/pages/management/system/user") },
-            { path: "user/:id", element: Component("/pages/management/system/user/detail") },
+            {
+              path: "permission",
+              element: Component("/pages/management/system/permission"),
+            },
+            {
+              path: "role",
+              element: Component("/pages/management/system/role"),
+            },
+            {
+              path: "user",
+              element: Component("/pages/management/system/user"),
+            },
+            {
+              path: "user/:id",
+              element: Component("/pages/management/system/user/detail"),
+            },
           ],
         },
       ],
@@ -76,13 +102,28 @@ export function getFrontendDashboardRoutes(): RouteObject[] {
           path: "1b",
           children: [
             { index: true, element: <Navigate to="2a" replace /> },
-            { path: "2a", element: Component("/pages/menu-level/menu-level-1b/menu-level-2a") },
+            {
+              path: "2a",
+              element: Component(
+                "/pages/menu-level/menu-level-1b/menu-level-2a"
+              ),
+            },
             {
               path: "2b",
               children: [
                 { index: true, element: <Navigate to="3a" replace /> },
-                { path: "3a", element: Component("/pages/menu-level/menu-level-1b/menu-level-2b/menu-level-3a") },
-                { path: "3b", element: Component("/pages/menu-level/menu-level-1b/menu-level-2b/menu-level-3b") },
+                {
+                  path: "3a",
+                  element: Component(
+                    "/pages/menu-level/menu-level-1b/menu-level-2b/menu-level-3a"
+                  ),
+                },
+                {
+                  path: "3b",
+                  element: Component(
+                    "/pages/menu-level/menu-level-1b/menu-level-2b/menu-level-3b"
+                  ),
+                },
               ],
             },
           ],
