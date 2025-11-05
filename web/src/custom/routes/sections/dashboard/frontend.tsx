@@ -4,6 +4,7 @@ import { Component } from "@/routes/sections/dashboard/utils";
 export function getFrontendDashboardRoutes(): RouteObject[] {
   const frontendDashboardRoutes: RouteObject[] = [
     { path: "dashboard", element: Component("/custom/pages/dashboard") },
+    { path: "profile", element: Component("/custom/pages/profile") },
     {
       path: "activities",
       children: [
@@ -11,22 +12,36 @@ export function getFrontendDashboardRoutes(): RouteObject[] {
         {
           path: ":activityId",
           children: [
-            { index: true, element: Component("/custom/pages/activities/[activityId]/index") },
-            { path: "who-are-you", element: Component("/custom/pages/activities/[activityId]/who-are-you") },
+            {
+              index: true,
+              element: Component("/custom/pages/activities/[activityId]/index"),
+            },
+            {
+              path: "who-are-you",
+              element: Component(
+                "/custom/pages/activities/[activityId]/who-are-you"
+              ),
+            },
             {
               path: "receipts",
               children: [
-                { 
-                  index: true, 
-                  element: Component("/custom/pages/activities/[activityId]/receipts") 
+                {
+                  index: true,
+                  element: Component(
+                    "/custom/pages/activities/[activityId]/receipts"
+                  ),
                 },
-                { 
-                  path: ":receiptId", 
-                  element: Component("/custom/pages/activities/[activityId]/receipts/[receiptId]/index") 
+                {
+                  path: ":receiptId",
+                  element: Component(
+                    "/custom/pages/activities/[activityId]/receipts/[receiptId]/index"
+                  ),
                 },
-                { 
-                  path: ":receiptId/edit", 
-                  element: Component("/custom/pages/activities/[activityId]/receipts/[receiptId]/edit") 
+                {
+                  path: ":receiptId/edit",
+                  element: Component(
+                    "/custom/pages/activities/[activityId]/receipts/[receiptId]/edit"
+                  ),
                 },
               ],
             },
