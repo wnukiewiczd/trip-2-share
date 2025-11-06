@@ -3,8 +3,10 @@ from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
 from backend.models import Receipt
 from .serializers import ReceiptSerializer
-from api.ocr_reader.easy_ocr.easy_ocr import extractOcrDetailsFromImage
+from api.ocr_reader.easy_ocr.easy_ocr import getReceiptDataUsingEasyOCR
 from api.ocr_reader.easy_ocr.helpers import mergeOcrData 
+from api.gemini.methods import getReceiptDataUsingGemini
+
 
 
 def createReceipt(request):
@@ -14,8 +16,10 @@ def createReceipt(request):
             data[k] = v[0]
         else:
             data[k] = v
-
-    ocr_data = extractOcrDetailsFromImage(data)
+            
+    # Dostępne jest OCR i Gemini, można wybrać któreś z nich
+    # ocr_data = getReceiptDataUsingEasyOCR(data)
+    ocr_data = getReceiptDataUsingGemini(request).data
 
     data = mergeOcrData(data, ocr_data)
 
@@ -55,7 +59,9 @@ def updateReceipt(request, id):
             data[k] = v
 
     if data.get('receipt_image'):
-        ocr_data = extractOcrDetailsFromImage(data)
+        # Dostępne jest OCR i Gemini, można wybrać któreś z nich
+        # ocr_data = getReceiptDataUsingEasyOCR(data)
+        ocr_data = getReceiptDataUsingGemini(request).data
         data = mergeOcrData(data, ocr_data)
 
     serializer = ReceiptSerializer(receipt, data=data, partial=True)

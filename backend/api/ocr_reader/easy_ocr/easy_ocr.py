@@ -58,7 +58,7 @@ def fetchReceiptDataFromImage(
 
     return receiptData
 
-def extractOcrDetailsFromImage(request_data):
+def getReceiptDataUsingEasyOCR(request_data):
     img_serializer = ReceiptImageSerializer(data=request_data)
     img_serializer.is_valid(raise_exception=True)
     receipt_image = img_serializer.validated_data['receipt_image']

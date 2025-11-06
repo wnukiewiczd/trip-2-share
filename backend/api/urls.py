@@ -7,4 +7,5 @@ urlpatterns = [
     path('receipts/', include('api.receipts.urls')),
     path('members/', include('api.members.urls')),
     path('activities/', include('api.activities.urls')),
+    path('gemini/', include('api.gemini.urls')),
 ]
