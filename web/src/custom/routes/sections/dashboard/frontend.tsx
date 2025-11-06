@@ -32,6 +32,18 @@ export function getFrontendDashboardRoutes(): RouteObject[] {
                   ),
                 },
                 {
+                  path: "upload",
+                  element: Component(
+                    "/custom/pages/activities/[activityId]/receipts/upload"
+                  ),
+                },
+                {
+                  path: "create",
+                  element: Component(
+                    "/custom/pages/activities/[activityId]/receipts/create"
+                  ),
+                },
+                {
                   path: ":receiptId",
                   element: Component(
                     "/custom/pages/activities/[activityId]/receipts/[receiptId]/index"
