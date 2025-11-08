@@ -8,7 +8,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  Modal,
   ActivityIndicator,
   Image,
 } from "react-native";
@@ -16,10 +15,11 @@ import { Eye, EyeOff } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { useTheme } from "@/theme/theme-provider";
 import Toast from "react-native-toast-message";
-import GoogleSignInButton from "@/components/buttons/GoogleSignInButton";
-import AppleSignInButton from "@/components/buttons/AppleSignInButton";
+import GoogleSignInButton from "@/components/buttons/googleSignInButton";
+import AppleSignInButton from "@/components/buttons/appleSignInButton";
+import RegisterModal from "@/components/modals/RegisterModal";
 
-const API_URL = "http://localhost:8000"; // Zmień na właściwy URL backendu
+const API_URL = "http://localhost:8000";
 
 export default function Login() {
   const router = useRouter();
@@ -31,14 +31,6 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isRegisterDialogOpen, setIsRegisterDialogOpen] = useState(false);
-
-  const [registerEmail, setRegisterEmail] = useState("");
-  const [registerPassword, setRegisterPassword] = useState("");
-  const [registerConfirmPassword, setRegisterConfirmPassword] = useState("");
-  const [showRegisterPassword, setShowRegisterPassword] = useState(false);
-  const [showRegisterConfirmPassword, setShowRegisterConfirmPassword] =
-    useState(false);
-  const [isRegisterLoading, setIsRegisterLoading] = useState(false);
 
   const handleLogin = async () => {
     if (!email || !password) {
@@ -94,92 +86,11 @@ export default function Login() {
   };
 
   const handleGoogleSignIn = () => {
-    // TODO: Implementacja logowania przez Google
     console.log("Google Sign In clicked");
   };
 
   const handleAppleSignIn = () => {
-    // TODO: Implementacja logowania przez Apple
     console.log("Apple Sign In clicked");
-  };
-
-  const handleRegisterSubmit = async () => {
-    if (!registerEmail || !registerPassword || !registerConfirmPassword) {
-      Toast.show({
-        type: "error",
-        text1: "Błąd",
-        text2: "Wypełnij wszystkie pola",
-      });
-      return;
-    }
-
-    if (registerPassword !== registerConfirmPassword) {
-      Toast.show({
-        type: "error",
-        text1: "Błąd",
-        text2: "Hasła nie są identyczne!",
-      });
-      return;
-    }
-
-    if (registerPassword.length < 6) {
-      Toast.show({
-        type: "error",
-        text1: "Błąd",
-        text2: "Hasło musi mieć minimum 6 znaków",
-      });
-      return;
-    }
-
-    setIsRegisterLoading(true);
-    try {
-      const response = await fetch(`${API_URL}/firebase/signup/`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          email: registerEmail.trim(),
-          password: registerPassword,
-        }),
-      });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        Toast.show({
-          type: "success",
-          text1: "Sukces",
-          text2: "Konto zostało utworzone!",
-        });
-        handleCloseRegisterDialog();
-      } else {
-        Toast.show({
-          type: "error",
-          text1: "Błąd rejestracji",
-          text2: data.detail || "Nie udało się utworzyć konta",
-        });
-      }
-    } catch (error) {
-      Toast.show({
-        type: "error",
-        text1: "Błąd",
-        text2: "Błąd połączenia z serwerem",
-      });
-      console.error("Registration error:", error);
-    } finally {
-      setIsRegisterLoading(false);
-    }
-  };
-
-  const handleCloseRegisterDialog = () => {
-    setIsRegisterDialogOpen(false);
-    //setRegisterName("");
-    setRegisterEmail("");
-    setRegisterPassword("");
-    setRegisterConfirmPassword("");
-    setShowRegisterPassword(false);
-    setShowRegisterConfirmPassword(false);
   };
 
   return (
@@ -281,127 +192,10 @@ export default function Login() {
         </View>
       </ScrollView>
 
-      <Modal
+      <RegisterModal
         visible={isRegisterDialogOpen}
-        animationType="slide"
-        transparent={true}
-        onRequestClose={handleCloseRegisterDialog}
-      >
-        <View style={styles.modalOverlay}>
-          <KeyboardAvoidingView
-            behavior={Platform.OS === "ios" ? "padding" : "height"}
-            style={styles.modalContainer}
-          >
-            <ScrollView
-              contentContainerStyle={styles.modalContent}
-              keyboardShouldPersistTaps="handled"
-            >
-              <View style={styles.modalHeader}>
-                <Text style={styles.modalTitle}>Rejestracja</Text>
-                <TouchableOpacity
-                  onPress={handleCloseRegisterDialog}
-                  style={styles.closeButton}
-                  disabled={isRegisterLoading}
-                >
-                  <Text style={styles.closeButtonText}>✕</Text>
-                </TouchableOpacity>
-              </View>
-
-              <View style={styles.inputGroup}>
-                <Text style={styles.label}>Email</Text>
-                <TextInput
-                  style={styles.input}
-                  value={registerEmail}
-                  onChangeText={setRegisterEmail}
-                  placeholder="jan@example.com"
-                  placeholderTextColor="#9CA3AF"
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  editable={!isRegisterLoading}
-                />
-              </View>
-
-              <View style={styles.inputGroup}>
-                <Text style={styles.label}>Hasło</Text>
-                <View style={styles.passwordContainer}>
-                  <TextInput
-                    style={styles.passwordInput}
-                    value={registerPassword}
-                    onChangeText={setRegisterPassword}
-                    placeholder="••••••••"
-                    placeholderTextColor="#9CA3AF"
-                    secureTextEntry={!showRegisterPassword}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    editable={!isRegisterLoading}
-                  />
-                  <TouchableOpacity
-                    style={styles.eyeIcon}
-                    onPress={() =>
-                      setShowRegisterPassword(!showRegisterPassword)
-                    }
-                    disabled={isRegisterLoading}
-                  >
-                    {showRegisterPassword ? (
-                      <EyeOff color="#6B7280" size={20} />
-                    ) : (
-                      <Eye color="#6B7280" size={20} />
-                    )}
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              <View style={styles.inputGroup}>
-                <Text style={styles.label}>Potwierdź hasło</Text>
-                <View style={styles.passwordContainer}>
-                  <TextInput
-                    style={styles.passwordInput}
-                    value={registerConfirmPassword}
-                    onChangeText={setRegisterConfirmPassword}
-                    placeholder="••••••••"
-                    placeholderTextColor="#9CA3AF"
-                    secureTextEntry={!showRegisterConfirmPassword}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    editable={!isRegisterLoading}
-                  />
-                  <TouchableOpacity
-                    style={styles.eyeIcon}
-                    onPress={() =>
-                      setShowRegisterConfirmPassword(
-                        !showRegisterConfirmPassword
-                      )
-                    }
-                    disabled={isRegisterLoading}
-                  >
-                    {showRegisterConfirmPassword ? (
-                      <EyeOff color="#6B7280" size={20} />
-                    ) : (
-                      <Eye color="#6B7280" size={20} />
-                    )}
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              <TouchableOpacity
-                style={[
-                  styles.primaryButton,
-                  isRegisterLoading && styles.buttonDisabled,
-                ]}
-                onPress={handleRegisterSubmit}
-                disabled={isRegisterLoading}
-              >
-                {isRegisterLoading ? (
-                  <ActivityIndicator color="#fff" />
-                ) : (
-                  <Text style={styles.primaryButtonText}>Zarejestruj się</Text>
-                )}
-              </TouchableOpacity>
-            </ScrollView>
-          </KeyboardAvoidingView>
-        </View>
-      </Modal>
+        onClose={() => setIsRegisterDialogOpen(false)}
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -527,37 +321,5 @@ const makeStyles = (colors: any) =>
       fontSize: 14,
       color: colors.primary,
       fontWeight: "600",
-    },
-    modalOverlay: {
-      flex: 1,
-      backgroundColor: "rgba(0, 0, 0, 0.5)",
-      justifyContent: "flex-end",
-    },
-    modalContainer: {
-      backgroundColor: colors.background,
-      borderTopLeftRadius: 20,
-      borderTopRightRadius: 20,
-      maxHeight: "90%",
-    },
-    modalContent: {
-      padding: 24,
-    },
-    modalHeader: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      marginBottom: 24,
-    },
-    modalTitle: {
-      fontSize: 24,
-      fontWeight: "bold",
-      color: colors.text,
-    },
-    closeButton: {
-      padding: 4,
-    },
-    closeButtonText: {
-      fontSize: 24,
-      color: colors.secondary,
     },
   });
