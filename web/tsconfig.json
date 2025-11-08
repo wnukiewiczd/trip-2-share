@@ -29,9 +29,10 @@
 		"baseUrl": ".",
 		"paths": {
 			"@/*": ["src/*"],
-			"#/*": ["src/types/*"]
+			"#/*": ["src/types/*"],
+			"@shared/*": ["react-shared/*"]
 		}
 	},
-	"include": ["src", "src/types", "tailwind.config.ts"],
+	"include": ["src", "src/types", "tailwind.config.ts", "react-shared"],
 	"exclude": ["node_modules", "dist"]
 }
