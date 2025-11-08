@@ -3,8 +3,10 @@ from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
 from backend.models import Receipt
 from .serializers import ReceiptSerializer
-from api.ocr_reader.easy_ocr.easy_ocr import extractOcrDetailsFromImage
+from api.ocr_reader.methods import extractReceiptDataFromImageUsingEasyOCR
 from api.ocr_reader.easy_ocr.helpers import mergeOcrData 
+from api.ocr_reader.methods import extractReceiptDataFromImageUsingGeminiAI
+
 
 
 def createReceipt(request):
@@ -14,9 +16,17 @@ def createReceipt(request):
             data[k] = v[0]
         else:
             data[k] = v
-
-    ocr_data = extractOcrDetailsFromImage(data)
-
+            
+    if data.get('ocr_technology') == 'gemini' or data.get('ocr_technology') is None:
+        ocr_data = extractReceiptDataFromImageUsingGeminiAI(request).data
+    elif data.get('ocr_technology') == 'easyocr':
+        ocr_data = extractReceiptDataFromImageUsingEasyOCR(request).data
+    else:
+        return Response(
+            {'error': 'Invalid OCR technology specified.'},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    
     data = mergeOcrData(data, ocr_data)
 
     serializer = ReceiptSerializer(data=data)
@@ -55,7 +65,15 @@ def updateReceipt(request, id):
             data[k] = v
 
     if data.get('receipt_image'):
-        ocr_data = extractOcrDetailsFromImage(data)
+        if data.get('ocr_technology') == 'gemini' or data.get('ocr_technology') is None:
+            ocr_data = extractReceiptDataFromImageUsingGeminiAI(request).data
+        elif data.get('ocr_technology') == 'easyocr':
+            ocr_data = extractReceiptDataFromImageUsingEasyOCR(request).data
+        else:
+            return Response(
+            {'error': 'Invalid OCR technology specified.'},
+            status=status.HTTP_400_BAD_REQUEST
+        )
         data = mergeOcrData(data, ocr_data)
 
     serializer = ReceiptSerializer(receipt, data=data, partial=True)
