@@ -30,13 +30,9 @@ export default function UploadReceipt() {
 		setIsProcessing(true);
 
 		try {
-			console.log("Wysyłam obraz do API...");
-
 			const receiptData = await extractReceiptData({
 				imageUri: selectedImage,
 			});
-
-			console.log("Dane z OCR otrzymane:", receiptData);
 
 			navigate(`/activities/${activityId}/receipts/create`, {
 				state: {
