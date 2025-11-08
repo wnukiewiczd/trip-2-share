@@ -1,153 +1,192 @@
 import React, { useState, useEffect } from "react";
-import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform } from "react-native";
+import {
+  Modal,
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  KeyboardAvoidingView,
+  Platform,
+} from "react-native";
+import { X } from "lucide-react-native";
 import { useTheme } from "@/theme/theme-provider";
 
 interface ParticipantModalProps {
-	visible: boolean;
-	onClose: () => void;
-	onSave: (name: string) => void;
-	initialName?: string;
-	title?: string;
+  visible: boolean;
+  onClose: () => void;
+  onSave: (firstName: string, lastName: string, nickname: string) => void;
+  title?: string;
+  initialFirstName?: string;
+  initialLastName?: string;
+  initialNickname?: string;
 }
 
 export default function ParticipantModal({
-	visible,
-	onClose,
-	onSave,
-	initialName = "",
-	title = "Dodaj uczestnika",
+  visible,
+  onClose,
+  onSave,
+  title = "Dodaj uczestnika",
+  initialFirstName = "",
+  initialLastName = "",
+  initialNickname = "",
 }: ParticipantModalProps) {
-	const { colors } = useTheme();
-	const styles = makeStyles(colors);
-	const [name, setName] = useState(initialName);
+  const { colors } = useTheme();
+  const styles = makeStyles(colors);
 
-	useEffect(() => {
-		setName(initialName);
-	}, [initialName, visible]);
+  const [firstName, setFirstName] = useState(initialFirstName);
+  const [lastName, setLastName] = useState(initialLastName);
+  const [nickname, setNickname] = useState(initialNickname);
 
-	const handleSave = () => {
-		if (name.trim()) {
-			onSave(name.trim());
-			setName("");
-			onClose();
-		}
-	};
+  useEffect(() => {
+    if (visible) {
+      setFirstName(initialFirstName);
+      setLastName(initialLastName);
+      setNickname(initialNickname);
+    }
+  }, [visible, initialFirstName, initialLastName, initialNickname]);
 
-	const handleClose = () => {
-		setName("");
-		onClose();
-	};
+  const handleSave = () => {
+    if (firstName.trim() && lastName.trim() && nickname.trim()) {
+      onSave(firstName.trim(), lastName.trim(), nickname.trim());
+      handleClose();
+    }
+  };
 
-	return (
-		<Modal visible={visible} animationType="slide" transparent={true} onRequestClose={handleClose}>
-			<KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.overlay}>
-				<TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={handleClose} />
+  const handleClose = () => {
+    setFirstName("");
+    setLastName("");
+    setNickname("");
+    onClose();
+  };
 
-				<View style={styles.container}>
-					<View style={styles.header}>
-						<Text style={styles.title}>{title}</Text>
-					</View>
+  return (
+    <Modal
+      visible={visible}
+      animationType="slide"
+      transparent
+      onRequestClose={handleClose}
+    >
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={styles.overlay}
+      >
+        <View style={styles.modalContainer}>
+          <View style={styles.header}>
+            <Text style={styles.title}>{title}</Text>
+            <TouchableOpacity onPress={handleClose}>
+              <X color={colors.text} size={24} />
+            </TouchableOpacity>
+          </View>
 
-					<View style={styles.content}>
-						<Text style={styles.label}>Nazwa uczestnika</Text>
-						<TextInput
-							style={styles.input}
-							value={name}
-							onChangeText={setName}
-							placeholder="Imię i nazwisko"
-							placeholderTextColor={colors.placeholder}
-							autoFocus
-							onSubmitEditing={handleSave}
-						/>
-					</View>
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Imię</Text>
+            <TextInput
+              style={styles.input}
+              value={firstName}
+              onChangeText={setFirstName}
+              placeholder="np. Jan"
+              placeholderTextColor="#9CA3AF"
+            />
+          </View>
 
-					<View style={styles.footer}>
-						<TouchableOpacity style={styles.cancelButton} onPress={handleClose}>
-							<Text style={styles.cancelButtonText}>Anuluj</Text>
-						</TouchableOpacity>
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Nazwisko</Text>
+            <TextInput
+              style={styles.input}
+              value={lastName}
+              onChangeText={setLastName}
+              placeholder="np. Kowalski"
+              placeholderTextColor="#9CA3AF"
+            />
+          </View>
 
-						<TouchableOpacity style={styles.saveButton} onPress={handleSave}>
-							<Text style={styles.saveButtonText}>Zapisz</Text>
-						</TouchableOpacity>
-					</View>
-				</View>
-			</KeyboardAvoidingView>
-		</Modal>
-	);
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Ksywa (nick)</Text>
+            <TextInput
+              style={styles.input}
+              value={nickname}
+              onChangeText={setNickname}
+              placeholder="np. Janek"
+              placeholderTextColor="#9CA3AF"
+            />
+          </View>
+
+          <TouchableOpacity
+            style={[
+              styles.saveButton,
+              (!firstName.trim() || !lastName.trim() || !nickname.trim()) &&
+                styles.saveButtonDisabled,
+            ]}
+            onPress={handleSave}
+            disabled={!firstName.trim() || !lastName.trim() || !nickname.trim()}
+          >
+            <Text style={styles.saveButtonText}>Zapisz</Text>
+          </TouchableOpacity>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
 }
 
 const makeStyles = (colors: any) =>
-	StyleSheet.create({
-		overlay: {
-			flex: 1,
-			justifyContent: "flex-end",
-		},
-		backdrop: {
-			flex: 1,
-			backgroundColor: colors.modalOverlay,
-		},
-		container: {
-			backgroundColor: colors.background,
-			borderTopLeftRadius: 20,
-			borderTopRightRadius: 20,
-			paddingBottom: 24,
-		},
-		header: {
-			padding: 20,
-			borderBottomWidth: 1,
-			borderBottomColor: colors.border,
-		},
-		title: {
-			fontSize: 20,
-			fontWeight: "600",
-			color: colors.text,
-		},
-		content: {
-			padding: 20,
-		},
-		label: {
-			fontSize: 14,
-			fontWeight: "500",
-			color: colors.secondary,
-			marginBottom: 8,
-		},
-		input: {
-			height: 48,
-			borderWidth: 1,
-			borderColor: colors.border,
-			borderRadius: 8,
-			paddingHorizontal: 16,
-			fontSize: 16,
-			color: colors.text,
-		},
-		footer: {
-			flexDirection: "row",
-			gap: 12,
-			paddingHorizontal: 20,
-		},
-		cancelButton: {
-			flex: 1,
-			height: 48,
-			borderRadius: 8,
-			justifyContent: "center",
-			alignItems: "center",
-		},
-		cancelButtonText: {
-			fontSize: 16,
-			fontWeight: "600",
-			color: colors.text,
-		},
-		saveButton: {
-			flex: 1,
-			height: 48,
-			backgroundColor: colors.primary,
-			borderRadius: 8,
-			justifyContent: "center",
-			alignItems: "center",
-		},
-		saveButtonText: {
-			fontSize: 16,
-			fontWeight: "600",
-			color: colors.onPrimary,
-		},
-	});
+  StyleSheet.create({
+    overlay: {
+      flex: 1,
+      backgroundColor: "rgba(0, 0, 0, 0.5)",
+      justifyContent: "flex-end",
+    },
+    modalContainer: {
+      backgroundColor: colors.background,
+      borderTopLeftRadius: 20,
+      borderTopRightRadius: 20,
+      padding: 24,
+      maxHeight: "80%",
+    },
+    header: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginBottom: 24,
+    },
+    title: {
+      fontSize: 20,
+      fontWeight: "600",
+      color: colors.text,
+    },
+    inputGroup: {
+      marginBottom: 16,
+    },
+    label: {
+      fontSize: 14,
+      fontWeight: "500",
+      color: colors.text,
+      marginBottom: 8,
+    },
+    input: {
+      height: 48,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 8,
+      paddingHorizontal: 16,
+      fontSize: 16,
+      color: colors.text,
+      backgroundColor: colors.background,
+    },
+    saveButton: {
+      height: 48,
+      backgroundColor: colors.primary,
+      borderRadius: 8,
+      justifyContent: "center",
+      alignItems: "center",
+      marginTop: 8,
+    },
+    saveButtonDisabled: {
+      backgroundColor: colors.disabled,
+    },
+    saveButtonText: {
+      fontSize: 16,
+      fontWeight: "600",
+      color: colors.onPrimary,
+    },
+  });
