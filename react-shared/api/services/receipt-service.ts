@@ -1,23 +1,30 @@
 import BackendClient from "../clients/backend-client";
-import { Result } from "../types/result";
+import { Receipt, ReceiptRequest } from "../types/receipts";
+import { ApiEndpoints } from "../types/endpoints";
 import { fetchImageAsBlob, getFileNameFromUri } from "../utils/file";
 
-interface RequestInterface {
-	imageUri: string;
-}
-
-export enum ReceiptApiEndpoints {
-	ExtractReceiptData = "/ocrReader/extractReceiptData",
-}
-
-export async function extractReceiptData(data: RequestInterface) {
-	const blob = await fetchImageAsBlob(data.imageUri);
+export async function extractReceiptData(imageUri: string) {
+	const blob = await fetchImageAsBlob(imageUri);
 
 	const formData = new FormData();
-	formData.append("receipt_image", blob, getFileNameFromUri(data.imageUri));
+	formData.append("receipt_image", blob, getFileNameFromUri(imageUri));
 
-	return BackendClient.post<Result>({
-		url: ReceiptApiEndpoints.ExtractReceiptData,
+	return BackendClient.post<Receipt>({
+		url: ApiEndpoints.OcrExtractReceipt,
 		data: formData,
+	});
+}
+
+export async function createReceipt(data: ReceiptRequest) {
+	return BackendClient.post<Receipt>({
+		url: ApiEndpoints.Receipts,
+		data,
+	});
+}
+
+export async function getReceipts(activityId?: string) {
+	return BackendClient.get<Receipt[]>({
+		url: ApiEndpoints.Receipts,
+		params: activityId ? { activity_id: activityId } : {},
 	});
 }

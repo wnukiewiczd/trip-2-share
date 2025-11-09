@@ -18,7 +18,10 @@ import Toast from "react-native-toast-message";
 import { useTheme } from "@/theme/theme-provider";
 import AddMemberButton from "@/components/buttons/add-member-button";
 import MemberModal from "@/components/modals/member-modal";
-import { createMember, createActivity, type Member, type ActivityRequest } from "@shared/api/services/activity-service";
+import { createActivity } from "@shared/api/services/activity-service";
+import { createMember } from "@shared/api/services/member-service";
+import { type Member } from "@shared/api/types/members";
+import { type ActivityRequest } from "@shared/api/types/activities";
 
 export default function CreateActivity() {
 	const router = useRouter();
@@ -113,7 +116,7 @@ export default function CreateActivity() {
 				text2: "Aktywność została utworzona!",
 			});
 
-			router.replace(`/(tabs)/(activities)/${createdActivity.id}`);
+			router.replace(`/(tabs)/(activities)/${createdActivity.id}/who-are-you`);
 		} catch (error) {
 			console.error("Error creating activity:", error);
 			Toast.show({
@@ -181,7 +184,7 @@ export default function CreateActivity() {
 							style={styles.input}
 							value={activityName}
 							onChangeText={setActivityName}
-							placeholder="np. Wyjazd na narty"
+							placeholder="Wpisz nazwę aktywności"
 							placeholderTextColor="#9CA3AF"
 							editable={!isCreating}
 						/>

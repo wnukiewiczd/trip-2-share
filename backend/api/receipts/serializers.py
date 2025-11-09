@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from backend.models import Receipt
+from backend.models import Receipt, Activity, Member
 
 
 class ReceiptImageSerializer(serializers.Serializer):
@@ -7,6 +7,33 @@ class ReceiptImageSerializer(serializers.Serializer):
 
 
 class ReceiptSerializer(serializers.ModelSerializer):
+    activity_id = serializers.PrimaryKeyRelatedField(
+        source='activity',
+        queryset=Activity.objects.all()
+    )
+    uploader_id = serializers.PrimaryKeyRelatedField(
+        source='uploader',
+        queryset=Member.objects.all(),
+        allow_null=True,
+        required=False
+    )
+    payer_id = serializers.PrimaryKeyRelatedField(
+        source='payer',
+        queryset=Member.objects.all(),
+        allow_null=True,
+        required=False
+    )
     class Meta:
         model = Receipt
-        fields = '__all__'
+        fields = [
+            'id',
+            'title',
+            'business_name',
+            'date',
+            'total',
+            'products',
+            'activity_id',
+            'uploader_id',
+            'payer_id',
+        ]
+        read_only_fields = ("id",)
