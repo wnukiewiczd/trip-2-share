@@ -12,7 +12,7 @@ import {
 import { X } from "lucide-react-native";
 import { useTheme } from "@/theme/theme-provider";
 
-interface ParticipantModalProps {
+interface MemberModalProps {
   visible: boolean;
   onClose: () => void;
   onSave: (firstName: string, lastName: string, nickname: string) => void;
@@ -22,7 +22,7 @@ interface ParticipantModalProps {
   initialNickname?: string;
 }
 
-export default function ParticipantModal({
+export default function MemberModal({
   visible,
   onClose,
   onSave,
@@ -30,7 +30,7 @@ export default function ParticipantModal({
   initialFirstName = "",
   initialLastName = "",
   initialNickname = "",
-}: ParticipantModalProps) {
+}: MemberModalProps) {
   const { colors } = useTheme();
   const styles = makeStyles(colors);
 
@@ -47,7 +47,7 @@ export default function ParticipantModal({
   }, [visible, initialFirstName, initialLastName, initialNickname]);
 
   const handleSave = () => {
-    if (firstName.trim() && lastName.trim() && nickname.trim()) {
+    if (nickname.trim()) {
       onSave(firstName.trim(), lastName.trim(), nickname.trim());
       handleClose();
     }
@@ -85,8 +85,8 @@ export default function ParticipantModal({
               style={styles.input}
               value={firstName}
               onChangeText={setFirstName}
-              placeholder="np. Jan"
-              placeholderTextColor="#9CA3AF"
+              placeholder="Imię"
+              placeholderTextColor={colors.placeholder}
             />
           </View>
 
@@ -96,30 +96,29 @@ export default function ParticipantModal({
               style={styles.input}
               value={lastName}
               onChangeText={setLastName}
-              placeholder="np. Kowalski"
-              placeholderTextColor="#9CA3AF"
+              placeholder="Nazwisko"
+              placeholderTextColor={colors.placeholder}
             />
           </View>
 
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Ksywa (nick)</Text>
+            <Text style={styles.label}>Pseudonim</Text>
             <TextInput
               style={styles.input}
               value={nickname}
               onChangeText={setNickname}
-              placeholder="np. Janek"
-              placeholderTextColor="#9CA3AF"
+              placeholder="Pseudonim"
+              placeholderTextColor={colors.placeholder}
             />
           </View>
 
           <TouchableOpacity
             style={[
               styles.saveButton,
-              (!firstName.trim() || !lastName.trim() || !nickname.trim()) &&
-                styles.saveButtonDisabled,
+              !nickname.trim() && styles.saveButtonDisabled,
             ]}
             onPress={handleSave}
-            disabled={!firstName.trim() || !lastName.trim() || !nickname.trim()}
+            disabled={!nickname.trim()}
           >
             <Text style={styles.saveButtonText}>Zapisz</Text>
           </TouchableOpacity>

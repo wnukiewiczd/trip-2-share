@@ -2,6 +2,12 @@ from rest_framework import serializers
 from backend.models import Activity, Member, ActivityMember
 
 
+class MemberSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Member
+        fields = ['id', 'first_name', 'last_name', 'nickname']
+
+
 class ActivitySerializer(serializers.ModelSerializer):
     members_ids = serializers.PrimaryKeyRelatedField(
         many=True, 
@@ -15,19 +21,16 @@ class ActivitySerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Activity
-        fields = ['id', 'title', 'date', 'status', 'members_ids', 'members']
+        fields = [
+            field.name 
+            for field in Activity._meta.get_fields() 
+            if field.concrete and not field.many_to_many and not field.one_to_many
+        ] + ['members_ids', 'members']
         read_only_fields = ("id",)
 
     def get_members(self, obj):
-        return [
-            {
-                "id": str(m.id),
-                "first_name": m.first_name,
-                "last_name": m.last_name,
-                "nickname": m.nickname,
-            }
-            for m in obj.members.all()
-        ]
+        serializer = MemberSerializer(obj.members.all(), many=True)
+        return serializer.data
 
     def create(self, validated_data):
         members = validated_data.pop("members", [])

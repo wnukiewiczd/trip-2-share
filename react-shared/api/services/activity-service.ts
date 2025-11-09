@@ -1,12 +1,12 @@
 import BackendClient from "../clients/backend-client";
 
-export interface CreateMemberRequest {
-  first_name: string;
-  last_name: string;
+export interface MemberRequest {
+  first_name?: string;
+  last_name?: string;
   nickname: string;
 }
 
-export interface CreateActivityRequest {
+export interface ActivityRequest {
   title: string;
   date: string;
   status?: string;
@@ -30,18 +30,17 @@ export interface Member {
 
 export enum ActivityApiEndpoints {
   Activities = "/activities/",
-  Activity = "/activities",
   Members = "/members/",
 }
 
-export async function createMember(data: CreateMemberRequest) {
+export async function createMember(data: MemberRequest) {
   return BackendClient.post<Member>({
     url: ActivityApiEndpoints.Members,
     data,
   });
 }
 
-export async function createActivity(data: CreateActivityRequest) {
+export async function createActivity(data: ActivityRequest) {
   return BackendClient.post<Activity>({
     url: ActivityApiEndpoints.Activities,
     data,
@@ -56,23 +55,16 @@ export async function getActivities() {
 
 export async function getActivity(activityId: string) {
   return BackendClient.get<Activity>({
-    url: `${ActivityApiEndpoints.Activity}/${activityId}`,
+    url: ActivityApiEndpoints.Activities + activityId,
   });
-}
-
-export interface UpdateActivityRequest {
-  title: string;
-  date: string;
-  status?: string;
-  members_ids: string[];
 }
 
 export async function updateActivity(
   activityId: string,
-  data: UpdateActivityRequest
+  data: ActivityRequest
 ) {
   return BackendClient.put<Activity>({
-    url: `${ActivityApiEndpoints.Activity}/${activityId}`,
+    url: ActivityApiEndpoints.Activities + activityId,
     data,
   });
 }

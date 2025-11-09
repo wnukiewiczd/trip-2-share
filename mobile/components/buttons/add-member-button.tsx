@@ -2,19 +2,13 @@ import React, { useState } from "react";
 import { TouchableOpacity, Text, StyleSheet } from "react-native";
 import { UserPlus } from "lucide-react-native";
 import { useTheme } from "@/theme/theme-provider";
-import ParticipantModal from "@/components/modals/participant-modal";
+import MemberModal from "@/components/modals/member-modal";
 
-interface AddParticipantButtonProps {
-  onParticipantAdd: (
-    firstName: string,
-    lastName: string,
-    nickname: string
-  ) => void;
+interface AddMemberButtonProps {
+  onMemberAdd: (firstName: string, lastName: string, nickname: string) => void;
 }
 
-export default function AddParticipantButton({
-  onParticipantAdd,
-}: AddParticipantButtonProps) {
+export default function AddMemberButton({ onMemberAdd }: AddMemberButtonProps) {
   const { colors } = useTheme();
   const styles = makeStyles(colors);
   const [modalVisible, setModalVisible] = useState(false);
@@ -24,13 +18,7 @@ export default function AddParticipantButton({
     lastName: string,
     nickname: string
   ) => {
-    console.log(
-      "AddParticipantButton handleSave called:",
-      firstName,
-      lastName,
-      nickname
-    );
-    onParticipantAdd(firstName, lastName, nickname);
+    onMemberAdd(firstName, lastName, nickname);
     setModalVisible(false);
   };
 
@@ -44,7 +32,7 @@ export default function AddParticipantButton({
         <Text style={styles.addButtonText}>Dodaj</Text>
       </TouchableOpacity>
 
-      <ParticipantModal
+      <MemberModal
         visible={modalVisible}
         onClose={() => setModalVisible(false)}
         onSave={handleSave}

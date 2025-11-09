@@ -11,21 +11,16 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import { ArrowLeft } from "lucide-react-native";
 import Toast from "react-native-toast-message";
 import { useTheme } from "@/theme/theme-provider";
-import AddParticipantButton from "@/components/buttons/add-participant-button";
+import AddMemberButton from "@/components/buttons/add-member-button";
 import {
   getActivity,
   createMember,
   updateActivity,
   type Activity,
   type Member,
+  type MemberRequest,
+  type ActivityRequest,
 } from "@shared/api/services/activity-service";
-
-interface Participant {
-  id: string;
-  firstName: string;
-  lastName: string;
-  nickname: string;
-}
 
 export default function WhoAreYou() {
   const router = useRouter();
@@ -33,11 +28,9 @@ export default function WhoAreYou() {
   const { colors } = useTheme();
   const styles = makeStyles(colors);
 
-  const [activityName, setActivityName] = useState("");
-  const [activityDate, setActivityDate] = useState<string>("");
-  const [participants, setParticipants] = useState<Participant[]>([]);
+  const [activity, setActivity] = useState<Activity | null>(null);
+  const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
-  const [memberIds, setMemberIds] = useState<string[]>([]);
 
   useEffect(() => {
     fetchActivityData();
@@ -56,31 +49,11 @@ export default function WhoAreYou() {
 
     try {
       setLoading(true);
-      const activity = await getActivity(activityId);
+      const fetchedActivity = await getActivity(activityId);
 
-      setActivityName(activity.title || "Nieznana aktywność");
-      setActivityDate(activity.date);
-
-      if (activity.members && Array.isArray(activity.members)) {
-        const loadedParticipants: Participant[] = activity.members.map(
-          (member) => ({
-            id: member.id.toString(),
-            firstName: member.first_name || "",
-            lastName: member.last_name || "",
-            nickname: member.nickname || `user_${member.id}`,
-          })
-        );
-
-        setParticipants(loadedParticipants);
-
-        const ids = activity.members.map((m) => m.id.toString());
-        setMemberIds(ids);
-      } else {
-        setParticipants([]);
-        setMemberIds([]);
-      }
+      setActivity(fetchedActivity);
+      setMembers(fetchedActivity.members || []);
     } catch (error) {
-      console.error("Error fetching activity:", error);
       Toast.show({
         type: "error",
         text1: "Błąd",
@@ -91,16 +64,16 @@ export default function WhoAreYou() {
     }
   };
 
-  const handleSelectParticipant = (participantId: string) => {
+  const handleSelectMember = (memberId: string) => {
     router.push(`/(tabs)/(activities)/${activityId}/receipts`);
   };
 
-  const handleAddParticipant = async (
+  const handleAddMember = async (
     firstName: string,
     lastName: string,
     nickname: string
   ) => {
-    if (!activityId || typeof activityId !== "string") return;
+    if (!activityId || typeof activityId !== "string" || !activity) return;
 
     try {
       const newMember = await createMember({
@@ -109,26 +82,15 @@ export default function WhoAreYou() {
         nickname: nickname,
       });
 
-      console.log("Created member:", newMember);
-
-      const updatedMemberIds = [...memberIds, newMember.id];
+      const updatedMemberIds = [...members.map((m) => m.id), newMember.id];
 
       await updateActivity(activityId, {
-        title: activityName,
-        date: activityDate,
+        title: activity.title,
+        date: activity.date,
         members_ids: updatedMemberIds,
       });
 
-      console.log("Activity updated with new member");
-
-      const newParticipant: Participant = {
-        id: newMember.id,
-        firstName,
-        lastName,
-        nickname,
-      };
-      setParticipants([...participants, newParticipant]);
-      setMemberIds(updatedMemberIds);
+      setMembers([...members, newMember]);
 
       Toast.show({
         type: "success",
@@ -136,7 +98,6 @@ export default function WhoAreYou() {
         text2: "Dodano uczestnika",
       });
     } catch (error) {
-      console.error("Error adding participant:", error);
       Toast.show({
         type: "error",
         text1: "Błąd",
@@ -154,6 +115,14 @@ export default function WhoAreYou() {
     );
   }
 
+  if (!activity) {
+    return (
+      <View style={[styles.container, styles.centered]}>
+        <Text style={styles.emptyText}>Nie znaleziono aktywności</Text>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -165,7 +134,7 @@ export default function WhoAreYou() {
         </TouchableOpacity>
         <View style={styles.headerTitleContainer}>
           <Text style={styles.headerTitle}>Kim jesteś?</Text>
-          <Text style={styles.headerSubtitle}>{activityName}</Text>
+          <Text style={styles.headerSubtitle}>{activity.title}</Text>
         </View>
         <View style={{ width: 24 }} />
       </View>
@@ -175,26 +144,24 @@ export default function WhoAreYou() {
           Wybierz swoje imię z listy uczestników
         </Text>
 
-        {participants.length > 0 ? (
-          <View style={styles.participantsGrid}>
-            {participants.map((participant) => (
+        {members.length > 0 ? (
+          <View style={styles.membersGrid}>
+            {members.map((member) => (
               <TouchableOpacity
-                key={participant.id}
-                style={styles.participantCard}
-                onPress={() => handleSelectParticipant(participant.id)}
+                key={member.id}
+                style={styles.memberCard}
+                onPress={() => handleSelectMember(member.id)}
                 activeOpacity={0.7}
               >
-                <View style={styles.participantAvatar}>
-                  <Text style={styles.participantAvatarText}>
-                    {participant.nickname.charAt(0).toUpperCase()}
+                <View style={styles.memberAvatar}>
+                  <Text style={styles.memberAvatarText}>
+                    {member.nickname.charAt(0).toUpperCase()}
                   </Text>
                 </View>
-                <Text style={styles.participantCardName}>
-                  {participant.firstName} {participant.lastName}
+                <Text style={styles.memberCardName}>
+                  {member.first_name} {member.last_name}
                 </Text>
-                <Text style={styles.participantNickname}>
-                  @{participant.nickname}
-                </Text>
+                <Text style={styles.memberNickname}>@{member.nickname}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -206,7 +173,7 @@ export default function WhoAreYou() {
           </View>
         )}
 
-        <AddParticipantButton onParticipantAdd={handleAddParticipant} />
+        <AddMemberButton onMemberAdd={handleAddMember} />
 
         <Text style={styles.helperText}>
           Nie ma Cię na liście? Dodaj siebie jako uczestnika
@@ -269,13 +236,13 @@ const makeStyles = (colors: any) =>
       textAlign: "center",
       marginBottom: 24,
     },
-    participantsGrid: {
+    membersGrid: {
       flexDirection: "row",
       flexWrap: "wrap",
       justifyContent: "space-between",
       marginBottom: 24,
     },
-    participantCard: {
+    memberCard: {
       width: "48%",
       backgroundColor: colors.background,
       borderRadius: 16,
@@ -285,7 +252,7 @@ const makeStyles = (colors: any) =>
       borderWidth: 1,
       borderColor: colors.border,
     },
-    participantAvatar: {
+    memberAvatar: {
       width: 64,
       height: 64,
       borderRadius: 32,
@@ -294,18 +261,18 @@ const makeStyles = (colors: any) =>
       alignItems: "center",
       marginBottom: 12,
     },
-    participantAvatarText: {
+    memberAvatarText: {
       fontSize: 24,
       fontWeight: "600",
       color: colors.onPrimary,
     },
-    participantCardName: {
+    memberCardName: {
       fontSize: 16,
       fontWeight: "500",
       color: colors.text,
       textAlign: "center",
     },
-    participantNickname: {
+    memberNickname: {
       fontSize: 12,
       color: colors.secondary,
       marginTop: 4,

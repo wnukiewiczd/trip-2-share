@@ -3,6 +3,7 @@ import axios, {
   type AxiosError,
   type AxiosResponse,
 } from "axios";
+import { Result, ResultStatus } from "../types/result";
 
 const axiosInstance = axios.create({
   baseURL: "http://localhost:8000/api",
@@ -18,17 +19,19 @@ axiosInstance.interceptors.request.use(
 );
 
 axiosInstance.interceptors.response.use(
-  (res: AxiosResponse) => {
-    return res.data;
-  },
-  (error: AxiosError) => {
-    if (error.response) {
-      console.error("API Error Response:", error.response.data);
-      const errorMessage =
-        (error.response.data as any)?.detail || "API request failed";
-      throw new Error(errorMessage);
+  (res: AxiosResponse<Result<any>>) => {
+    if (!res.data) throw new Error("sys.api.apiRequestFailed");
+
+    const { status, data, message } = res.data;
+
+    if (status >= 200 && status < 300) {
+      return data;
     }
-    throw new Error("Network error");
+
+    throw new Error(message || "sys.api.apiRequestFailed");
+  },
+  (error: AxiosError<Result>) => {
+    return Promise.reject(error);
   }
 );
 
