@@ -12,8 +12,16 @@ def createActivity(data):
     serializer = ActivitySerializer(data=payload)
     if serializer.is_valid():
         serializer.save()
-        return Response(serializer.data, status=status.HTTP_201_CREATED)
-    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        return Response({
+                'message': 'Activity created successfully.',
+                'data': serializer.data,
+                'status': status.HTTP_201_CREATED
+            }, status=status.HTTP_201_CREATED)
+    return Response({
+                'message': 'Error while creating an Activity.',
+                'data': serializer.errors,
+                'status': status.HTTP_400_BAD_REQUEST
+            }, status=status.HTTP_400_BAD_REQUEST) 
 
 
 def getActivity(activity_id):
