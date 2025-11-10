@@ -4,7 +4,7 @@
 		"slug": "mobile",
 		"version": "1.0.0",
 		"orientation": "portrait",
-		"icon": "./assets/images/xxx",
+		"icon": "./assets/images/playstore_notext.png",
 		"scheme": "mobile",
 		"userInterfaceStyle": "automatic",
 		"newArchEnabled": true,
@@ -13,7 +13,7 @@
 		},
 		"android": {
 			"adaptiveIcon": {
-				"foregroundImage": "./assets/images/xxx",
+				"foregroundImage": "./assets/images/playstore_notext.png",
 				"backgroundColor": "#ffffff"
 			},
 			"edgeToEdgeEnabled": true
@@ -28,7 +28,7 @@
 			[
 				"expo-splash-screen",
 				{
-					"image": "./assets/images/xxx",
+					"image": "./assets/images/playstore.png",
 					"imageWidth": 200,
 					"resizeMode": "contain",
 					"backgroundColor": "#ffffff"
