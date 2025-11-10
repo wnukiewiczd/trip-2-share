@@ -1,6 +1,5 @@
 
-from rest_framework.decorators import api_view, parser_classes
-from rest_framework.parsers import MultiPartParser
+from rest_framework.decorators import api_view
 
 from .methods import (
     createReceipt,
@@ -11,7 +10,6 @@ from .methods import (
 )
 
 @api_view(['GET', 'POST'])
-@parser_classes([MultiPartParser])
 def receipts(request):
     if request.method == 'GET':
         return getReceipts(request)
@@ -20,7 +18,6 @@ def receipts(request):
         return createReceipt(request)
     
 @api_view(['GET', 'PUT', 'DELETE'])
-@parser_classes([MultiPartParser])
 def receipt(request, id):
     if request.method == 'GET':
         return getReceipt(request, id)

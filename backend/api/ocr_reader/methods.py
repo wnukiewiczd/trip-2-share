@@ -6,27 +6,45 @@ from .gemini.gemini import getReceiptDataUsingGemini
 def extractReceiptDataFromImageUsingEasyOCR(request):
     image = request.data.get('receipt_image')
     if image is None:
-        return Response(
-            {'error': 'File "receipt_image" is required.'},
-            status=status.HTTP_400_BAD_REQUEST
-        )
+        return Response({
+                'message': 'File "receipt_image" is required.',
+                'data': {},
+                'status': status.HTTP_400_BAD_REQUEST
+            }, status=status.HTTP_400_BAD_REQUEST) 
     
     try:
         receiptData = getReceiptDataUsingEasyOCR(request)
-        return Response(receiptData, status=status.HTTP_200_OK)
+        return Response({
+                'message': 'Data extracted successfully.',
+                'data': serializer.data,
+                'status': status.HTTP_200_OK
+            }, status=status.HTTP_200_OK)
     except Exception as e:
-        return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        return Response({
+                'message': 'Error while extracting data from image.',
+                'data': e,
+                'status': status.HTTP_500_INTERNAL_SERVER_ERROR
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 def extractReceiptDataFromImageUsingGeminiAI(request):
     image = request.data.get('receipt_image')
     if image is None:
-        return Response(
-            {'error': 'File "receipt_image" is required.'},
-            status=status.HTTP_400_BAD_REQUEST
-        )
+        return Response({
+                'message': 'File "receipt_image" is required.',
+                'data': {},
+                'status': status.HTTP_400_BAD_REQUEST
+            }, status=status.HTTP_400_BAD_REQUEST) 
     
     try:
         receiptData = getReceiptDataUsingGemini(request)
-        return Response(receiptData, status=status.HTTP_200_OK)
+        return Response({
+                'message': 'Data extracted successfully.',
+                'data': receiptData,
+                'status': status.HTTP_200_OK
+            }, status=status.HTTP_200_OK)
     except Exception as e:
-        return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        return Response({
+                'message': 'Error while extracting data from image.',
+                'data': e,
+                'status': status.HTTP_500_INTERNAL_SERVER_ERROR
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

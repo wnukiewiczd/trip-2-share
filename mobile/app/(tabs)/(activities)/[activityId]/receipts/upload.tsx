@@ -8,7 +8,7 @@ import { extractReceiptData } from "@shared/api/services/receipt-service";
 
 export default function UploadReceipt() {
 	const router = useRouter();
-	const { activityId } = useLocalSearchParams();
+	const { activityId, logged_as_member } = useLocalSearchParams();
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
 
@@ -69,17 +69,14 @@ export default function UploadReceipt() {
 		setIsProcessing(true);
 
 		try {
-			const receiptData = await extractReceiptData({
-				imageUri: selectedImage,
-			});
-			console.log(receiptData);
+			const receiptData = await extractReceiptData(selectedImage);
 
 			router.push({
 				pathname: "/(tabs)/(activities)/[activityId]/receipts/create",
 				params: {
 					activityId: String(activityId),
-					imageUri: selectedImage,
 					ocrData: JSON.stringify(receiptData),
+					logged_as_member,
 				},
 			});
 		} catch (error) {

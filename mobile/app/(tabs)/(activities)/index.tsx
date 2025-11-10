@@ -4,7 +4,8 @@ import { useRouter, useFocusEffect } from "expo-router";
 import { Plus, Users, Calendar, ChevronRight } from "lucide-react-native";
 import Toast from "react-native-toast-message";
 import { useTheme } from "@/theme/theme-provider";
-import { getActivities, type Activity } from "@shared/api/services/activity-service";
+import { getActivities } from "@shared/api/services/activity-service";
+import { Activity } from "@shared/api/types/activities";
 
 export default function Activities() {
 	const router = useRouter();
