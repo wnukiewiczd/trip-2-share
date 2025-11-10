@@ -1,6 +1,7 @@
 import { Button } from "@/ui/button";
 
-interface GoogleSignInButtonProps {
+interface GoogleButtonProps {
+  text: string;
   onClick: () => void;
   disabled?: boolean;
 }
@@ -26,10 +27,11 @@ const GoogleLogo = () => (
   </svg>
 );
 
-export default function GoogleSignInButton({
+export default function GoogleButton({
+  text,
   onClick,
   disabled = false,
-}: GoogleSignInButtonProps) {
+}: GoogleButtonProps) {
   return (
     <Button
       type="button"
@@ -39,7 +41,7 @@ export default function GoogleSignInButton({
       disabled={disabled}
     >
       <GoogleLogo />
-      <span className="ml-2">Zaloguj się przez Google</span>
+      <span className="ml-2">{text}</span>
     </Button>
   );
 }

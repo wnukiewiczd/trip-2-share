@@ -15,11 +15,9 @@ import { Eye, EyeOff } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { useTheme } from "@/theme/theme-provider";
 import Toast from "react-native-toast-message";
-import GoogleSignInButton from "@/components/buttons/googleSignInButton";
-import AppleSignInButton from "@/components/buttons/appleSignInButton";
-import RegisterModal from "@/components/modals/RegisterModal";
-
-const API_URL = "http://localhost:8000";
+import GoogleButton from "@/components/buttons/google-button";
+import AppleButton from "@/components/buttons/apple-button";
+import { signIn } from "@shared/api/services/firebase-service";
 
 export default function Login() {
   const router = useRouter();
@@ -30,7 +28,6 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [isRegisterDialogOpen, setIsRegisterDialogOpen] = useState(false);
 
   const handleLogin = async () => {
     if (!email || !password) {
@@ -44,40 +41,25 @@ export default function Login() {
 
     setIsLoading(true);
     try {
-      const response = await fetch(`${API_URL}/firebase/signin/`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          email: email.trim(),
-          password: password,
-        }),
+      await signIn({
+        email: email.trim(),
+        password: password,
       });
 
-      const data = await response.json();
+      Toast.show({
+        type: "success",
+        text1: "Sukces",
+        text2: "Zalogowano pomyślnie!",
+      });
 
-      if (response.ok) {
-        Toast.show({
-          type: "success",
-          text1: "Sukces",
-          text2: "Zalogowano pomyślnie!",
-        });
-        setTimeout(() => {
-          router.push("/(tabs)");
-        }, 500);
-      } else {
-        Toast.show({
-          type: "error",
-          text1: "Błąd logowania",
-          text2: data.detail || "Nieprawidłowe dane",
-        });
-      }
+      setTimeout(() => {
+        router.push("/(tabs)");
+      }, 500);
     } catch (error) {
       Toast.show({
         type: "error",
-        text1: "Błąd",
-        text2: "Błąd połączenia z serwerem",
+        text1: "Błąd logowania",
+        text2: "Nieprawidłowy email lub hasło",
       });
       console.error("Login error:", error);
     } finally {
@@ -119,8 +101,8 @@ export default function Login() {
               style={styles.input}
               value={email}
               onChangeText={setEmail}
-              placeholder="jan@example.com"
-              placeholderTextColor="#9CA3AF"
+              placeholder="Adres e-mail"
+              placeholderTextColor={colors.placeholder}
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
@@ -136,7 +118,7 @@ export default function Login() {
                 value={password}
                 onChangeText={setPassword}
                 placeholder="••••••••"
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor={colors.placeholder}
                 secureTextEntry={!showPassword}
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -148,9 +130,9 @@ export default function Login() {
                 disabled={isLoading}
               >
                 {showPassword ? (
-                  <EyeOff color="#6B7280" size={20} />
+                  <EyeOff color={colors.textSecondary} size={20} />
                 ) : (
-                  <Eye color="#6B7280" size={20} />
+                  <Eye color={colors.textSecondary} size={20} />
                 )}
               </TouchableOpacity>
             </View>
@@ -162,11 +144,21 @@ export default function Login() {
             disabled={isLoading}
           >
             {isLoading ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color={colors.onPrimary} />
             ) : (
               <Text style={styles.primaryButtonText}>Zaloguj się</Text>
             )}
           </TouchableOpacity>
+
+          <View style={styles.registerContainer}>
+            <Text style={styles.registerText}>Nie masz konta? </Text>
+            <TouchableOpacity
+              onPress={() => router.push("/register")}
+              disabled={isLoading}
+            >
+              <Text style={styles.registerLink}>Zarejestruj się</Text>
+            </TouchableOpacity>
+          </View>
 
           <View style={styles.dividerContainer}>
             <View style={styles.dividerLine} />
@@ -174,28 +166,18 @@ export default function Login() {
             <View style={styles.dividerLine} />
           </View>
 
-          <GoogleSignInButton
+          <GoogleButton
+            text="Zaloguj się przez Google"
             onClick={handleGoogleSignIn}
             disabled={isLoading}
           />
-          <AppleSignInButton onClick={handleAppleSignIn} disabled={isLoading} />
-
-          <View style={styles.registerContainer}>
-            <Text style={styles.registerText}>Nie masz konta? </Text>
-            <TouchableOpacity
-              onPress={() => setIsRegisterDialogOpen(true)}
-              disabled={isLoading}
-            >
-              <Text style={styles.registerLink}>Zarejestruj się</Text>
-            </TouchableOpacity>
-          </View>
+          <AppleButton
+            text="Zaloguj się przez Apple"
+            onClick={handleAppleSignIn}
+            disabled={isLoading}
+          />
         </View>
       </ScrollView>
-
-      <RegisterModal
-        visible={isRegisterDialogOpen}
-        onClose={() => setIsRegisterDialogOpen(false)}
-      />
     </KeyboardAvoidingView>
   );
 }
@@ -292,6 +274,20 @@ const makeStyles = (colors: any) =>
     buttonDisabled: {
       opacity: 0.6,
     },
+    registerContainer: {
+      flexDirection: "row",
+      justifyContent: "center",
+      marginTop: 16,
+    },
+    registerText: {
+      fontSize: 14,
+      color: colors.text,
+    },
+    registerLink: {
+      fontSize: 14,
+      color: colors.primary,
+      fontWeight: "600",
+    },
     dividerContainer: {
       flexDirection: "row",
       alignItems: "center",
@@ -307,19 +303,5 @@ const makeStyles = (colors: any) =>
       fontSize: 14,
       color: colors.text,
       opacity: 0.6,
-    },
-    registerContainer: {
-      flexDirection: "row",
-      justifyContent: "center",
-      marginTop: 24,
-    },
-    registerText: {
-      fontSize: 14,
-      color: colors.text,
-    },
-    registerLink: {
-      fontSize: 14,
-      color: colors.primary,
-      fontWeight: "600",
     },
   });

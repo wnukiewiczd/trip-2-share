@@ -1,6 +1,7 @@
 import { Button } from "@/ui/button";
 
-interface AppleSignInButtonProps {
+interface AppleButtonProps {
+  text: string;
   onClick: () => void;
   disabled?: boolean;
 }
@@ -12,10 +13,11 @@ const AppleLogo = () => (
   </svg>
 );
 
-export default function AppleSignInButton({
+export default function AppleButton({
+  text,
   onClick,
   disabled = false,
-}: AppleSignInButtonProps) {
+}: AppleButtonProps) {
   return (
     <Button
       type="button"
@@ -25,7 +27,7 @@ export default function AppleSignInButton({
       disabled={disabled}
     >
       <AppleLogo />
-      <span className="ml-2">Zaloguj się przez Apple</span>
+      <span className="ml-2">{text}</span>
     </Button>
   );
 }

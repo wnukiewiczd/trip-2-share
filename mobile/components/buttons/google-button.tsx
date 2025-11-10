@@ -1,8 +1,10 @@
 import React from "react";
 import { TouchableOpacity, Text, StyleSheet, View } from "react-native";
 import { Svg, Path } from "react-native-svg";
+import { useTheme } from "@/theme/theme-provider";
 
-interface GoogleSignInButtonProps {
+interface GoogleButtonProps {
+  text: string;
   onClick: () => void;
   disabled?: boolean;
 }
@@ -28,10 +30,14 @@ const GoogleLogo = () => (
   </Svg>
 );
 
-export default function GoogleSignInButton({
+export default function GoogleButton({
+  text,
   onClick,
   disabled = false,
-}: GoogleSignInButtonProps) {
+}: GoogleButtonProps) {
+  const { colors } = useTheme();
+  const styles = makeStyles(colors);
+
   return (
     <TouchableOpacity
       style={[styles.button, disabled && styles.buttonDisabled]}
@@ -40,34 +46,35 @@ export default function GoogleSignInButton({
     >
       <View style={styles.content}>
         <GoogleLogo />
-        <Text style={styles.text}>Zaloguj się przez Google</Text>
+        <Text style={styles.text}>{text}</Text>
       </View>
     </TouchableOpacity>
   );
 }
 
-const styles = StyleSheet.create({
-  button: {
-    height: 48,
-    backgroundColor: "#FFFFFF",
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#DADCE0",
-    justifyContent: "center",
-    alignItems: "center",
-    marginTop: 12,
-  },
-  buttonDisabled: {
-    opacity: 0.6,
-  },
-  content: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  text: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#3C4043",
-  },
-});
+const makeStyles = (colors: any) =>
+  StyleSheet.create({
+    button: {
+      height: 48,
+      backgroundColor: colors.background,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: colors.border,
+      justifyContent: "center",
+      alignItems: "center",
+      marginTop: 12,
+    },
+    buttonDisabled: {
+      opacity: 0.6,
+    },
+    content: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+    },
+    text: {
+      fontSize: 16,
+      fontWeight: "600",
+      color: colors.text,
+    },
+  });

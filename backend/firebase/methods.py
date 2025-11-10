@@ -1,5 +1,5 @@
-import json
-from django.http import JsonResponse
+from rest_framework.response import Response
+from rest_framework import status
 from backend.models import Users
 from .auth import auth
 
@@ -8,83 +8,138 @@ def fbError(e):
     try:
         payload = e.args[1]
         if isinstance(payload, str):
+            import json
             payload = json.loads(payload)
         return payload.get("error", {}).get("message", str(e))
     except Exception:
         return str(e)
 
 
-def createUser(request):
-    try:
-        data = json.loads(request.body.decode("utf-8"))
-        email = data.get("email")
-        password = data.get("password")
+def signUpUser(request):
+    email = request.data.get("email")
+    password = request.data.get("password")
 
-        if not email or not password:
-            return JsonResponse({"detail": "Email and password are required."}, status=400)
-
-        try:
-            fb_user = auth.create_user_with_email_and_password(email, password)
-            fb_uid = fb_user.get("localId")
-        except Exception as e:
-            err = fbError(e)
-            if "EMAIL_EXISTS" in err:
-                return JsonResponse({"detail": "Email już istnieje."}, status=409)
-            return JsonResponse({"detail": err}, status=400)
-
-        if not fb_uid:
-            return JsonResponse({"detail": "Firebase did not return localId."}, status=502)
-
-        db_user, _ = Users.objects.get_or_create(
-            firebase_uid=fb_uid,
-            defaults={"email": email},
+    if not email or not password:
+        return Response(
+            {
+                "status": status.HTTP_400_BAD_REQUEST,
+                "message": "Email and password are required.",
+                "data": None
+            },
+            status=status.HTTP_400_BAD_REQUEST
         )
 
-        return JsonResponse(
+    try:
+        fb_user = auth.create_user_with_email_and_password(email, password)
+        fb_uid = fb_user.get("localId")
+    except Exception as e:
+        err = fbError(e)
+        if "EMAIL_EXISTS" in err:
+            return Response(
+                {
+                    "status": status.HTTP_409_CONFLICT,
+                    "message": "Email już istnieje.",
+                    "data": None
+                },
+                status=status.HTTP_409_CONFLICT
+            )
+        return Response(
             {
+                "status": status.HTTP_400_BAD_REQUEST,
+                "message": err,
+                "data": None
+            },
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    if not fb_uid:
+        return Response(
+            {
+                "status": status.HTTP_502_BAD_GATEWAY,
+                "message": "Firebase did not return localId.",
+                "data": None
+            },
+            status=status.HTTP_502_BAD_GATEWAY
+        )
+
+    db_user, _ = Users.objects.get_or_create(
+        firebase_uid=fb_uid,
+        defaults={"email": email},
+    )
+
+    return Response(
+        {
+            "status": status.HTTP_201_CREATED,
+            "message": "Success",
+            "data": {
                 "localId": fb_uid,
                 "email": email,
-            },
-            status=201,
-        )
-
-    except Exception as e:
-        return JsonResponse({"detail": str(e)}, status=400)
+            }
+        },
+        status=status.HTTP_201_CREATED
+    )
 
 
 def signInUser(request):
+    email = request.data.get("email")
+    password = request.data.get("password")
+
+    if not email or not password:
+        return Response(
+            {
+                "status": status.HTTP_400_BAD_REQUEST,
+                "message": "Email i hasło są wymagane.",
+                "data": None
+            },
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
     try:
-        data = json.loads(request.body.decode("utf-8"))
-        email = data.get("email")
-        password = data.get("password")
-
-        if not email or not password:
-            return JsonResponse({"detail": "Email i hasło są wymagane."}, status=400)
-
-        try:
-            login_result = auth.sign_in_with_email_and_password(email, password)
-            fb_uid = login_result.get("localId")
-            id_token = login_result.get("idToken")
-            refresh_token = login_result.get("refreshToken")
-            
-            if not fb_uid or not id_token:
-                return JsonResponse({"detail": "Błąd logowania."}, status=502)
-
-            return JsonResponse(
+        login_result = auth.sign_in_with_email_and_password(email, password)
+        fb_uid = login_result.get("localId")
+        id_token = login_result.get("idToken")
+        refresh_token = login_result.get("refreshToken")
+        
+        if not fb_uid or not id_token:
+            return Response(
                 {
+                    "status": status.HTTP_502_BAD_GATEWAY,
+                    "message": "Błąd logowania.",
+                    "data": None
+                },
+                status=status.HTTP_502_BAD_GATEWAY
+            )
+
+        return Response(
+            {
+                "status": status.HTTP_200_OK,
+                "message": "Success",
+                "data": {
                     "localId": fb_uid,
                     "email": email,
                     "idToken": id_token,
                     "refreshToken": refresh_token,
-                },
-                status=200,
-            )
-
-        except Exception as e:
-            err = fbError(e)
-            if "INVALID_PASSWORD" in err or "EMAIL_NOT_FOUND" in err:
-                return JsonResponse({"detail": "Nieprawidłowy email lub hasło."}, status=401)
-            return JsonResponse({"detail": err}, status=400)
+                }
+            },
+            status=status.HTTP_200_OK
+        )
 
     except Exception as e:
-        return JsonResponse({"detail": str(e)}, status=400)
+        err = fbError(e)
+        if "INVALID_PASSWORD" in err or "EMAIL_NOT_FOUND" in err:
+            return Response(
+                {
+                    "status": status.HTTP_401_UNAUTHORIZED,
+                    "message": "Nieprawidłowy email lub hasło.",
+                    "data": None
+                },
+                status=status.HTTP_401_UNAUTHORIZED
+            )
+        return Response(
+            {
+                "status": status.HTTP_400_BAD_REQUEST,
+                "message": err,
+                "data": None
+            },
+            status=status.HTTP_400_BAD_REQUEST
+        )

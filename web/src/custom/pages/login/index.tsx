@@ -8,8 +8,9 @@ import LocalePicker from "@/components/locale-picker";
 import SettingButton from "@/layouts/components/setting-button";
 import { GLOBAL_CONFIG } from "@/global-config";
 import { useUserActions } from "@/store/userStore";
-import { Button } from "@/ui/button";
-import { Input } from "@/ui/input";
+import GoogleButton from "@/custom/components/buttons/google-button";
+import AppleButton from "@/custom/components/buttons/apple-button";
+import { signIn } from "@shared/api/services/firebase-service";
 import {
   Form,
   FormControl,
@@ -18,11 +19,8 @@ import {
   FormLabel,
   FormMessage,
 } from "@/ui/form";
-import GoogleSignInButton from "@/custom/components/buttons/GoogleSignInButton";
-import AppleSignInButton from "@/custom/components/buttons/AppleSignInButton";
-import RegisterModal from "./register-modal";
-
-const API_URL = "http://localhost:8000";
+import { Input } from "@/ui/input";
+import { Button } from "@/ui/button";
 
 interface LoginFormData {
   email: string;
@@ -34,7 +32,6 @@ function LoginPage() {
   const { setUserToken, setUserInfo } = useUserActions();
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [isRegisterOpen, setIsRegisterOpen] = useState(false);
 
   const form = useForm<LoginFormData>({
     defaultValues: {
@@ -51,38 +48,32 @@ function LoginPage() {
 
     setLoading(true);
     try {
-      const response = await fetch(`${API_URL}/firebase/signin/`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          email: values.email.trim(),
-          password: values.password,
-        }),
+      const data = await signIn({
+        email: values.email.trim(),
+        password: values.password,
       });
 
-      const data = await response.json();
+      setUserToken({
+        accessToken: data.idToken || "",
+        refreshToken: data.refreshToken || "",
+      });
 
-      if (response.ok) {
-        setUserToken({
-          accessToken: data.idToken,
-          refreshToken: data.refreshToken,
-        });
-        setUserInfo({
-          id: data.localId,
-          email: data.email,
-          username: data.email.split("@")[0],
-          avatar: `https://api.dicebear.com/7.x/miniavs/svg?seed=${data.email}`,
-        });
+      setUserInfo({
+        id: data.localId,
+        email: data.email,
+        username: data.email.split("@")[0],
+        avatar: `https://api.dicebear.com/7.x/miniavs/svg?seed=${data.email}`,
+      });
 
-        toast.success("Zalogowano pomyślnie!");
-        navigate(GLOBAL_CONFIG.defaultRoute, { replace: true });
-      } else {
-        toast.error(data.detail || "Błąd logowania");
-      }
+      toast.success("Zalogowano pomyślnie!");
+      navigate(GLOBAL_CONFIG.defaultRoute, { replace: true });
     } catch (error) {
-      toast.error("Błąd połączenia z serwerem");
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "Nieprawidłowy email lub hasło";
+
+      toast.error(errorMessage);
       console.error("Login error:", error);
     } finally {
       setLoading(false);
@@ -132,7 +123,7 @@ function LoginPage() {
                         <FormControl>
                           <Input
                             type="email"
-                            placeholder="jan@example.com"
+                            placeholder="Adres e-mail"
                             autoCapitalize="none"
                             autoCorrect="off"
                             disabled={loading}
@@ -183,6 +174,18 @@ function LoginPage() {
                   <Button type="submit" className="w-full" disabled={loading}>
                     {loading ? "Logowanie..." : "Zaloguj się"}
                   </Button>
+
+                  <div className="text-center text-sm">
+                    Nie masz konta?{" "}
+                    <Button
+                      variant="link"
+                      className="px-1"
+                      onClick={() => navigate("/auth/register")}
+                      disabled={loading}
+                    >
+                      Zarejestruj się
+                    </Button>
+                  </div>
                 </form>
               </Form>
 
@@ -198,26 +201,16 @@ function LoginPage() {
               </div>
 
               <div className="space-y-2">
-                <GoogleSignInButton
+                <GoogleButton
+                  text="Zaloguj się przez Google"
                   onClick={handleGoogleSignIn}
                   disabled={loading}
                 />
-                <AppleSignInButton
+                <AppleButton
+                  text="Zaloguj się przez Apple"
                   onClick={handleAppleSignIn}
                   disabled={loading}
                 />
-              </div>
-
-              <div className="text-center text-sm">
-                Nie masz konta?{" "}
-                <Button
-                  variant="link"
-                  className="px-1"
-                  onClick={() => setIsRegisterOpen(true)}
-                  disabled={loading}
-                >
-                  Zarejestruj się
-                </Button>
               </div>
             </div>
           </div>
@@ -236,11 +229,6 @@ function LoginPage() {
         <LocalePicker />
         <SettingButton />
       </div>
-
-      <RegisterModal
-        open={isRegisterOpen}
-        onClose={() => setIsRegisterOpen(false)}
-      />
     </div>
   );
 }
