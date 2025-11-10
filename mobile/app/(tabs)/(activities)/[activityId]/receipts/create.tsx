@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { View, Text, TextInput, StyleSheet, ScrollView, TouchableOpacity, Modal, Alert, Platform } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { ArrowLeft, Plus, Trash2, Calendar as CalendarIcon } from "lucide-react-native";
@@ -7,33 +7,75 @@ import { Picker } from "@react-native-picker/picker";
 import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
 import AddProductModal from "@/components/modals/add-product-modal";
-
-interface Product {
-	id: string;
-	name: string;
-	quantity: number;
-	price: number;
-	totalPrice: number;
-}
+import { Product, Receipt, ReceiptRequest } from "@shared/api/types/receipts";
+import Toast from "react-native-toast-message";
+import { Member } from "@shared/api/types/members";
+import { getActivity } from "@shared/api/services/activity-service";
+import { createReceipt } from "@shared/api/services/receipt-service";
 
 export default function CreateReceipt() {
 	const router = useRouter();
-	const { id: activityId } = useLocalSearchParams();
+	const { activityId, ocrData, logged_as_member } = useLocalSearchParams();
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
 
 	const [receiptName, setReceiptName] = useState("");
 	const [date, setDate] = useState(new Date());
 	const [showDatePicker, setShowDatePicker] = useState(false);
-	const [paidBy, setPaidBy] = useState("Jan Kowalski");
-	const [category, setCategory] = useState("");
+	const [paidBy, setPaidBy] = useState(String(logged_as_member));
 	const [showPaidByPicker, setShowPaidByPicker] = useState(false);
-
-	const users = ["Jan Kowalski", "Anna Nowak", "Piotr Wiśniewski", "Maria Kowalczyk"];
+	const [members, setMembers] = useState<Member[]>([]);
 
 	const [products, setProducts] = useState<Product[]>([]);
 
 	const [addingProduct, setAddingProduct] = useState(false);
+
+	useEffect(() => {
+		if (ocrData) {
+			try {
+				const extractedReceiptData: Receipt = JSON.parse(ocrData as string);
+
+				if (extractedReceiptData) {
+					setReceiptName(extractedReceiptData.business_name || "");
+					setDate(extractedReceiptData.date ? new Date(extractedReceiptData.date) : new Date());
+					if (Array.isArray(extractedReceiptData.products)) {
+						const productsFromData = extractedReceiptData.products.map<Product>((item: any, index: number) => ({
+							id: index.toString(),
+							name: item.name || "",
+							quantity: parseFloat(item.quantity) || 1,
+							price: parseFloat(item.price) || 0,
+							total: (parseFloat(item.quantity) || 1) * (parseFloat(item.price) || 0),
+						}));
+
+						setProducts(productsFromData);
+					}
+				}
+			} catch (e) {
+				console.warn("Invalid ocrData in URL", e);
+			}
+		}
+	}, [ocrData]);
+
+	useEffect(() => {
+		fetchActivityData();
+	}, [activityId]);
+
+	const fetchActivityData = async () => {
+		if (!activityId || typeof activityId !== "string") {
+			return router.back();
+		}
+
+		try {
+			const fetchedActivity = await getActivity(activityId);
+			setMembers(fetchedActivity.members || []);
+		} catch (error) {
+			Toast.show({
+				type: "error",
+				text1: "Błąd",
+				text2: "Nie udało się pobrać listy uczestników",
+			});
+		}
+	};
 
 	const updateProduct = (id: string, field: keyof Product, value: string | number) => {
 		setProducts(
@@ -44,7 +86,7 @@ export default function CreateReceipt() {
 					if (field === "quantity" || field === "price") {
 						const quantity = field === "quantity" ? (value as number) : updatedProduct.quantity;
 						const price = field === "price" ? (value as number) : updatedProduct.price;
-						updatedProduct.totalPrice = quantity * price;
+						updatedProduct.total = quantity * price;
 					}
 
 					return updatedProduct;
@@ -60,35 +102,34 @@ export default function CreateReceipt() {
 			name,
 			quantity,
 			price,
-			totalPrice: quantity * price,
+			total: quantity * price,
 		};
 		setProducts([...products, newProduct]);
 		setAddingProduct(false);
 	};
 
 	const removeProduct = (id: string) => {
-		Alert.alert("Usuń produkt", "Czy na pewno chcesz usunąć ten produkt?", [
-			{ text: "Anuluj", style: "cancel" },
-			{
-				text: "Usuń",
-				style: "destructive",
-				onPress: () => {
-					setProducts(products.filter((product) => product.id !== id));
+		if (Platform.OS === "web") {
+			if (window.confirm("Czy na pewno chcesz usunąć ten produkt?")) {
+				setProducts(products.filter((product) => product.id !== id));
+			}
+		} else {
+			Alert.alert("Usuń produkt", "Czy na pewno chcesz usunąć ten produkt?", [
+				{ text: "Anuluj", style: "cancel" },
+				{
+					text: "Usuń",
+					style: "destructive",
+					onPress: () => {
+						setProducts(products.filter((product) => product.id !== id));
+					},
 				},
-			},
-		]);
+			]);
+		}
 	};
 
-	const totalAmount = products.reduce((sum, product) => sum + product.totalPrice, 0);
+	const totalAmount = products.reduce((sum, product) => sum + product.total, 0);
 
-	const formatCurrency = (amount: number) => {
-		return new Intl.NumberFormat("pl-PL", {
-			style: "currency",
-			currency: "PLN",
-		}).format(amount);
-	};
-
-	const handleSave = () => {
+	const handleSave = async () => {
 		if (!receiptName.trim()) {
 			Alert.alert("Błąd", "Podaj nazwę paragonu");
 			return;
@@ -99,17 +140,30 @@ export default function CreateReceipt() {
 			return;
 		}
 
-		console.log("Creating receipt:", {
-			activityId,
-			name: receiptName,
-			date,
-			paidBy,
-			category,
+		const receiptData: ReceiptRequest = {
+			title: receiptName.trim(),
+			date: date.toISOString(),
+			activity_id: String(activityId),
+			uploader_id: String(logged_as_member),
+			payer_id: paidBy,
+			total: totalAmount,
 			products,
-			totalAmount,
+		};
+
+		const createdReceipt = await createReceipt(receiptData);
+		Toast.show({
+			type: "success",
+			text1: "Sukces",
+			text2: "Paragon został utworzony!",
 		});
 
-		Alert.alert("Sukces", "Paragon został dodany", [{ text: "OK", onPress: () => router.back() }]);
+		router.replace({
+			pathname: "/(tabs)/(activities)/[activityId]/receipts",
+			params: {
+				activityId: String(activityId),
+				logged_as_member,
+			},
+		});
 	};
 
 	const onDateChange = (event: any, selectedDate?: Date) => {
@@ -117,6 +171,13 @@ export default function CreateReceipt() {
 		if (selectedDate) {
 			setDate(selectedDate);
 		}
+	};
+
+	const getMemberLabel = (id?: string) => {
+		if (!id) return "Wybierz osobę";
+		const m = members.find((mem) => mem.id === id);
+		if (!m) return id;
+		return `${m.first_name} ${m.last_name}${m.nickname ? ` (${m.nickname})` : ""}`;
 	};
 
 	return (
@@ -139,7 +200,7 @@ export default function CreateReceipt() {
 							style={styles.input}
 							value={receiptName}
 							onChangeText={setReceiptName}
-							placeholder="np. Biedronka - zakupy"
+							placeholder="Wpisz nazwę paragonu"
 							placeholderTextColor="#9CA3AF"
 						/>
 					</View>
@@ -148,7 +209,7 @@ export default function CreateReceipt() {
 						<Text style={styles.label}>Data zakupu</Text>
 						<TouchableOpacity style={styles.dateButton} onPress={() => setShowDatePicker(true)}>
 							<CalendarIcon color="#6B7280" size={20} />
-							<Text style={styles.dateText}>{date.toLocaleDateString("pl-PL")}</Text>
+							<Text style={styles.dateText}>{date ? date.toLocaleDateString("pl-PL") : "Wpisz datę paragonu"}</Text>
 						</TouchableOpacity>
 					</View>
 
@@ -157,9 +218,9 @@ export default function CreateReceipt() {
 					)}
 
 					<View style={styles.inputGroup}>
-						<Text style={styles.label}>Zapłacił</Text>
+						<Text style={styles.label}>Osoba która zapłaciła</Text>
 						<TouchableOpacity style={styles.pickerButton} onPress={() => setShowPaidByPicker(!showPaidByPicker)}>
-							<Text style={styles.pickerButtonText}>{paidBy}</Text>
+							<Text style={styles.pickerButtonText}>{getMemberLabel(paidBy)}</Text>
 						</TouchableOpacity>
 
 						{showPaidByPicker && (
@@ -170,22 +231,11 @@ export default function CreateReceipt() {
 									setShowPaidByPicker(false);
 								}}
 							>
-								{users.map((user) => (
-									<Picker.Item key={user} label={user} value={user} />
+								{members.map((member) => (
+									<Picker.Item key={member.id} label={`${member.first_name} ${member.last_name} (${member.nickname})`} value={member.id} />
 								))}
 							</Picker>
 						)}
-					</View>
-
-					<View style={styles.inputGroup}>
-						<Text style={styles.label}>Kategoria</Text>
-						<TextInput
-							style={styles.input}
-							value={category}
-							onChangeText={setCategory}
-							placeholder="np. Żywność"
-							placeholderTextColor="#9CA3AF"
-						/>
 					</View>
 				</View>
 
@@ -244,8 +294,8 @@ export default function CreateReceipt() {
 								</View>
 
 								<View style={styles.productTotal}>
-									<Text style={styles.productTotalLabel}>Suma</Text>
-									<Text style={styles.productTotalValue}>{formatCurrency(product.totalPrice)}</Text>
+									<Text style={styles.productTotalLabel}>Suma pozycji paragonu</Text>
+									<Text style={styles.productTotalValue}>{product.total}</Text>
 								</View>
 							</View>
 						))
@@ -259,7 +309,7 @@ export default function CreateReceipt() {
 				{products.length > 0 && (
 					<View style={styles.totalCard}>
 						<Text style={styles.totalLabel}>Suma całkowita</Text>
-						<Text style={styles.totalAmount}>{formatCurrency(totalAmount)}</Text>
+						<Text style={styles.totalAmount}>{totalAmount}</Text>
 					</View>
 				)}
 
@@ -267,7 +317,8 @@ export default function CreateReceipt() {
 					<Text style={styles.saveButtonText}>Dodaj paragon</Text>
 				</TouchableOpacity>
 			</ScrollView>
-			<AddProductModal visible={addingProduct} onClose={() => setAddingProduct(false)} onAdd={addProduct} formatCurrency={formatCurrency} />
+
+			<AddProductModal visible={addingProduct} onClose={() => setAddingProduct(false)} onAdd={addProduct} />
 		</View>
 	);
 }
@@ -448,6 +499,9 @@ const makeStyles = (colors: ThemePallete) =>
 			marginBottom: 16,
 			borderWidth: 1,
 			borderColor: colors.border,
+			display: "flex",
+			justifyContent: "center",
+			alignItems: "center",
 		},
 		totalLabel: {
 			fontSize: 18,

@@ -5,15 +5,11 @@ import { ArrowLeft } from "lucide-react-native";
 import Toast from "react-native-toast-message";
 import { useTheme } from "@/theme/theme-provider";
 import AddMemberButton from "@/components/buttons/add-member-button";
-import {
-	getActivity,
-	createMember,
-	updateActivity,
-	type Activity,
-	type Member,
-	type MemberRequest,
-	type ActivityRequest,
-} from "@shared/api/services/activity-service";
+
+import { getActivity, updateActivity } from "@shared/api/services/activity-service";
+import { createMember } from "@shared/api/services/member-service";
+import { type Member } from "@shared/api/types/members";
+import { type Activity } from "@shared/api/types/activities";
 
 export default function WhoAreYou() {
 	const router = useRouter();
@@ -58,7 +54,15 @@ export default function WhoAreYou() {
 	};
 
 	const handleSelectMember = (memberId: string) => {
-		router.push(`/(tabs)/(activities)/${activityId}/receipts`);
+		if (!activityId || typeof activityId !== "string") return;
+
+		router.push({
+			pathname: "/(tabs)/(activities)/[activityId]/receipts",
+			params: {
+				activityId,
+				logged_as_member: memberId,
+			},
+		});
 	};
 
 	const handleAddMember = async (firstName: string, lastName: string, nickname: string) => {

@@ -1,79 +1,63 @@
 import React, { useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, FlatList, Share, Alert } from "react-native";
-import { useRouter, useLocalSearchParams } from "expo-router";
-import { ArrowLeft, Plus, Share2, Receipt as ReceiptIcon, Calendar, DollarSign, ChevronRight } from "lucide-react-native";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, FlatList, ActivityIndicator, RefreshControl } from "react-native";
+import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router";
+import { ArrowLeft, Plus, Share2, Receipt as ReceiptIcon, ChevronRight } from "lucide-react-native";
 import { useTheme } from "@/theme/theme-provider";
-
-interface ReceiptItem {
-	id: string;
-	name: string;
-	date: string;
-	totalAmount: number;
-	yourShare: number;
-	paidBy: string;
-	category: string;
-}
+import { getReceipts } from "@shared/api/services/receipt-service";
+import { Receipt } from "@shared/api/types/receipts";
+import Toast from "react-native-toast-message";
+import { getActivity } from "@shared/api/services/activity-service";
+import { getMember } from "@shared/api/services/member-service";
+import { Activity } from "@shared/api/types/activities";
+import { Member } from "@shared/api/types/members";
 
 export default function ReceiptList() {
 	const router = useRouter();
-	const { id } = useLocalSearchParams();
+	const { activityId, logged_as_member } = useLocalSearchParams();
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
 
-	const [eventName] = useState("Wyjazd na narty");
-	const [participantName] = useState("Jan Kowalski");
-	const [receipts] = useState<ReceiptItem[]>([
-		{
-			id: "1",
-			name: "Biedronka - zakupy",
-			date: "2025-02-15",
-			totalAmount: 234.5,
-			yourShare: 117.25,
-			paidBy: "Jan Kowalski",
-			category: "Żywność",
-		},
-		{
-			id: "2",
-			name: "Orlen - paliwo",
-			date: "2025-02-15",
-			totalAmount: 320.0,
-			yourShare: 64.0,
-			paidBy: "Anna Nowak",
-			category: "Transport",
-		},
-		{
-			id: "3",
-			name: "Karnet narciarski",
-			date: "2025-02-16",
-			totalAmount: 450.0,
-			yourShare: 90.0,
-			paidBy: "Piotr Wiśniewski",
-			category: "Rozrywka",
-		},
-		{
-			id: "4",
-			name: "Restauracja - obiad",
-			date: "2025-02-16",
-			totalAmount: 385.0,
-			yourShare: 77.0,
-			paidBy: "Jan Kowalski",
-			category: "Jedzenie na mieście",
-		},
-		{
-			id: "5",
-			name: "Apteka",
-			date: "2025-02-17",
-			totalAmount: 45.5,
-			yourShare: 9.1,
-			paidBy: "Maria Dąbrowska",
-			category: "Zdrowie",
-		},
-	]);
-
-	const totalSpent = receipts.reduce((sum, receipt) => sum + receipt.totalAmount, 0);
-	const yourTotalShare = receipts.reduce((sum, receipt) => sum + receipt.yourShare, 0);
-	const youPaid = receipts.filter((receipt) => receipt.paidBy === participantName).reduce((sum, receipt) => sum + receipt.totalAmount, 0);
+	const totalSpent = 20;
+	const yourTotalShare = 100;
+	const youPaid = 10;
 	const balance = youPaid - yourTotalShare;
+
+	const [receipts, setReceipts] = useState<Receipt[]>([]);
+	const [loading, setLoading] = useState(true);
+	const [refreshing, setRefreshing] = useState(false);
+
+	const [activity, setActivity] = useState<Activity>();
+	const [member, setMember] = useState<Member>();
+
+	const fetchData = async (isRefreshing = false) => {
+		try {
+			if (!isRefreshing) setLoading(true);
+
+			const fetchedActivity = await getActivity(String(activityId));
+			const fetchedMember = await getMember(String(logged_as_member));
+			const fetchedReceipts = await getReceipts(String(activityId));
+
+			setActivity(fetchedActivity);
+			setMember(fetchedMember);
+			setReceipts(fetchedReceipts);
+		} catch (error) {
+			console.error("Error fetching activities:", error);
+			Toast.show({
+				type: "error",
+				text1: "Błąd",
+				text2: "Nie udało się pobrać aktywności",
+			});
+		} finally {
+			setLoading(false);
+			setRefreshing(false);
+		}
+	};
+
+	useFocusEffect(
+		React.useCallback(() => {
+			fetchData();
+		}, [])
+	);
 
 	const formatDate = (dateString: string) => {
 		const date = new Date(dateString);
@@ -83,22 +67,13 @@ export default function ReceiptList() {
 		});
 	};
 
-	const formatCurrency = (amount: number) => {
-		return new Intl.NumberFormat("pl-PL", {
-			style: "currency",
-			currency: "PLN",
-		}).format(amount);
+	const onRefresh = () => {
+		setRefreshing(true);
+		fetchData(true);
 	};
 
 	const handleShare = async () => {
-		try {
-			await Share.share({
-				message: `Rozliczenie: ${eventName}\nSuma: ${formatCurrency(totalSpent)}`,
-				title: "Udostępnij rozliczenie",
-			});
-		} catch (error) {
-			Alert.alert("Błąd", "Nie udało się udostępnić");
-		}
+		// TODO do zrobienia udostepnianie
 	};
 
 	const getBalanceColor = () => {
@@ -107,10 +82,19 @@ export default function ReceiptList() {
 		return "#6B7280";
 	};
 
-	const renderReceipt = ({ item }: { item: ReceiptItem }) => (
+	const renderReceipt = ({ item }: { item: Receipt }) => (
 		<TouchableOpacity
 			style={styles.receiptCard}
-			onPress={() => router.push(`/(tabs)/(activities)/${id}/receipts/${item.id}`)}
+			onPress={() =>
+				router.push({
+					pathname: "/(tabs)/(activities)/[activityId]/receipts/[receiptId]",
+					params: {
+						activityId: String(activityId),
+						receiptId: item.id,
+						logged_as_member,
+					},
+				})
+			}
 			activeOpacity={0.7}
 		>
 			<View style={styles.receiptHeader}>
@@ -118,29 +102,27 @@ export default function ReceiptList() {
 					<ReceiptIcon color={colors.primary} size={20} />
 				</View>
 				<View style={styles.receiptInfo}>
-					<Text style={styles.receiptName}>{item.name}</Text>
+					<Text style={styles.receiptName}>{item.title}</Text>
 					<Text style={styles.receiptDate}>{formatDate(item.date)}</Text>
 				</View>
 				<ChevronRight color={colors.primary} size={20} />
 			</View>
 
-			<View style={styles.receiptDetails}>
-				<Text style={styles.receiptCategory}>{item.category}</Text>
-				<Text style={styles.receiptPaidBy}>Zapłacił: {item.paidBy}</Text>
-			</View>
-
 			<View style={styles.receiptFooter}>
-				<View>
-					<Text style={styles.receiptLabel}>Suma</Text>
-					<Text style={styles.receiptTotal}>{formatCurrency(item.totalAmount)}</Text>
-				</View>
-				<View style={styles.receiptShareContainer}>
-					<Text style={styles.receiptLabel}>Twój udział</Text>
-					<Text style={styles.receiptShare}>{formatCurrency(item.yourShare)}</Text>
-				</View>
+				<Text style={styles.receiptLabel}>Suma</Text>
+				<Text style={styles.receiptTotal}>{item.total}</Text>
 			</View>
 		</TouchableOpacity>
 	);
+
+	if (loading) {
+		return (
+			<View style={[styles.container, styles.centered]}>
+				<ActivityIndicator size="large" color={colors.primary} />
+				<Text style={styles.loadingText}>Ładowanie aktywności...</Text>
+			</View>
+		);
+	}
 
 	return (
 		<View style={styles.container}>
@@ -149,8 +131,8 @@ export default function ReceiptList() {
 					<ArrowLeft color={colors.primary} size={24} />
 				</TouchableOpacity>
 				<View style={styles.headerTitleContainer}>
-					<Text style={styles.headerTitle}>{eventName}</Text>
-					<Text style={styles.headerSubtitle}>{participantName}</Text>
+					<Text style={styles.headerTitle}>{activity?.title}</Text>
+					<Text style={styles.headerSubtitle}>{`${member?.first_name} ${member?.last_name} (${member?.nickname})`}</Text>
 				</View>
 			</View>
 
@@ -161,33 +143,33 @@ export default function ReceiptList() {
 					<View style={styles.summaryGrid}>
 						<View style={styles.summaryItem}>
 							<Text style={styles.summaryLabel}>Suma wydatków</Text>
-							<Text style={styles.summaryValue}>{formatCurrency(totalSpent)}</Text>
+							<Text style={styles.summaryValue}>{totalSpent}</Text>
 						</View>
 
 						<View style={styles.summaryItem}>
 							<Text style={styles.summaryLabel}>Twój udział</Text>
-							<Text style={styles.summaryValue}>{formatCurrency(yourTotalShare)}</Text>
+							<Text style={styles.summaryValue}>{yourTotalShare}</Text>
 						</View>
 
 						<View style={styles.summaryItem}>
 							<Text style={styles.summaryLabel}>Zapłaciłeś</Text>
-							<Text style={styles.summaryValue}>{formatCurrency(youPaid)}</Text>
+							<Text style={styles.summaryValue}>{youPaid}</Text>
 						</View>
 
 						<View style={styles.summaryItem}>
 							<Text style={styles.summaryLabel}>Twoje saldo</Text>
 							<Text style={[styles.summaryBalance, { color: getBalanceColor() }]}>
 								{balance > 0 && "+"}
-								{formatCurrency(balance)}
+								{balance}
 							</Text>
 						</View>
 					</View>
 				</View>
 
-                <TouchableOpacity onPress={handleShare} style={styles.shareButton}>
-                    <Share2 color={colors.onPrimary} size={24} />
-                    <Text style={styles.shareButtonText}>Udostępnij rozliczenie</Text>
-                </TouchableOpacity>
+				<TouchableOpacity onPress={handleShare} style={styles.shareButton}>
+					<Share2 color={colors.onPrimary} size={24} />
+					<Text style={styles.shareButtonText}>Udostępnij rozliczenie</Text>
+				</TouchableOpacity>
 
 				<View style={styles.receiptsSection}>
 					<Text style={styles.sectionTitle}>Paragony ({receipts.length})</Text>
@@ -200,6 +182,7 @@ export default function ReceiptList() {
 						keyExtractor={(item) => item.id}
 						scrollEnabled={false}
 						contentContainerStyle={styles.receiptsList}
+						refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
 					/>
 				) : (
 					<View style={styles.emptyState}>
@@ -209,7 +192,19 @@ export default function ReceiptList() {
 				)}
 			</ScrollView>
 
-			<TouchableOpacity style={styles.fab} onPress={() => router.push(`/(tabs)/(activities)/${id}/receipts/upload`)} activeOpacity={0.8}>
+			<TouchableOpacity
+				style={styles.fab}
+				onPress={() =>
+					router.push({
+						pathname: `/(tabs)/(activities)/[activityId]/receipts/upload`,
+						params: {
+							activityId: String(activityId),
+							logged_as_member,
+						},
+					})
+				}
+				activeOpacity={0.8}
+			>
 				<Plus color={colors.onPrimary} size={24} />
 			</TouchableOpacity>
 		</View>
@@ -251,22 +246,22 @@ const makeStyles = (colors: any) =>
 			marginTop: 2,
 		},
 		shareButton: {
-            width: '100%',
-            paddingVertical: 14,
-            borderRadius: 8,
-            alignItems: 'center',
-            flexDirection: 'row',
-            justifyContent: 'center',
-            marginTop: 10,
-            marginBottom: 20,
-            backgroundColor: colors.primary,
+			width: "100%",
+			paddingVertical: 14,
+			borderRadius: 8,
+			alignItems: "center",
+			flexDirection: "row",
+			justifyContent: "center",
+			marginTop: 10,
+			marginBottom: 20,
+			backgroundColor: colors.primary,
 		},
-        shareButtonText: {
-            color: colors.onPrimary,
-            marginLeft: 10,
-            fontSize: 16,
-            fontWeight: '600',
-        },
+		shareButtonText: {
+			color: colors.onPrimary,
+			marginLeft: 10,
+			fontSize: 16,
+			fontWeight: "600",
+		},
 		content: {
 			flex: 1,
 			padding: 16,
@@ -421,5 +416,14 @@ const makeStyles = (colors: any) =>
 			shadowOffset: { width: 0, height: 2 },
 			shadowOpacity: 0.25,
 			shadowRadius: 3.84,
+		},
+		loadingText: {
+			marginTop: 12,
+			fontSize: 14,
+			color: colors.secondary,
+		},
+		centered: {
+			justifyContent: "center",
+			alignItems: "center",
 		},
 	});

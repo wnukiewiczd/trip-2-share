@@ -48,9 +48,11 @@ class Receipt(models.Model):
         null=True,
         blank=True
     )
+    title = models.CharField(max_length=100, default="No name")
+    business_name = models.CharField(max_length=100, null=True, blank=True)
     date = models.DateTimeField(null=True, blank=True)
-    details = models.JSONField()
     total = models.FloatField(null=True) 
+    products = models.JSONField()
 
     class Meta:
         db_table = 'receipts'

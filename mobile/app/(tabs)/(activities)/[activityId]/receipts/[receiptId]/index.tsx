@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, FlatList } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import {ArrowLeft, Calendar, User, Edit, Share2, Receipt as ReceiptIcon, Split} from "lucide-react-native";
+import { ArrowLeft, Calendar, User, Edit, Share2, Receipt as ReceiptIcon, Split } from "lucide-react-native";
 import { Picker } from "@react-native-picker/picker";
 import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
@@ -123,7 +123,7 @@ const makeStyles = (colors: ThemePallete) =>
 			height: 48,
 			backgroundColor: colors.primary,
 			borderRadius: 8,
-            marginBottom: 16,
+			marginBottom: 16,
 		},
 		splitButtonText: {
 			fontSize: 16,
@@ -212,7 +212,7 @@ interface Product {
 
 export default function ReceiptDetails() {
 	const router = useRouter();
-	const { id: activityId, id: receiptId } = useLocalSearchParams();
+	const { activityId, receiptId } = useLocalSearchParams();
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
 
@@ -392,10 +392,10 @@ export default function ReceiptDetails() {
 					</View>
 				</View>
 
-                <TouchableOpacity style={styles.splitButton} onPress={handleSplitCosts} activeOpacity={0.7}>
-                    <Split color="#FFFFFF" size={18} />
-                    <Text style={styles.splitButtonText}>Podziel koszty</Text>
-                </TouchableOpacity>
+				<TouchableOpacity style={styles.splitButton} onPress={handleSplitCosts} activeOpacity={0.7}>
+					<Split color="#FFFFFF" size={18} />
+					<Text style={styles.splitButtonText}>Podziel koszty</Text>
+				</TouchableOpacity>
 
 				<View style={styles.card}>
 					<View style={styles.productsHeader}>
