@@ -27,18 +27,11 @@ axiosInstance.interceptors.response.use(
     if (status >= 200 && status < 300) {
       return data;
     }
+
     throw new Error(message || "sys.api.apiRequestFailed");
   },
   (error: AxiosError<Result>) => {
-    if (error.response?.data) {
-      const result = error.response.data;
-
-      if (typeof result === "object" && "message" in result) {
-        throw new Error(result.message || "Request failed");
-      }
-    }
-
-    throw new Error(error.message || "Network error");
+    return Promise.reject(error);
   }
 );
 

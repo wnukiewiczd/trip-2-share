@@ -35,10 +35,9 @@ TEMPLATES = [
     },
 ]
 
-REST_FRAMEWORK = { #w przyszlosci bedzie trzeba dodac autoryzacje przez firebase id token
-    'UNAUTHENTICATED_USER': None,
+REST_FRAMEWORK = {
+    'UNAUTHENTICATED_USER': None, #w przyszlosci bedzie trzeba dodac autoryzacje przez firebase id token
 }
-
 
 # Application definition
 INSTALLED_APPS = [

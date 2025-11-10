@@ -1,16 +1,24 @@
 import React, { useState } from "react";
-import { View, Text, TextInput, StyleSheet, ScrollView, TouchableOpacity, FlatList, Alert, Platform } from "react-native";
+import {
+	View,
+	Text,
+	TextInput,
+	StyleSheet,
+	ScrollView,
+	TouchableOpacity,
+	FlatList,
+	Alert,
+	Platform,
+	ActivityIndicator,
+} from "react-native";
 import { useRouter } from "expo-router";
-import { ArrowLeft, UserPlus, Edit2, Trash2, Calendar } from "lucide-react-native";
+import { ArrowLeft, Edit2, Trash2, Calendar } from "lucide-react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
+import Toast from "react-native-toast-message";
 import { useTheme } from "@/theme/theme-provider";
-import AddParticipantButton from "@/components/buttons/add-participant-button";
-import ParticipantModal from "@/components/modals/participant-modal";
-
-interface Participant {
-	id: string;
-	name: string;
-}
+import AddMemberButton from "@/components/buttons/add-member-button";
+import MemberModal from "@/components/modals/member-modal";
+import { createMember, createActivity, type Member, type ActivityRequest } from "@shared/api/services/activity-service";
 
 export default function CreateActivity() {
 	const router = useRouter();
@@ -20,51 +28,101 @@ export default function CreateActivity() {
 	const [activityName, setActivityName] = useState("");
 	const [activityDate, setActivityDate] = useState(new Date());
 	const [showDatePicker, setShowDatePicker] = useState(false);
-	const [participants, setParticipants] = useState<Participant[]>([]);
-	const [editingParticipant, setEditingParticipant] = useState<Participant | null>(null);
+	const [members, setMembers] = useState<Member[]>([]);
+	const [editingMember, setEditingMember] = useState<Member | null>(null);
+	const [isCreating, setIsCreating] = useState(false);
 
-	const handleAddParticipant = (name: string) => {
-		const newParticipant: Participant = {
+	const handleAddMember = (firstName: string, lastName: string, nickname: string) => {
+		const newMember: Member = {
 			id: Date.now().toString(),
-			name,
+			first_name: firstName,
+			last_name: lastName,
+			nickname,
 		};
-		setParticipants([...participants, newParticipant]);
+		setMembers([...members, newMember]);
 	};
 
-	const handleEditParticipant = (name: string) => {
-		if (editingParticipant) {
-			setParticipants(participants.map((p) => (p.id === editingParticipant.id ? { ...p, name } : p)));
-			setEditingParticipant(null);
+	const handleEditMember = (firstName: string, lastName: string, nickname: string) => {
+		if (editingMember) {
+			setMembers(members.map((m) => (m.id === editingMember.id ? { ...m, first_name: firstName, last_name: lastName, nickname } : m)));
+			setEditingMember(null);
 		}
 	};
 
-	const handleDeleteParticipant = (id: string) => {
+	const handleDeleteMember = (id: string) => {
 		Alert.alert("Usuń uczestnika", "Czy na pewno chcesz usunąć tego uczestnika?", [
 			{ text: "Anuluj", style: "cancel" },
 			{
 				text: "Usuń",
 				style: "destructive",
 				onPress: () => {
-					setParticipants(participants.filter((p) => p.id !== id));
+					setMembers(members.filter((m) => m.id !== id));
 				},
 			},
 		]);
 	};
 
-	const startParticipantEdit = (participant: Participant) => {
-		setEditingParticipant(participant);
+	const startMemberEdit = (member: Member) => {
+		setEditingMember(member);
 	};
 
-	const handleSave = () => {
-		if (activityName.trim() && participants.length > 0) {
-			Alert.alert("Sukces", "Aktywność została utworzona", [
-				{
-					text: "OK",
-					onPress: () => router.back(),
-				},
-			]);
-		} else {
-			Alert.alert("Błąd", "Wypełnij wszystkie pola i dodaj co najmniej jednego uczestnika");
+	const handleCreate = async () => {
+		if (!activityName.trim() || members.length === 0) {
+			Toast.show({
+				type: "error",
+				text1: "Błąd",
+				text2: "Wypełnij wszystkie pola i dodaj co najmniej jednego uczestnika",
+			});
+			return;
+		}
+
+		setIsCreating(true);
+
+		try {
+			const memberIds: string[] = [];
+
+			for (const member of members) {
+				try {
+					const createdMember = await createMember({
+						first_name: member.first_name,
+						last_name: member.last_name,
+						nickname: member.nickname,
+					});
+					memberIds.push(createdMember.id);
+				} catch (error) {
+					Toast.show({
+						type: "error",
+						text1: "Błąd",
+						text2: `Nie udało się utworzyć uczestnika: ${member.nickname}`,
+					});
+					setIsCreating(false);
+					return;
+				}
+			}
+
+			const activityData: ActivityRequest = {
+				title: activityName.trim(),
+				date: activityDate.toISOString(),
+				members_ids: memberIds,
+			};
+
+			const createdActivity = await createActivity(activityData);
+			Toast.show({
+				type: "success",
+				text1: "Sukces",
+				text2: "Aktywność została utworzona!",
+			});
+
+			router.replace(`/(tabs)/(activities)/${createdActivity.id}`);
+		} catch (error) {
+			console.error("Error creating activity:", error);
+			Toast.show({
+				type: "error",
+				text1: "Błąd",
+				text2: "Nie udało się utworzyć aktywności",
+			});
+		} finally {
+			setIsCreating(false);
 		}
 	};
 
@@ -75,24 +133,29 @@ export default function CreateActivity() {
 		}
 	};
 
-	const isFormValid = activityName.trim() && participants.length > 0;
+	const isFormValid = activityName.trim() && members.length > 0;
 
-	const renderParticipant = ({ item }: { item: Participant }) => (
-		<View style={styles.participantItem}>
-			<View style={styles.participantInfo}>
+	const renderMember = ({ item }: { item: Member }) => (
+		<View style={styles.memberItem}>
+			<View style={styles.memberInfo}>
 				<View style={styles.avatar}>
-					<Text style={styles.avatarText}>{item.name.charAt(0).toUpperCase()}</Text>
+					<Text style={styles.avatarText}>{item.nickname.charAt(0).toUpperCase()}</Text>
 				</View>
-				<Text style={styles.participantName}>{item.name}</Text>
+				<View>
+					<Text style={styles.memberName}>
+						{item.first_name} {item.last_name}
+					</Text>
+					<Text style={styles.memberNickname}>@{item.nickname}</Text>
+				</View>
 			</View>
 
-			<View style={styles.participantActions}>
-				<TouchableOpacity onPress={() => startParticipantEdit(item)} style={styles.actionButton}>
-					<Edit2 color="#6B7280" size={18} />
+			<View style={styles.memberActions}>
+				<TouchableOpacity onPress={() => startMemberEdit(item)} style={styles.actionButton}>
+					<Edit2 color={colors.textSecondary} size={18} />
 				</TouchableOpacity>
 
-				<TouchableOpacity onPress={() => handleDeleteParticipant(item.id)} style={styles.actionButton}>
-					<Trash2 color="#EF4444" size={18} />
+				<TouchableOpacity onPress={() => handleDeleteMember(item.id)} style={styles.actionButton}>
+					<Trash2 color={colors.danger} size={18} />
 				</TouchableOpacity>
 			</View>
 		</View>
@@ -120,12 +183,13 @@ export default function CreateActivity() {
 							onChangeText={setActivityName}
 							placeholder="np. Wyjazd na narty"
 							placeholderTextColor="#9CA3AF"
+							editable={!isCreating}
 						/>
 					</View>
 
 					<View style={styles.inputGroup}>
 						<Text style={styles.label}>Data aktywności</Text>
-						<TouchableOpacity style={styles.dateButton} onPress={() => setShowDatePicker(true)}>
+						<TouchableOpacity style={styles.dateButton} onPress={() => setShowDatePicker(true)} disabled={isCreating}>
 							<Calendar color="#6B7280" size={20} />
 							<Text style={styles.dateText}>
 								{activityDate.toLocaleDateString("pl-PL", {
@@ -148,16 +212,15 @@ export default function CreateActivity() {
 				</View>
 
 				<View style={styles.card}>
-					<View style={styles.participantsHeader}>
-						<Text style={styles.cardTitle}>Uczestnicy ({participants.length})</Text>
-
-						<AddParticipantButton onParticipantAdd={handleAddParticipant} />
+					<View style={styles.membersHeader}>
+						<Text style={styles.cardTitle}>Uczestnicy ({members.length})</Text>
+						{!isCreating && <AddMemberButton onMemberAdd={handleAddMember} />}
 					</View>
 
-					{participants.length > 0 ? (
+					{members.length > 0 ? (
 						<FlatList
-							data={participants}
-							renderItem={renderParticipant}
+							data={members}
+							renderItem={renderMember}
 							keyExtractor={(item) => item.id}
 							scrollEnabled={false}
 							ItemSeparatorComponent={() => <View style={styles.separator} />}
@@ -176,21 +239,23 @@ export default function CreateActivity() {
 				)}
 
 				<TouchableOpacity
-					style={[styles.saveButton, !isFormValid && styles.saveButtonDisabled]}
-					onPress={handleSave}
-					disabled={!isFormValid}
+					style={[styles.saveButton, (!isFormValid || isCreating) && styles.saveButtonDisabled]}
+					onPress={handleCreate}
+					disabled={!isFormValid || isCreating}
 					activeOpacity={0.7}
 				>
-					<Text style={styles.saveButtonText}>Zapisz i kontynuuj</Text>
+					{isCreating ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.saveButtonText}>Utwórz</Text>}
 				</TouchableOpacity>
 			</ScrollView>
 
-			<ParticipantModal
-				visible={editingParticipant !== null}
-				onClose={() => setEditingParticipant(null)}
-				onSave={handleEditParticipant}
+			<MemberModal
+				visible={editingMember !== null}
+				onClose={() => setEditingMember(null)}
+				onSave={handleEditMember}
 				title="Edytuj uczestnika"
-				initialName={editingParticipant?.name}
+				initialFirstName={editingMember?.first_name}
+				initialLastName={editingMember?.last_name}
+				initialNickname={editingMember?.nickname}
 			/>
 		</View>
 	);
@@ -273,33 +338,19 @@ const makeStyles = (colors: any) =>
 			fontSize: 16,
 			color: colors.text,
 		},
-		participantsHeader: {
+		membersHeader: {
 			flexDirection: "row",
 			justifyContent: "space-between",
 			alignItems: "center",
 			marginBottom: 16,
 		},
-		addButton: {
-			flexDirection: "row",
-			alignItems: "center",
-			gap: 6,
-			backgroundColor: colors.primary,
-			paddingHorizontal: 12,
-			paddingVertical: 8,
-			borderRadius: 6,
-		},
-		addButtonText: {
-			fontSize: 14,
-			fontWeight: "600",
-			color: colors.onPrimary,
-		},
-		participantItem: {
+		memberItem: {
 			flexDirection: "row",
 			justifyContent: "space-between",
 			alignItems: "center",
 			paddingVertical: 12,
 		},
-		participantInfo: {
+		memberInfo: {
 			flexDirection: "row",
 			alignItems: "center",
 			gap: 12,
@@ -318,11 +369,16 @@ const makeStyles = (colors: any) =>
 			fontWeight: "600",
 			color: colors.onPrimary,
 		},
-		participantName: {
+		memberName: {
 			fontSize: 16,
 			color: colors.text,
+			fontWeight: "500",
 		},
-		participantActions: {
+		memberNickname: {
+			fontSize: 12,
+			color: colors.secondary,
+		},
+		memberActions: {
 			flexDirection: "row",
 			gap: 8,
 		},
@@ -348,16 +404,16 @@ const makeStyles = (colors: any) =>
 			textAlign: "center",
 		},
 		validationMessage: {
-			backgroundColor: colors.error,
+			backgroundColor: "#FEE2E2",
 			borderRadius: 8,
 			padding: 12,
 			marginBottom: 16,
 			borderWidth: 1,
-			borderColor: colors.error,
+			borderColor: "#EF4444",
 		},
 		validationText: {
 			fontSize: 14,
-			color: colors.onError,
+			color: "#991B1B",
 			textAlign: "center",
 		},
 		saveButton: {
