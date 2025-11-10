@@ -1,12 +1,6 @@
 from rest_framework import serializers
 from backend.models import Activity, Member, ActivityMember
-
-
-class MemberSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Member
-        fields = ['id', 'first_name', 'last_name', 'nickname']
-
+from api.members.serializers import MemberSerializer
 
 class ActivitySerializer(serializers.ModelSerializer):
     members_ids = serializers.PrimaryKeyRelatedField(
@@ -21,11 +15,7 @@ class ActivitySerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Activity
-        fields = [
-            field.name 
-            for field in Activity._meta.get_fields() 
-            if field.concrete and not field.many_to_many and not field.one_to_many
-        ] + ['members_ids', 'members']
+        fields = [field.name for field in Activity._meta.get_fields() if field.concrete and not field.many_to_many and not field.one_to_many] + ['members_ids', 'members']
         read_only_fields = ("id",)
 
     def get_members(self, obj):

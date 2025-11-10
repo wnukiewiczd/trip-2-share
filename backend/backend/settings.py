@@ -35,16 +35,9 @@ TEMPLATES = [
     },
 ]
 
-REST_FRAMEWORK = {#w przyszlosci bedzie trzeba dodac autoryzacje przez firebase id token
-    'UNAUTHENTICATED_USER': None,
-    'DEFAULT_RENDERER_CLASSES': [
-        'api.renderers.CustomJSONRenderer',
-        'rest_framework.renderers.BrowsableAPIRenderer',  #HTML API w przeglądarce
-    ],
+REST_FRAMEWORK = {
+    'UNAUTHENTICATED_USER': None, #w przyszlosci bedzie trzeba dodac autoryzacje przez firebase id token
 }
-
-
-
 
 # Application definition
 INSTALLED_APPS = [
