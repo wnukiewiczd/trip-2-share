@@ -6,46 +6,61 @@ import {
   ScrollView,
   TouchableOpacity,
   FlatList,
+  ActivityIndicator,
+  Alert,
 } from "react-native";
-import { useRouter, useLocalSearchParams } from "expo-router";
-import {
-  ArrowLeft,
-  Calendar,
-  Users,
-  Edit,
-  UserPlus,
-  Trash2,
-} from "lucide-react-native";
+import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router";
+import { ArrowLeft, Calendar, Users, Edit, Trash2 } from "lucide-react-native";
 import { useTheme } from "@/theme/theme-provider";
-import AddParticipantButton from "@/components/buttons/add-member-button";
-
-interface Participant {
-  id: string;
-  name: string;
-}
+import AddMemberButton from "@/components/buttons/add-member-button";
+import { getActivity } from "@shared/api/services/activity-service";
+import { createMember } from "@shared/api/services/member-service";
+import { Activity } from "@shared/api/types/activities";
+import { Member } from "@shared/api/types/members";
+import Toast from "react-native-toast-message";
 
 export default function ActivityDetails() {
   const router = useRouter();
-  const { id } = useLocalSearchParams();
+  const { activityId } = useLocalSearchParams();
 
   const { colors } = useTheme();
   const styles = makeStyles(colors);
 
-  const [activityData] = useState({
-    id: id as string,
-    name: "Wyjazd na narty",
-    date: "2025-02-15",
-  });
+  const [activity, setActivity] = useState<Activity | null>(null);
+  const [members, setMembers] = useState<Member[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+  const [memberToDelete, setMemberToDelete] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
 
-  const [participants, setParticipants] = useState<Participant[]>([
-    { id: "1", name: "Jan Kowalski" },
-    { id: "2", name: "Anna Nowak" },
-    { id: "3", name: "Piotr Wiśniewski" },
-    { id: "4", name: "Maria Dąbrowska" },
-    { id: "5", name: "Tomasz Lewandowski" },
-  ]);
+  const fetchData = async () => {
+    try {
+      setLoading(true);
+      const fetchedActivity = await getActivity(String(activityId));
+
+      setActivity(fetchedActivity);
+      setMembers(fetchedActivity.members || []);
+    } catch (error) {
+      Toast.show({
+        type: "error",
+        text1: "Błąd",
+        text2: "Nie udało się pobrać aktywności",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useFocusEffect(
+    React.useCallback(() => {
+      fetchData();
+    }, [activityId])
+  );
 
   const formatDate = (dateString: string) => {
+    if (!dateString) return "Brak daty";
     const date = new Date(dateString);
     return date.toLocaleDateString("pl-PL", {
       day: "numeric",
@@ -54,37 +69,107 @@ export default function ActivityDetails() {
     });
   };
 
-  const handleAddParticipant = (name: string) => {
-    const newParticipant: Participant = {
-      id: Date.now().toString(),
-      name,
-    };
-    setParticipants([...participants, newParticipant]);
+  const handleAddMember = async (
+    firstName: string,
+    lastName: string,
+    nickname: string
+  ) => {
+    try {
+      const newMember = await createMember({
+        first_name: firstName || undefined,
+        last_name: lastName || undefined,
+        nickname,
+      });
+
+      Toast.show({
+        type: "success",
+        text1: "Sukces",
+        text2: "Uczestnik został dodany",
+      });
+
+      fetchData();
+    } catch (error) {
+      console.error("Error adding member:", error);
+      Toast.show({
+        type: "error",
+        text1: "Błąd",
+        text2: "Nie udało się dodać uczestnika",
+      });
+    }
   };
 
-  const handleDeleteParticipant = (participantId: string) => {
-    setParticipants(participants.filter((p) => p.id !== participantId));
+  const handleDeleteMember = (memberId: string, memberName: string) => {
+    setMemberToDelete({ id: memberId, name: memberName });
+    setDeleteModalVisible(true);
   };
 
-  const renderParticipant = ({ item }: { item: Participant }) => (
-    <View style={styles.participantItem}>
-      <View style={styles.participantInfo}>
+  const confirmDeleteMember = async () => {
+    if (!memberToDelete) return;
+
+    try {
+      Toast.show({
+        type: "success",
+        text1: "Sukces",
+        text2: "Uczestnik został usunięty",
+      });
+
+      setDeleteModalVisible(false);
+      setMemberToDelete(null);
+      fetchData();
+    } catch (error) {
+      console.error("Error removing member:", error);
+      Toast.show({
+        type: "error",
+        text1: "Błąd",
+        text2: "Nie udało się usunąć uczestnika",
+      });
+    }
+  };
+
+  const renderMember = ({ item }: { item: Member }) => (
+    <View style={styles.memberItem}>
+      <View style={styles.memberInfo}>
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>
-            {item.name.charAt(0).toUpperCase()}
+            {item.first_name?.charAt(0).toUpperCase() ||
+              item.nickname.charAt(0).toUpperCase()}
           </Text>
         </View>
-        <Text style={styles.participantName}>{item.name}</Text>
+        <View style={styles.memberTextInfo}>
+          <Text style={styles.memberName}>
+            {item.first_name} {item.last_name}
+          </Text>
+          <Text style={styles.memberNickname}>@{item.nickname}</Text>
+        </View>
       </View>
 
       <TouchableOpacity
-        onPress={() => handleDeleteParticipant(item.id)}
+        onPress={() =>
+          handleDeleteMember(item.id, `${item.first_name} ${item.last_name}`)
+        }
         style={styles.deleteButton}
       >
-        <Trash2 color="#EF4444" size={18} />
+        <Trash2 color={colors.error} size={18} />
       </TouchableOpacity>
     </View>
   );
+
+  if (loading) {
+    return (
+      <View style={[styles.container, styles.centered]}>
+        <ActivityIndicator size="large" color={colors.primary} />
+        <Text style={styles.loadingText}>Ładowanie aktywności...</Text>
+      </View>
+    );
+  }
+
+  if (!activity) {
+    return (
+      <View style={[styles.container, styles.centered]}>
+        <Text style={styles.loadingText}>Nie znaleziono aktywności</Text>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -103,50 +188,52 @@ export default function ActivityDetails() {
         <View style={styles.card}>
           <View style={styles.infoSection}>
             <Text style={styles.label}>Nazwa aktywności</Text>
-            <Text style={styles.value}>{activityData.name}</Text>
+            <Text style={styles.value}>{activity.title}</Text>
           </View>
 
           <View style={styles.infoSection}>
             <View style={styles.iconLabel}>
-              <Calendar color="#6B7280" size={16} />
+              <Calendar color={colors.textSecondary} size={16} />
               <Text style={styles.label}>Data</Text>
             </View>
-            <Text style={styles.value}>{formatDate(activityData.date)}</Text>
+            <Text style={styles.value}>{formatDate(activity.date)}</Text>
           </View>
         </View>
 
         <View style={styles.card}>
-          <View style={styles.participantsHeader}>
+          <View style={styles.membersHeader}>
             <View style={styles.iconLabel}>
-              <Users color="#6B7280" size={20} />
+              <Users color={colors.textSecondary} size={20} />
               <Text style={styles.cardTitle}>
-                Uczestnicy ({participants.length})
+                Uczestnicy ({members.length})
               </Text>
             </View>
 
-            <AddParticipantButton onMemberAdd={handleAddParticipant} />
+            <AddMemberButton onMemberAdd={handleAddMember} />
           </View>
 
-          {participants.length > 0 ? (
+          {members.length > 0 ? (
             <FlatList
-              data={participants}
-              renderItem={renderParticipant}
+              data={members}
+              renderItem={renderMember}
               keyExtractor={(item) => item.id}
               scrollEnabled={false}
               ItemSeparatorComponent={() => <View style={styles.separator} />}
             />
           ) : (
-            <Text style={styles.emptyText}>
-              Brak uczestników. Dodaj pierwszego uczestnika.
-            </Text>
+            <View>
+              <Text style={styles.emptyText}>
+                Brak uczestników. Dodaj pierwszego uczestnika.
+              </Text>
+            </View>
           )}
         </View>
 
         <TouchableOpacity
           style={styles.editButton}
-          onPress={() => console.log("Edit activity")}
+          onPress={() => router.push(`/(tabs)/(activities)/${activityId}/edit`)}
         >
-          <Edit color="#FFFFFF" size={18} />
+          <Edit color={colors.onPrimary} size={18} />
           <Text style={styles.editButtonText}>Edytuj aktywność</Text>
         </TouchableOpacity>
       </ScrollView>
@@ -159,6 +246,15 @@ const makeStyles = (colors: any) =>
     container: {
       flex: 1,
       backgroundColor: colors.background,
+    },
+    centered: {
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    loadingText: {
+      marginTop: 12,
+      fontSize: 14,
+      color: colors.textSecondary,
     },
     header: {
       flexDirection: "row",
@@ -216,36 +312,25 @@ const makeStyles = (colors: any) =>
       fontWeight: "600",
       color: colors.text,
     },
-    participantsHeader: {
+    membersHeader: {
       flexDirection: "row",
       justifyContent: "space-between",
       alignItems: "center",
       marginBottom: 16,
     },
-    addButton: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-      backgroundColor: colors.primary,
-      paddingHorizontal: 12,
-      paddingVertical: 8,
-      borderRadius: 6,
-    },
-    addButtonText: {
-      fontSize: 14,
-      fontWeight: "600",
-      color: "#FFFFFF",
-    },
-    participantItem: {
+    memberItem: {
       flexDirection: "row",
       justifyContent: "space-between",
       alignItems: "center",
       paddingVertical: 12,
     },
-    participantInfo: {
+    memberInfo: {
       flexDirection: "row",
       alignItems: "center",
       gap: 12,
+      flex: 1,
+    },
+    memberTextInfo: {
       flex: 1,
     },
     avatar: {
@@ -259,14 +344,23 @@ const makeStyles = (colors: any) =>
     avatarText: {
       fontSize: 16,
       fontWeight: "600",
-      color: "#FFFFFF",
+      color: colors.onPrimary,
     },
-    participantName: {
+    memberName: {
       fontSize: 16,
       color: colors.text,
+      fontWeight: "500",
+    },
+    memberNickname: {
+      fontSize: 12,
+      color: colors.textSecondary,
+      marginTop: 2,
     },
     deleteButton: {
       padding: 8,
+      minWidth: 34,
+      alignItems: "center",
+      justifyContent: "center",
     },
     separator: {
       height: 1,
@@ -274,7 +368,7 @@ const makeStyles = (colors: any) =>
     },
     emptyText: {
       fontSize: 14,
-      color: colors.secondary,
+      color: colors.textSecondary,
       textAlign: "center",
       paddingVertical: 24,
     },
@@ -291,6 +385,6 @@ const makeStyles = (colors: any) =>
     editButtonText: {
       fontSize: 16,
       fontWeight: "600",
-      color: "#FFFFFF",
+      color: colors.onPrimary,
     },
   });

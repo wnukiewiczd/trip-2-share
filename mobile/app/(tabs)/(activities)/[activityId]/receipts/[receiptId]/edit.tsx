@@ -1,445 +1,627 @@
 import React, { useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Modal, Platform, Alert } from "react-native";
-import { useRouter, useLocalSearchParams } from "expo-router";
-import { ArrowLeft, Calendar as CalendarIcon, Plus, Trash2 } from "lucide-react-native";
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  TextInput,
+  Platform,
+  Alert,
+  ActivityIndicator,
+} from "react-native";
+import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router";
+import {
+  ArrowLeft,
+  Calendar as CalendarIcon,
+  Plus,
+  Trash2,
+} from "lucide-react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Picker } from "@react-native-picker/picker";
 import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
 import AddProductModal from "@/components/modals/add-product-modal";
-
-interface Product {
-	id: string;
-	name: string;
-	quantity: number;
-	price: number;
-	totalPrice: number;
-}
+import {
+  getReceipt,
+  updateReceipt,
+} from "@shared/api/services/receipt-service";
+import { getActivity } from "@shared/api/services/activity-service";
+import { Receipt, Product } from "@shared/api/types/receipts";
+import { Member } from "@shared/api/types/members";
+import Toast from "react-native-toast-message";
 
 export default function EditReceipt() {
-	const router = useRouter();
-	const { id: activityId, id: receiptId } = useLocalSearchParams();
-	const { colors } = useTheme();
-	const styles = makeStyles(colors);
+  const router = useRouter();
+  const { activityId, receiptId } = useLocalSearchParams();
+  const { colors } = useTheme();
+  const styles = makeStyles(colors);
 
-	const [receiptName, setReceiptName] = useState("Biedronka - zakupy");
-	const [date, setDate] = useState(new Date("2025-02-15"));
-	const [showDatePicker, setShowDatePicker] = useState(false);
-	const [paidBy, setPaidBy] = useState("Jan Kowalski");
-	const [category, setCategory] = useState("Żywność");
-	const [showPaidByPicker, setShowPaidByPicker] = useState(false);
+  const [receipt, setReceipt] = useState<Receipt | null>(null);
+  const [members, setMembers] = useState<Member[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
 
-	const users = ["Jan Kowalski", "Anna Nowak", "Piotr Wiśniewski", "Maria Kowalczyk"];
+  const [receiptName, setReceiptName] = useState("");
+  const [date, setDate] = useState(new Date());
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [paidBy, setPaidBy] = useState("");
+  const [businessName, setBusinessName] = useState("");
+  const [showPaidByPicker, setShowPaidByPicker] = useState(false);
 
-	const [products, setProducts] = useState<Product[]>([
-		{ id: "1", name: "Mleko 2%", quantity: 2, price: 3.49, totalPrice: 6.98 },
-		{ id: "2", name: "Chleb pszenny", quantity: 1, price: 4.5, totalPrice: 4.5 },
-		{ id: "3", name: "Masło extra", quantity: 1, price: 8.99, totalPrice: 8.99 },
-		{ id: "4", name: "Ser żółty", quantity: 1, price: 12.5, totalPrice: 12.5 },
-		{ id: "5", name: "Pomidory", quantity: 1, price: 5.99, totalPrice: 5.99 },
-		{ id: "6", name: "Ogórki", quantity: 2, price: 3.99, totalPrice: 7.98 },
-		{ id: "7", name: "Jabłka", quantity: 1, price: 6.5, totalPrice: 6.5 },
-		{ id: "8", name: "Sok pomarańczowy", quantity: 3, price: 5.99, totalPrice: 17.97 },
-	]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [addingProduct, setAddingProduct] = useState(false);
 
-	const [addingProduct, setAddingProduct] = useState(false);
+  const fetchData = async () => {
+    try {
+      setLoading(true);
+      const fetchedReceipt = await getReceipt(String(receiptId));
+      const fetchedActivity = await getActivity(String(activityId));
 
-	const updateProduct = (id: string, field: keyof Product, value: string | number) => {
-		setProducts(
-			products.map((product) => {
-				if (product.id === id) {
-					const updatedProduct = { ...product, [field]: value };
+      setReceipt(fetchedReceipt);
+      setMembers(fetchedActivity.members || []);
 
-					if (field === "quantity" || field === "price") {
-						const quantity = field === "quantity" ? (value as number) : updatedProduct.quantity;
-						const price = field === "price" ? (value as number) : updatedProduct.price;
-						updatedProduct.totalPrice = quantity * price;
-					}
+      setReceiptName(fetchedReceipt.title);
+      setBusinessName(fetchedReceipt.business_name || "");
+      setDate(new Date(fetchedReceipt.date));
+      setPaidBy(fetchedReceipt.payer_id || "");
 
-					return updatedProduct;
-				}
-				return product;
-			})
-		);
-	};
+      let productsArray: Product[] = [];
+      if (typeof fetchedReceipt.products === "string") {
+        try {
+          productsArray = JSON.parse(fetchedReceipt.products);
+        } catch (e) {
+          productsArray = [];
+        }
+      } else if (Array.isArray(fetchedReceipt.products)) {
+        productsArray = fetchedReceipt.products;
+      }
 
-	const addProduct = (name: string, quantity: number, price: number) => {
-		const newProduct: Product = {
-			id: Date.now().toString(),
-			name,
-			quantity,
-			price,
-			totalPrice: quantity * price,
-		};
-		setProducts([...products, newProduct]);
-		setAddingProduct(false);
-	};
+      setProducts(productsArray);
+    } catch (error) {
+      Toast.show({
+        type: "error",
+        text1: "Błąd",
+        text2: "Nie udało się pobrać paragonu",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
 
-	const removeProduct = (id: string) => {
-		Alert.alert("Usuń produkt", "Czy na pewno chcesz usunąć ten produkt?", [
-			{ text: "Anuluj", style: "cancel" },
-			{
-				text: "Usuń",
-				style: "destructive",
-				onPress: () => {
-					setProducts(products.filter((product) => product.id !== id));
-				},
-			},
-		]);
-	};
+  useFocusEffect(
+    React.useCallback(() => {
+      fetchData();
+    }, [receiptId, activityId])
+  );
 
-	const totalAmount = products.reduce((sum, product) => sum + product.totalPrice, 0);
+  const updateProduct = (
+    id: string,
+    field: keyof Product,
+    value: string | number
+  ) => {
+    setProducts(
+      products.map((product) => {
+        if (product.id === id) {
+          const updatedProduct = { ...product, [field]: value };
 
-	const formatCurrency = (amount: number) => {
-		return new Intl.NumberFormat("pl-PL", {
-			style: "currency",
-			currency: "PLN",
-		}).format(amount);
-	};
+          if (field === "quantity" || field === "price") {
+            const quantity =
+              field === "quantity"
+                ? (value as number)
+                : updatedProduct.quantity;
+            const price =
+              field === "price" ? (value as number) : updatedProduct.price;
+            updatedProduct.total = quantity * price;
+          }
 
-	const handleSave = () => {
-		Alert.alert("Sukces", "Paragon został zapisany", [{ text: "OK", onPress: () => router.back() }]);
-	};
+          return updatedProduct;
+        }
+        return product;
+      })
+    );
+  };
 
-	const onDateChange = (event: any, selectedDate?: Date) => {
-		setShowDatePicker(Platform.OS === "ios");
-		if (selectedDate) {
-			setDate(selectedDate);
-		}
-	};
+  const addProduct = (name: string, quantity: number, price: number) => {
+    const newProduct: Product = {
+      id: Date.now().toString(),
+      name,
+      quantity,
+      price,
+      total: quantity * price,
+    };
+    setProducts([...products, newProduct]);
+    setAddingProduct(false);
+  };
 
-	return (
-		<View style={styles.container}>
-			<View style={styles.header}>
-				<TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-					<ArrowLeft color={colors.primary} size={24} />
-				</TouchableOpacity>
-				<Text style={styles.headerTitle}>Edytuj paragon</Text>
-                <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
-                    <Text style={styles.saveButtonText}>Zapisz</Text>
+  const removeProduct = (id: string) => {
+    Alert.alert("Usuń produkt", "Czy na pewno chcesz usunąć ten produkt?", [
+      { text: "Anuluj", style: "cancel" },
+      {
+        text: "Usuń",
+        style: "destructive",
+        onPress: () => {
+          setProducts(products.filter((product) => product.id !== id));
+        },
+      },
+    ]);
+  };
+
+  const totalAmount = Array.isArray(products)
+    ? products.reduce((sum, product) => sum + product.total, 0)
+    : 0;
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat("pl-PL", {
+      style: "currency",
+      currency: "PLN",
+    }).format(amount);
+  };
+
+  const handleSave = async () => {
+    try {
+      setSaving(true);
+
+      const updatedData = {
+        activity_id: String(activityId),
+        title: receiptName,
+        business_name: businessName,
+        date: date.toISOString().split("T")[0],
+        payer_id: paidBy || undefined,
+        total: totalAmount,
+        products: products,
+      };
+
+      await updateReceipt(String(receiptId), updatedData);
+
+      Toast.show({
+        type: "success",
+        text1: "Sukces",
+        text2: "Paragon został zaktualizowany",
+      });
+
+      router.back();
+    } catch (error) {
+      Toast.show({
+        type: "error",
+        text1: "Błąd",
+        text2: "Nie udało się zaktualizować paragonu",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const onDateChange = (event: any, selectedDate?: Date) => {
+    setShowDatePicker(Platform.OS === "ios");
+    if (selectedDate) {
+      setDate(selectedDate);
+    }
+  };
+
+  const getPayerName = () => {
+    if (!paidBy) return "Wybierz płatnika";
+    const payer = members.find((m) => m.id === paidBy);
+    return payer
+      ? `${payer.first_name} ${payer.last_name}`
+      : "Wybierz płatnika";
+  };
+
+  if (loading) {
+    return (
+      <View style={[styles.container, styles.centered]}>
+        <ActivityIndicator size="large" color={colors.primary} />
+        <Text style={styles.loadingText}>Ładowanie paragonu...</Text>
+      </View>
+    );
+  }
+
+  if (!receipt) {
+    return (
+      <View style={[styles.container, styles.centered]}>
+        <Text style={styles.loadingText}>Nie znaleziono paragonu</Text>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity
+          onPress={() => router.back()}
+          style={styles.backButton}
+        >
+          <ArrowLeft color={colors.primary} size={24} />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Edytuj paragon</Text>
+        <TouchableOpacity
+          style={styles.saveButton}
+          onPress={handleSave}
+          disabled={saving}
+        >
+          {saving ? (
+            <ActivityIndicator size="small" color={colors.onPrimary} />
+          ) : (
+            <Text style={styles.saveButtonText}>Zapisz</Text>
+          )}
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Podstawowe informacje</Text>
+
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Nazwa paragonu</Text>
+            <TextInput
+              style={styles.input}
+              value={receiptName}
+              onChangeText={setReceiptName}
+              placeholder="Wpisz nazwę"
+              placeholderTextColor={colors.textSecondary}
+            />
+          </View>
+
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Nazwa sklepu</Text>
+            <TextInput
+              style={styles.input}
+              value={businessName}
+              onChangeText={setBusinessName}
+              placeholder="Wpisz nazwę sklepu"
+              placeholderTextColor={colors.textSecondary}
+            />
+          </View>
+
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Data zakupu</Text>
+            <TouchableOpacity
+              style={styles.dateButton}
+              onPress={() => setShowDatePicker(true)}
+            >
+              <CalendarIcon color={colors.textSecondary} size={20} />
+              <Text style={styles.dateText}>
+                {date.toLocaleDateString("pl-PL")}
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {showDatePicker && (
+            <DateTimePicker
+              value={date}
+              mode="date"
+              display={Platform.OS === "ios" ? "spinner" : "default"}
+              onChange={onDateChange}
+            />
+          )}
+
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Zapłacił</Text>
+            <TouchableOpacity
+              style={styles.pickerButton}
+              onPress={() => setShowPaidByPicker(!showPaidByPicker)}
+            >
+              <Text style={styles.pickerButtonText}>{getPayerName()}</Text>
+            </TouchableOpacity>
+
+            {showPaidByPicker && (
+              <Picker
+                selectedValue={paidBy}
+                onValueChange={(value: string) => {
+                  setPaidBy(value);
+                  setShowPaidByPicker(false);
+                }}
+              >
+                <Picker.Item label="Wybierz płatnika" value="" />
+                {members.map((member) => (
+                  <Picker.Item
+                    key={member.id}
+                    label={`${member.first_name} ${member.last_name}`}
+                    value={member.id}
+                  />
+                ))}
+              </Picker>
+            )}
+          </View>
+        </View>
+
+        <View style={styles.card}>
+          <View style={styles.productsHeader}>
+            <Text style={styles.cardTitle}>Produkty ({products.length})</Text>
+            <TouchableOpacity
+              style={styles.addButton}
+              onPress={() => setAddingProduct(true)}
+            >
+              <Plus color={colors.onPrimary} size={16} />
+              <Text style={styles.addButtonText}>Dodaj</Text>
+            </TouchableOpacity>
+          </View>
+
+          {products.map((product, index) => (
+            <View key={product.id} style={styles.productCard}>
+              <View style={styles.productHeader}>
+                <Text style={styles.productTitle}>Produkt {index + 1}</Text>
+                <TouchableOpacity onPress={() => removeProduct(product.id)}>
+                  <Trash2 color={colors.error} size={18} />
                 </TouchableOpacity>
-			</View>
+              </View>
 
-			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-				<View style={styles.card}>
-					<Text style={styles.cardTitle}>Podstawowe informacje</Text>
+              <View style={styles.inputGroup}>
+                <Text style={styles.label}>Nazwa produktu</Text>
+                <TextInput
+                  style={styles.input}
+                  value={product.name}
+                  onChangeText={(text) =>
+                    updateProduct(product.id, "name", text)
+                  }
+                  placeholder="Nazwa"
+                  placeholderTextColor={colors.textSecondary}
+                />
+              </View>
 
-					<View style={styles.inputGroup}>
-						<Text style={styles.label}>Nazwa paragonu</Text>
-						<TextInput
-							style={styles.input}
-							value={receiptName}
-							onChangeText={setReceiptName}
-							placeholder="Wpisz nazwę"
-							placeholderTextColor={colors.textSecondary}
-						/>
-					</View>
+              <View style={styles.productRow}>
+                <View style={[styles.inputGroup, { flex: 1, marginRight: 8 }]}>
+                  <Text style={styles.label}>Ilość</Text>
+                  <TextInput
+                    style={styles.input}
+                    value={product.quantity.toString()}
+                    onChangeText={(text) =>
+                      updateProduct(
+                        product.id,
+                        "quantity",
+                        parseFloat(text) || 0
+                      )
+                    }
+                    keyboardType="numeric"
+                    placeholderTextColor={colors.textSecondary}
+                  />
+                </View>
 
-					<View style={styles.inputGroup}>
-						<Text style={styles.label}>Data zakupu</Text>
-						<TouchableOpacity style={styles.dateButton} onPress={() => setShowDatePicker(true)}>
-							<CalendarIcon color={colors.textSecondary} size={20} />
-							<Text style={styles.dateText}>{date.toLocaleDateString("pl-PL")}</Text>
-						</TouchableOpacity>
-					</View>
+                <View style={[styles.inputGroup, { flex: 1, marginLeft: 8 }]}>
+                  <Text style={styles.label}>Cena jedn.</Text>
+                  <TextInput
+                    style={styles.input}
+                    value={product.price.toString()}
+                    onChangeText={(text) =>
+                      updateProduct(product.id, "price", parseFloat(text) || 0)
+                    }
+                    keyboardType="decimal-pad"
+                    placeholderTextColor={colors.textSecondary}
+                  />
+                </View>
+              </View>
 
-					{showDatePicker && (
-						<DateTimePicker value={date} mode="date" display={Platform.OS === "ios" ? "spinner" : "default"} onChange={onDateChange} />
-					)}
+              <View style={styles.productTotal}>
+                <Text style={styles.productTotalLabel}>Suma</Text>
+                <Text style={styles.productTotalValue}>
+                  {formatCurrency(product.total)}
+                </Text>
+              </View>
+            </View>
+          ))}
 
-					<View style={styles.inputGroup}>
-						<Text style={styles.label}>Zapłacił</Text>
-						<TouchableOpacity style={styles.pickerButton} onPress={() => setShowPaidByPicker(!showPaidByPicker)}>
-							<Text style={styles.pickerButtonText}>{paidBy}</Text>
-						</TouchableOpacity>
+          {products.length === 0 && (
+            <View style={styles.emptyContainer}>
+              <Text style={styles.emptyText}>
+                Brak produktów. Dodaj pierwszy produkt.
+              </Text>
+            </View>
+          )}
+        </View>
 
-						{showPaidByPicker && (
-							<Picker
-								selectedValue={paidBy}
-								onValueChange={(value: string) => {
-									setPaidBy(value);
-									setShowPaidByPicker(false);
-								}}
-							>
-								{users.map((user) => (
-									<Picker.Item key={user} label={user} value={user} />
-								))}
-							</Picker>
-						)}
-					</View>
-
-					<View style={styles.inputGroup}>
-						<Text style={styles.label}>Kategoria</Text>
-						<TextInput
-							style={styles.input}
-							value={category}
-							onChangeText={setCategory}
-							placeholder="Kategoria"
-							placeholderTextColor={colors.textSecondary}
-						/>
-					</View>
-				</View>
-
-				<View style={styles.card}>
-					<View style={styles.productsHeader}>
-						<Text style={styles.cardTitle}>Produkty ({products.length})</Text>
-						<TouchableOpacity style={styles.addButton} onPress={() => setAddingProduct(true)}>
-							<Plus color={colors.onPrimary} size={16} />
-							<Text style={styles.addButtonText}>Dodaj</Text>
-						</TouchableOpacity>
-					</View>
-
-					{products.map((product, index) => (
-						<View key={product.id} style={styles.productCard}>
-							<View style={styles.productHeader}>
-								<Text style={styles.productTitle}>Produkt {index + 1}</Text>
-								<TouchableOpacity onPress={() => removeProduct(product.id)}>
-									<Trash2 color={colors.error} size={18} />
-								</TouchableOpacity>
-							</View>
-
-							<View style={styles.inputGroup}>
-								<Text style={styles.label}>Nazwa produktu</Text>
-								<TextInput
-									style={styles.input}
-									value={product.name}
-									onChangeText={(text) => updateProduct(product.id, "name", text)}
-									placeholder="Nazwa"
-									placeholderTextColor={colors.textSecondary}
-								/>
-							</View>
-
-							<View style={styles.productRow}>
-								<View style={[styles.inputGroup, { flex: 1, marginRight: 8 }]}>
-									<Text style={styles.label}>Ilość</Text>
-									<TextInput
-										style={styles.input}
-										value={product.quantity.toString()}
-										onChangeText={(text) => updateProduct(product.id, "quantity", parseFloat(text) || 0)}
-										keyboardType="numeric"
-										placeholderTextColor={colors.textSecondary}
-									/>
-								</View>
-
-								<View style={[styles.inputGroup, { flex: 1, marginLeft: 8 }]}>
-									<Text style={styles.label}>Cena jedn.</Text>
-									<TextInput
-										style={styles.input}
-										value={product.price.toString()}
-										onChangeText={(text) => updateProduct(product.id, "price", parseFloat(text) || 0)}
-										keyboardType="decimal-pad"
-										placeholderTextColor={colors.textSecondary}
-									/>
-								</View>
-							</View>
-
-							<View style={styles.productTotal}>
-								<Text style={styles.productTotalLabel}>Suma</Text>
-								<Text style={styles.productTotalValue}>{formatCurrency(product.totalPrice)}</Text>
-							</View>
-						</View>
-					))}
-
-					{products.length === 0 && <Text style={styles.emptyText}>Brak produktów. Dodaj pierwszy produkt.</Text>}
-				</View>
-
-				<View style={styles.totalCard}>
-					<Text style={styles.totalLabel}>Suma całkowita</Text>
-					<Text style={styles.totalAmount}>{formatCurrency(totalAmount)}</Text>
-				</View>
-
-			</ScrollView>
-			<AddProductModal visible={addingProduct} onClose={() => setAddingProduct(false)} onAdd={addProduct} formatCurrency={formatCurrency} />
-		</View>
-	);
+        <View style={styles.card}>
+          <View style={styles.totalCard}>
+            <Text style={styles.totalLabel}>Suma całkowita</Text>
+            <Text style={styles.totalAmount}>
+              {formatCurrency(totalAmount)}
+            </Text>
+          </View>
+        </View>
+      </ScrollView>
+      <AddProductModal
+        visible={addingProduct}
+        onClose={() => setAddingProduct(false)}
+        onAdd={addProduct}
+      />
+    </View>
+  );
 }
 
 const makeStyles = (colors: ThemePallete) =>
-	StyleSheet.create({
-		container: {
-			flex: 1,
-			backgroundColor: colors.background,
-		},
-		header: {
-			flexDirection: "row",
-			alignItems: "center",
-			justifyContent: "space-between",
-			paddingHorizontal: 16,
-			paddingTop: 60,
-			paddingBottom: 16,
-			backgroundColor: colors.background,
-			borderBottomWidth: 1,
-			borderBottomColor: colors.border,
-		},
-		backButton: {
-			padding: 4,
-		},
-		headerTitle: {
-			fontSize: 18,
-			fontWeight: "600",
-			color: colors.primary,
-		},
-		content: {
-			flex: 1,
-			padding: 16,
-		},
-		card: {
-			backgroundColor: colors.background,
-			borderRadius: 12,
-			padding: 16,
-			marginBottom: 16,
-			borderWidth: 1,
-			borderColor: colors.border,
-		},
-		cardTitle: {
-			fontSize: 16,
-			fontWeight: "600",
-			color: colors.text,
-			marginBottom: 16,
-		},
-		inputGroup: {
-			marginBottom: 16,
-		},
-		label: {
-			fontSize: 14,
-			fontWeight: "500",
-			color: colors.textSecondary,
-			marginBottom: 8,
-		},
-		input: {
-			height: 48,
-			borderWidth: 1,
-			borderColor: colors.border,
-			borderRadius: 8,
-			paddingHorizontal: 16,
-			fontSize: 16,
-			color: colors.text,
-			backgroundColor: colors.background,
-		},
-		dateButton: {
-			flexDirection: "row",
-			alignItems: "center",
-			gap: 12,
-			height: 48,
-			borderWidth: 1,
-			borderColor: colors.border,
-			borderRadius: 8,
-			paddingHorizontal: 16,
-			backgroundColor: colors.background,
-		},
-		dateText: {
-			fontSize: 16,
-			color: colors.text,
-		},
-		pickerButton: {
-			height: 48,
-			borderWidth: 1,
-			borderColor: colors.border,
-			borderRadius: 8,
-			paddingHorizontal: 16,
-			justifyContent: "center",
-			backgroundColor: colors.background,
-		},
-		pickerButtonText: {
-			fontSize: 16,
-			color: colors.text,
-		},
-		productsHeader: {
-			flexDirection: "row",
-			justifyContent: "space-between",
-			alignItems: "center",
-			marginBottom: 16,
-		},
-		addButton: {
-			flexDirection: "row",
-			alignItems: "center",
-			gap: 6,
-			backgroundColor: colors.primary,
-			paddingHorizontal: 12,
-			paddingVertical: 8,
-			borderRadius: 6,
-		},
-		addButtonText: {
-			fontSize: 14,
-			fontWeight: "600",
-			color: colors.onPrimary,
-		},
-		productCard: {
-			backgroundColor: colors.background,
-			borderRadius: 8,
-			padding: 12,
-			marginBottom: 12,
-			borderWidth: 1,
-			borderColor: colors.border,
-		},
-		productHeader: {
-			flexDirection: "row",
-			justifyContent: "space-between",
-			alignItems: "center",
-			marginBottom: 12,
-		},
-		productTitle: {
-			fontSize: 14,
-			fontWeight: "600",
-			color: colors.textSecondary,
-		},
-		productRow: {
-			flexDirection: "row",
-		},
-		productTotal: {
-			flexDirection: "row",
-			justifyContent: "space-between",
-			alignItems: "center",
-			paddingTop: 12,
-			borderTopWidth: 1,
-			borderTopColor: colors.border,
-		},
-		productTotalLabel: {
-			fontSize: 14,
-			fontWeight: "500",
-			color: colors.textSecondary,
-		},
-		productTotalValue: {
-			fontSize: 16,
-			fontWeight: "600",
-			color: colors.text,
-		},
-		emptyText: {
-			fontSize: 14,
-			color: colors.textSecondary,
-			textAlign: "center",
-			paddingVertical: 24,
-		},
-		totalCard: {
-            flexDirection: "row",
-            justifyContent: "space-between",
-            alignItems: "center",
-            paddingTop: 16,
-            marginTop: 16,
-            borderTopWidth: 2,
-            borderTopColor: colors.border,
-		},
-		totalLabel: {
-			fontSize: 18,
-			fontWeight: "600",
-			color: colors.text,
-		},
-		totalAmount: {
-			fontSize: 24,
-			fontWeight: "700",
-			color: colors.primary,
-		},
-		saveButton: {
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 6,
-            backgroundColor: colors.primary,
-            padding: 8,
-            borderRadius: 8,
-		},
-		saveButtonText: {
-			fontSize: 16,
-			fontWeight: "600",
-			color: colors.onPrimary,
-		},
-	});
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    centered: {
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    loadingText: {
+      marginTop: 12,
+      fontSize: 14,
+      color: colors.textSecondary,
+    },
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: 16,
+      paddingTop: 60,
+      paddingBottom: 16,
+      backgroundColor: colors.background,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    backButton: {
+      padding: 4,
+    },
+    headerTitle: {
+      fontSize: 18,
+      fontWeight: "600",
+      color: colors.primary,
+    },
+    content: {
+      flex: 1,
+      padding: 16,
+    },
+    card: {
+      backgroundColor: colors.background,
+      borderRadius: 12,
+      padding: 16,
+      marginBottom: 16,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    cardTitle: {
+      fontSize: 16,
+      fontWeight: "600",
+      color: colors.text,
+      marginBottom: 16,
+    },
+    inputGroup: {
+      marginBottom: 16,
+    },
+    label: {
+      fontSize: 14,
+      fontWeight: "500",
+      color: colors.textSecondary,
+      marginBottom: 8,
+    },
+    input: {
+      height: 48,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 8,
+      paddingHorizontal: 16,
+      fontSize: 16,
+      color: colors.text,
+      backgroundColor: colors.background,
+    },
+    dateButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      height: 48,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 8,
+      paddingHorizontal: 16,
+      backgroundColor: colors.background,
+    },
+    dateText: {
+      fontSize: 16,
+      color: colors.text,
+    },
+    pickerButton: {
+      height: 48,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 8,
+      paddingHorizontal: 16,
+      justifyContent: "center",
+      backgroundColor: colors.background,
+    },
+    pickerButtonText: {
+      fontSize: 16,
+      color: colors.text,
+    },
+    productsHeader: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginBottom: 16,
+    },
+    addButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      backgroundColor: colors.primary,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: 6,
+    },
+    addButtonText: {
+      fontSize: 14,
+      fontWeight: "600",
+      color: colors.onPrimary,
+    },
+    productCard: {
+      backgroundColor: colors.background,
+      borderRadius: 8,
+      padding: 12,
+      marginBottom: 12,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    productHeader: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginBottom: 12,
+    },
+    productTitle: {
+      fontSize: 14,
+      fontWeight: "600",
+      color: colors.textSecondary,
+    },
+    productRow: {
+      flexDirection: "row",
+    },
+    productTotal: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      paddingTop: 12,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+    },
+    productTotalLabel: {
+      fontSize: 14,
+      fontWeight: "500",
+      color: colors.textSecondary,
+    },
+    productTotalValue: {
+      fontSize: 16,
+      fontWeight: "600",
+      color: colors.text,
+    },
+    emptyContainer: {
+      paddingVertical: 24,
+    },
+    emptyText: {
+      fontSize: 14,
+      color: colors.textSecondary,
+      textAlign: "center",
+    },
+    totalCard: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+    },
+    totalLabel: {
+      fontSize: 18,
+      fontWeight: "600",
+      color: colors.text,
+    },
+    totalAmount: {
+      fontSize: 24,
+      fontWeight: "700",
+      color: colors.primary,
+    },
+    saveButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      backgroundColor: colors.primary,
+      padding: 8,
+      borderRadius: 8,
+      minWidth: 70,
+      justifyContent: "center",
+    },
+    saveButtonText: {
+      fontSize: 16,
+      fontWeight: "600",
+      color: colors.onPrimary,
+    },
+  });

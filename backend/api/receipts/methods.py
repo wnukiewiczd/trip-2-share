@@ -64,39 +64,23 @@ def getReceipt(request, id):
 
 def updateReceipt(request, id):
     receipt = get_object_or_404(Receipt, pk=id)
-    data = {}
-    for k, v in dict(request.data).items():
-        if isinstance(v, list):
-            data[k] = v[0]
-        else:
-            data[k] = v
-
-    if data.get('receipt_image'):
-        if data.get('ocr_technology') == 'gemini' or data.get('ocr_technology') is None:
-            ocr_data = extractReceiptDataFromImageUsingGeminiAI(request).data
-        elif data.get('ocr_technology') == 'easyocr':
-            ocr_data = extractReceiptDataFromImageUsingEasyOCR(request).data
-        else:
-            return Response({
-                'message': 'Provided OCR technology is not supported.',
-                'data': {},
-                'status': status.HTTP_400_BAD_REQUEST
-            }, status=status.HTTP_400_BAD_REQUEST) 
-        data = mergeOcrData(data, ocr_data)
-
+    data = request.data.copy() if hasattr(request.data, 'copy') else dict(request.data)
+    
     serializer = ReceiptSerializer(receipt, data=data, partial=True)
     if serializer.is_valid(raise_exception=True):
         serializer.save()
         return Response({
-                'message': 'Receipt updated successfully.',
-                'data': serializer.data,
-                'status': status.HTTP_200_OK
-            }, status=status.HTTP_200_OK) 
+            'message': 'Receipt updated successfully.',
+            'data': serializer.data,
+            'status': status.HTTP_200_OK
+        }, status=status.HTTP_200_OK)
+    
     return Response({
-                'message': 'Error while updating a receipt.',
-                'data': serializer.errors,
-                'status': status.HTTP_400_BAD_REQUEST
-            }, status=status.HTTP_400_BAD_REQUEST) 
+        'message': 'Error while updating a receipt.',
+        'data': serializer.errors,
+        'status': status.HTTP_400_BAD_REQUEST
+    }, status=status.HTTP_400_BAD_REQUEST)
+
 
 
 def deleteReceipt(request, id):

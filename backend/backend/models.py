@@ -52,7 +52,7 @@ class Receipt(models.Model):
     business_name = models.CharField(max_length=100, null=True, blank=True)
     date = models.DateTimeField(null=True, blank=True)
     total = models.FloatField(null=True) 
-    products = models.JSONField()
+    products = models.JSONField(default=list)
 
     class Meta:
         db_table = 'receipts'
