@@ -27,3 +27,9 @@ export async function updateActivity(activityId: string, data: ActivityRequest) 
 		data,
 	});
 }
+
+export async function deleteActivity(activityId: string) {
+    return BackendClient.delete({
+        url: ApiEndpoints.Activities + activityId,
+    });
+}

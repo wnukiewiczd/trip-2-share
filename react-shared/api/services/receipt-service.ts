@@ -28,3 +28,9 @@ export async function getReceipts(activityId?: string) {
 		params: activityId ? { activity_id: activityId } : {},
 	});
 }
+
+export async function deleteReceipt(receiptId: string) {
+    return BackendClient.delete({
+        url: ApiEndpoints.Receipts + receiptId,
+    });
+}

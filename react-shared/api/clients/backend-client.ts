@@ -20,6 +20,10 @@ axiosInstance.interceptors.request.use(
 
 axiosInstance.interceptors.response.use(
   (res: AxiosResponse<Result<any>>) => {
+    if (res.status === 204) {
+          return null;
+    }
+
     if (!res.data) throw new Error("sys.api.apiRequestFailed");
 
     const { status, data, message } = res.data;
