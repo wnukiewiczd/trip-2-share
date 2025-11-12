@@ -41,3 +41,8 @@ export async function updateReceipt(receiptId: string, data: ReceiptRequest) {
 		data,
 	});
 }
+export async function deleteReceipt(receiptId: string) {
+	return BackendClient.delete({
+		url: ApiEndpoints.Receipts + receiptId,
+	});
+}

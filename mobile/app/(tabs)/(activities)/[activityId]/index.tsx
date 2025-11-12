@@ -4,11 +4,12 @@ import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router";
 import { ArrowLeft, Calendar, Users, Edit, Trash2 } from "lucide-react-native";
 import { useTheme } from "@/theme/theme-provider";
 import AddMemberButton from "@/components/buttons/add-member-button";
-import { getActivity } from "@shared/api/services/activity-service";
+import { getActivity, deleteActivity } from "@shared/api/services/activity-service";
 import { createMember } from "@shared/api/services/member-service";
 import { Activity } from "@shared/api/types/activities";
 import { Member } from "@shared/api/types/members";
 import Toast from "react-native-toast-message";
+import ConfirmationModal from "@/components/modals/confirmation-modal";
 
 export default function ActivityDetails() {
 	const router = useRouter();
@@ -20,6 +21,8 @@ export default function ActivityDetails() {
 	const [activity, setActivity] = useState<Activity | null>(null);
 	const [members, setMembers] = useState<Member[]>([]);
 	const [loading, setLoading] = useState(true);
+
+	const [deleteModalVisible, setDeleteModalVisible] = useState(false);
 
 	const fetchData = async () => {
 		try {
@@ -53,6 +56,26 @@ export default function ActivityDetails() {
 			month: "long",
 			year: "numeric",
 		});
+	};
+
+	const handleDeleteActivity = async () => {
+		try {
+			await deleteActivity(String(activityId));
+			Toast.show({
+				type: "success",
+				text1: "Sukces",
+				text2: "Aktywność została usunięta",
+			});
+			setDeleteModalVisible(false);
+			router.back();
+		} catch (error) {
+			console.error("Error deleting activity:", error);
+			Toast.show({
+				type: "error",
+				text1: "Błąd",
+				text2: "Nie udało się usunąć aktywności",
+			});
+		}
 	};
 
 	const handleAddMember = async (firstName: string, lastName: string, nickname: string) => {
@@ -129,6 +152,9 @@ export default function ActivityDetails() {
 				</TouchableOpacity>
 				<Text style={styles.headerTitle}>Szczegóły aktywności</Text>
 				<View style={{ width: 24 }} />
+				<TouchableOpacity onPress={() => setDeleteModalVisible(true)} style={styles.headerDeleteButton}>
+					<Text style={styles.headerDeleteButtonText}>Usuń</Text>
+				</TouchableOpacity>
 			</View>
 
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
@@ -177,6 +203,14 @@ export default function ActivityDetails() {
 					<Text style={styles.editButtonText}>Edytuj aktywność</Text>
 				</TouchableOpacity>
 			</ScrollView>
+			<ConfirmationModal
+				visible={deleteModalVisible}
+				type="danger"
+				title="Usuń aktywność"
+				message="Czy na pewno chcesz usunąć tę aktywność? Zostaną usunięte również wszystkie powiązane paragony. Ta operacja jest nieodwracalna."
+				onConfirm={handleDeleteActivity}
+				onCancel={() => setDeleteModalVisible(false)}
+			/>
 		</View>
 	);
 }
@@ -323,6 +357,16 @@ const makeStyles = (colors: any) =>
 			marginBottom: 24,
 		},
 		editButtonText: {
+			fontSize: 16,
+			fontWeight: "600",
+			color: colors.onPrimary,
+		},
+		headerDeleteButton: {
+			backgroundColor: colors.danger,
+			padding: 8,
+			borderRadius: 8,
+		},
+		headerDeleteButtonText: {
 			fontSize: 16,
 			fontWeight: "600",
 			color: colors.onPrimary,
