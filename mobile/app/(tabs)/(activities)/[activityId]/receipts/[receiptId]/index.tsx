@@ -4,11 +4,12 @@ import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router";
 import { ArrowLeft, Calendar, User, Split } from "lucide-react-native";
 import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
-import { getReceipt } from "@shared/api/services/receipt-service";
+import { getReceipt, deleteReceipt } from "@shared/api/services/receipt-service";
 import { getActivity } from "@shared/api/services/activity-service";
 import { Receipt, Product } from "@shared/api/types/receipts";
 import { Member } from "@shared/api/types/members";
 import Toast from "react-native-toast-message";
+import ConfirmationModal from "@/components/modals/confirmation-modal";
 
 export default function ReceiptDetails() {
 	const router = useRouter();
@@ -19,6 +20,8 @@ export default function ReceiptDetails() {
 	const [receipt, setReceipt] = useState<Receipt | null>(null);
 	const [members, setMembers] = useState<Member[]>([]);
 	const [loading, setLoading] = useState(true);
+
+	const [deleteModalVisible, setDeleteModalVisible] = useState(false);
 
 	const fetchData = async () => {
 		try {
@@ -75,6 +78,26 @@ export default function ReceiptDetails() {
 		router.push(`/(tabs)/(activities)/${activityId}/receipts/${receiptId}/edit`);
 	};
 
+	const handleDeleteReceipt = async () => {
+		try {
+			await deleteReceipt(String(receiptId));
+			Toast.show({
+				type: "success",
+				text1: "Sukces",
+				text2: "Paragon został usunięty",
+			});
+			setDeleteModalVisible(false);
+			router.back();
+		} catch (error) {
+			console.error("Error deleting receipt:", error);
+			Toast.show({
+				type: "error",
+				text1: "Błąd",
+				text2: "Nie udało się usunąć paragonu",
+			});
+		}
+	};
+
 	const getPayerName = () => {
 		if (!receipt?.payer_id) return "Nie wybrano";
 		const payer = members.find((m) => m.id === receipt.payer_id);
@@ -117,9 +140,14 @@ export default function ReceiptDetails() {
 					<ArrowLeft color={colors.primary} size={24} />
 				</TouchableOpacity>
 				<Text style={styles.headerTitle}>Szczegóły paragonu</Text>
-				<TouchableOpacity onPress={handleEdit} style={styles.editButton}>
-					<Text style={styles.editButtonText}>Edytuj</Text>
-				</TouchableOpacity>
+				<View style={styles.headerButtonsContainer}>
+					<TouchableOpacity onPress={() => setDeleteModalVisible(true)} style={styles.headerDeleteButton}>
+						<Text style={styles.headerDeleteButtonText}>Usuń</Text>
+					</TouchableOpacity>
+					<TouchableOpacity onPress={handleEdit} style={styles.editButton}>
+						<Text style={styles.editButtonText}>Edytuj</Text>
+					</TouchableOpacity>
+				</View>
 			</View>
 
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
@@ -186,6 +214,14 @@ export default function ReceiptDetails() {
 					</View>
 				</View>
 			</ScrollView>
+			<ConfirmationModal
+				visible={deleteModalVisible}
+				type="danger"
+				title="Usuń paragon"
+				message="Czy na pewno chcesz usunąć ten paragon? Wszystkie przypisane produkty i podziały również zostaną usunięte. Ta operacja jest nieodwracalna."
+				onConfirm={handleDeleteReceipt}
+				onCancel={() => setDeleteModalVisible(false)}
+			/>
 		</View>
 	);
 }
@@ -215,6 +251,34 @@ const makeStyles = (colors: ThemePallete) =>
 			backgroundColor: colors.background,
 			borderBottomWidth: 1,
 			borderBottomColor: colors.border,
+		},
+		editButton: {
+			flexDirection: "row",
+			alignItems: "center",
+			gap: 6,
+			backgroundColor: colors.primary,
+			padding: 8,
+			borderRadius: 8,
+		},
+		editButtonText: {
+			fontSize: 16,
+			fontWeight: "600",
+			color: colors.onPrimary,
+		},
+		headerButtonsContainer: {
+			flexDirection: "row",
+			alignItems: "center",
+			gap: 8,
+		},
+		headerDeleteButton: {
+			backgroundColor: colors.danger,
+			padding: 8,
+			borderRadius: 8,
+		},
+		headerDeleteButtonText: {
+			fontSize: 16,
+			fontWeight: "600",
+			color: colors.onPrimary,
 		},
 		backButton: {
 			padding: 4,
@@ -328,19 +392,6 @@ const makeStyles = (colors: ThemePallete) =>
 			fontSize: 18,
 			fontWeight: "600",
 			color: colors.text,
-		},
-		editButton: {
-			flexDirection: "row",
-			alignItems: "center",
-			gap: 6,
-			backgroundColor: colors.primary,
-			padding: 8,
-			borderRadius: 8,
-		},
-		editButtonText: {
-			fontSize: 16,
-			fontWeight: "600",
-			color: colors.onPrimary,
 		},
 		productItem: {
 			flexDirection: "row",
