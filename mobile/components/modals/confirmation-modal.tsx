@@ -32,7 +32,7 @@ export default function ConfirmationModal({
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
 
-	const getButtonColor = (type: ModalType) => {
+	const getButtonColor = (type: string) => {
 		if (type === ModalType.DANGER) {
 			return colors.danger;
 		} else if (type === ModalType.WARNING) {
