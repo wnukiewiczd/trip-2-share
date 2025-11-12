@@ -1,0 +1,336 @@
+import MemberModal from "@/components/modals/member-modal";
+import { useTheme } from "@/theme/theme-provider";
+import { ThemePallete } from "@/theme/types";
+import DateTimePicker from "@react-native-community/datetimepicker";
+import { getActivity, updateActivity } from "@shared/api/services/activity-service";
+import { updateMember } from "@shared/api/services/member-service";
+import { Activity, ActivityRequest } from "@shared/api/types/activities";
+import { Member, MemberRequest } from "@shared/api/types/members";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { ArrowLeft, Calendar as CalendarIcon, Edit2 } from "lucide-react-native";
+import React, { useState } from "react";
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import Toast from "react-native-toast-message";
+
+export default function EditActivity() {
+	const router = useRouter();
+	const { activityId } = useLocalSearchParams();
+	const { colors } = useTheme();
+	const styles = makeStyles(colors);
+
+	const [activity, setActivity] = useState<Activity | null>(null);
+	const [isLoading, setIsLoading] = useState(true);
+	const [isSaving, setIsSaving] = useState(false);
+
+	const [title, setTitle] = useState("");
+	const [date, setDate] = useState(new Date());
+	const [showDatePicker, setShowDatePicker] = useState(false);
+	const [editMemberModalVisible, setEditMemberModalVisible] = useState(false);
+	const [selectedMember, setSelectedMember] = useState<Member | null>(null);
+
+	useFocusEffect(
+		React.useCallback(() => {
+			fetchActivity();
+		}, [])
+	);
+
+	const fetchActivity = async () => {
+		try {
+			setIsLoading(true);
+			const activity = await getActivity(activityId as string);
+
+			setActivity(activity);
+			setTitle(activity.title);
+			setDate(new Date(activity.date));
+		} catch (error) {
+			console.error("Error fetching activity:", error);
+			Toast.show({
+				type: "error",
+				text1: "Error",
+				text2: "Failed to load activity",
+			});
+			router.back();
+		} finally {
+			setIsLoading(false);
+		}
+	};
+
+	const handleSave = async () => {
+		if (!title.trim()) {
+			Toast.show({
+				type: "error",
+				text1: "Validation Error",
+				text2: "Title is required",
+			});
+			return;
+		}
+
+		if (!activity) return;
+
+		try {
+			setIsSaving(true);
+
+			const updateData: ActivityRequest = {
+				title: title.trim(),
+				date: date.toISOString(),
+				status: activity.status,
+				members_ids: activity.members.map((m) => m.id),
+			};
+
+			await updateActivity(activityId as string, updateData);
+
+			Toast.show({
+				type: "success",
+				text1: "Success",
+				text2: "Activity updated successfully",
+			});
+			router.back();
+		} catch (error) {
+			console.error("Error updating activity:", error);
+			Toast.show({
+				type: "error",
+				text1: "Error",
+				text2: "Failed to update activity",
+			});
+		} finally {
+			setIsSaving(false);
+		}
+	};
+
+	const handleEditMember = (member: Member) => {
+		setSelectedMember(member);
+		setEditMemberModalVisible(true);
+	};
+
+	const handleUpdateMember = async (firstName: string, lastName: string, nickname: string) => {
+		try {
+			const payload = {
+				first_name: firstName,
+				last_name: lastName,
+				nickname: nickname,
+			};
+			await updateMember(String(selectedMember?.id), payload);
+			Toast.show({
+				type: "success",
+				text1: "Success",
+				text2: "Member updated successfully",
+			});
+			fetchActivity();
+		} catch (error) {
+			console.error("Error updating member:", error);
+			Toast.show({
+				type: "error",
+				text1: "Error",
+				text2: "Failed to update member",
+			});
+		}
+	};
+
+	const onDateChange = (event: any, selectedDate?: Date) => {
+		setShowDatePicker(Platform.OS === "ios");
+		if (selectedDate) {
+			setDate(selectedDate);
+		}
+	};
+
+	const formatDate = (date: Date) => {
+		return date.toLocaleDateString("pl-PL", {
+			year: "numeric",
+			month: "long",
+			day: "numeric",
+		});
+	};
+
+	if (isLoading) {
+		return (
+			<View style={styles.loadingContainer}>
+				<ActivityIndicator size="large" color={colors.primary} />
+			</View>
+		);
+	}
+
+	if (!activity) {
+		return null;
+	}
+
+	return (
+		<View style={styles.container}>
+			<View style={styles.header}>
+				<TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+					<ArrowLeft size={24} color={colors.primary} />
+				</TouchableOpacity>
+				<Text style={styles.headerTitle}>Edytuj aktywność</Text>
+				<TouchableOpacity onPress={handleSave} style={styles.saveButton} disabled={isSaving}>
+					{isSaving ? <ActivityIndicator size="small" color={colors.onPrimary} /> : <Text style={styles.saveButtonText}>Zapisz</Text>}
+				</TouchableOpacity>
+			</View>
+
+			<ScrollView style={styles.content}>
+				<View style={styles.section}>
+					<Text style={styles.label}>Tytuł</Text>
+					<TextInput
+						style={styles.input}
+						value={title}
+						onChangeText={setTitle}
+						placeholder="Wpisz tytuł aktywności"
+						placeholderTextColor={colors.textSecondary}
+					/>
+				</View>
+
+				<View style={styles.section}>
+					<Text style={styles.label}>Data</Text>
+					<TouchableOpacity style={styles.dateButton} onPress={() => setShowDatePicker(true)}>
+						<CalendarIcon size={20} color={colors.primary} />
+						<Text style={styles.dateText}>{formatDate(date)}</Text>
+					</TouchableOpacity>
+					{showDatePicker && (
+						<DateTimePicker value={date} mode="date" display={Platform.OS === "ios" ? "spinner" : "default"} onChange={onDateChange} />
+					)}
+				</View>
+
+				<View style={styles.section}>
+					<Text style={styles.label}>Uczestnicy ({activity.members.length})</Text>
+					{activity.members.map((member) => (
+						<View key={member.id} style={styles.memberItem}>
+							<View style={styles.memberInfo}>
+								<Text style={styles.memberName}>{member.nickname}</Text>
+								{(member.first_name || member.last_name) && (
+									<Text style={styles.memberDetails}>{[member.first_name, member.last_name].filter(Boolean).join(" ")}</Text>
+								)}
+							</View>
+							<TouchableOpacity style={styles.editMemberButton} onPress={() => handleEditMember(member)}>
+								<Edit2 size={20} color={colors.primary} />
+							</TouchableOpacity>
+						</View>
+					))}
+				</View>
+			</ScrollView>
+
+			<MemberModal
+				visible={editMemberModalVisible}
+				initialFirstName={selectedMember?.first_name}
+				initialLastName={selectedMember?.last_name}
+				initialNickname={selectedMember?.nickname}
+				onClose={() => {
+					setEditMemberModalVisible(false);
+					setSelectedMember(null);
+				}}
+				onSave={handleUpdateMember}
+			/>
+		</View>
+	);
+}
+
+const makeStyles = (colors: ThemePallete) =>
+	StyleSheet.create({
+		container: {
+			flex: 1,
+			backgroundColor: colors.background,
+		},
+		loadingContainer: {
+			flex: 1,
+			justifyContent: "center",
+			alignItems: "center",
+			backgroundColor: colors.background,
+		},
+		header: {
+			flexDirection: "row",
+			alignItems: "center",
+			justifyContent: "space-between",
+			paddingHorizontal: 16,
+			paddingVertical: 12,
+			borderBottomWidth: 1,
+			borderBottomColor: colors.border,
+			backgroundColor: colors.background,
+		},
+		backButton: {
+			padding: 8,
+		},
+		headerTitle: {
+			fontSize: 18,
+			fontWeight: "600",
+			color: colors.text,
+			flex: 1,
+			textAlign: "center",
+			marginHorizontal: 16,
+		},
+		saveButton: {
+			flexDirection: "row",
+			alignItems: "center",
+			gap: 6,
+			backgroundColor: colors.primary,
+			padding: 8,
+			borderRadius: 8,
+			minWidth: 70,
+			justifyContent: "center",
+		},
+		saveButtonText: {
+			fontSize: 16,
+			fontWeight: "600",
+			color: colors.onPrimary,
+		},
+		content: {
+			flex: 1,
+			padding: 16,
+		},
+		section: {
+			marginBottom: 24,
+		},
+		label: {
+			fontSize: 16,
+			fontWeight: "600",
+			color: colors.text,
+			marginBottom: 8,
+		},
+		input: {
+			backgroundColor: colors.background,
+			borderWidth: 1,
+			borderColor: colors.border,
+			borderRadius: 8,
+			padding: 12,
+			fontSize: 16,
+			color: colors.text,
+		},
+		dateButton: {
+			backgroundColor: colors.background,
+			borderWidth: 1,
+			borderColor: colors.border,
+			borderRadius: 8,
+			padding: 12,
+			flexDirection: "row",
+			alignItems: "center",
+			gap: 12,
+		},
+		dateText: {
+			fontSize: 16,
+			color: colors.text,
+			flex: 1,
+		},
+		memberItem: {
+			flexDirection: "row",
+			alignItems: "center",
+			justifyContent: "space-between",
+			backgroundColor: colors.background,
+			borderWidth: 1,
+			borderColor: colors.border,
+			borderRadius: 8,
+			padding: 12,
+			marginBottom: 8,
+		},
+		memberInfo: {
+			flex: 1,
+		},
+		memberName: {
+			fontSize: 16,
+			fontWeight: "600",
+			color: colors.text,
+			marginBottom: 4,
+		},
+		memberDetails: {
+			fontSize: 14,
+			color: colors.textSecondary,
+		},
+		editMemberButton: {
+			padding: 8,
+		},
+	});
