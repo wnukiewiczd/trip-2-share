@@ -4,7 +4,6 @@ import { AlertTriangle } from "lucide-react-native";
 import { useTheme } from "@/theme/theme-provider";
 
 enum ModalType {
-	DEFAULT = "warning",
 	WARNING = "warning",
 	DANGER = "danger",
 }
@@ -40,7 +39,7 @@ export default function ConfirmationModal({
 			return colors.warning;
 		}
 
-		return ModalType.DEFAULT;
+		return colors.primary;
 	};
 
 	return (
