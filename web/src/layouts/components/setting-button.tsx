@@ -80,7 +80,7 @@ export default function SettingButton() {
 		<Sheet modal={false}>
 			<SheetTrigger asChild>
 				<Button variant="outline" size="icon" className="rounded-full bg-background">
-    				<Icon icon="local:ic-setting" size={24} />
+					<Icon icon="local:ic-setting" size={24} />
 				</Button>
 			</SheetTrigger>
 			<SheetContent style={sheetContentBgStyle} className="gap-0" onOpenAutoFocus={(e) => e.preventDefault()}>
@@ -148,10 +148,7 @@ export default function SettingButton() {
 										/>
 									</div>
 									<div className="h-full w-full flex-1 grow p-1 flex flex-col gap-1">
-										<div
-											className="w-full h-1.5 rounded opacity-20"
-											style={{ background: layoutBackground(ThemeLayout.Vertical) }}
-										/>
+										<div className="w-full h-1.5 rounded opacity-20" style={{ background: layoutBackground(ThemeLayout.Vertical) }} />
 										<div
 											className={cn(
 												"flex-1 w-full rounded opacity-20 mx-auto transition-all duration-300 ease-in-out",
@@ -170,24 +167,12 @@ export default function SettingButton() {
 									className="h-16 cursor-pointer flex-1 p-0 gap-0 flex-row"
 								>
 									<div className="flex h-full w-3 gap-1 p-1 items-center flex-0 flex-col">
-										<div
-											className="h-2 w-2 shrink-0 rounded"
-											style={{ background: layoutBackground(ThemeLayout.Mini) }}
-										/>
-										<div
-											className="h-1 w-full shrink-0 rounded opacity-50"
-											style={{ background: layoutBackground(ThemeLayout.Mini) }}
-										/>
-										<div
-											className="h-1 w-full shrink-0 rounde opacity-20"
-											style={{ background: layoutBackground(ThemeLayout.Mini) }}
-										/>
+										<div className="h-2 w-2 shrink-0 rounded" style={{ background: layoutBackground(ThemeLayout.Mini) }} />
+										<div className="h-1 w-full shrink-0 rounded opacity-50" style={{ background: layoutBackground(ThemeLayout.Mini) }} />
+										<div className="h-1 w-full shrink-0 rounde opacity-20" style={{ background: layoutBackground(ThemeLayout.Mini) }} />
 									</div>
 									<div className="h-full w-full flex-1 grow p-1 flex flex-col gap-1">
-										<div
-											className="w-full h-1.5 rounded opacity-20"
-											style={{ background: layoutBackground(ThemeLayout.Mini) }}
-										/>
+										<div className="w-full h-1.5 rounded opacity-20" style={{ background: layoutBackground(ThemeLayout.Mini) }} />
 										<div
 											className={cn(
 												"flex-1 w-full rounded opacity-20 mx-auto transition-all duration-300 ease-in-out",
@@ -225,10 +210,7 @@ export default function SettingButton() {
 											}}
 										/>
 									</div>
-									<div
-										className="h-1.5 rounded opacity-20 mx-1"
-										style={{ background: layoutBackground(ThemeLayout.Horizontal) }}
-									/>
+									<div className="h-1.5 rounded opacity-20 mx-1" style={{ background: layoutBackground(ThemeLayout.Horizontal) }} />
 									<div className="h-full w-full flex-1 grow p-1 flex flex-col gap-1">
 										<div
 											className={cn(
@@ -250,10 +232,7 @@ export default function SettingButton() {
 									</TooltipTrigger>
 									<TooltipContent>{t("sys.settings.stretchTip")}</TooltipContent>
 								</Tooltip>
-								<Switch
-									checked={themeStretch}
-									onCheckedChange={(checked) => updateSettings({ themeStretch: checked })}
-								/>
+								<Switch checked={themeStretch} onCheckedChange={(checked) => updateSettings({ themeStretch: checked })} />
 							</div>
 						</div>
 

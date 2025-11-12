@@ -6,7 +6,6 @@ import { Text, Title } from "@/ui/typography";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-
 const monthlyRevenue = {
 	series: [
 		{
@@ -25,26 +24,20 @@ const transactions = [
 	{ icon: "mdi:taxi", name: "Ola Cabs", id: "#T11032", amount: 210000, time: "07:40 pm", status: "up" },
 ];
 
-
 export default function Dashboard() {
 	const { t } = useTranslation();
 	const [activeTab, setActiveTab] = useState("All Transaction");
 
 	const numberOfActivities = {
-	series: [44, 55, 41, 17],
-	labels: [
-            t("sys.dashboard.pub"),
-            t("sys.dashboard.mountains"),
-            t("sys.dashboard.shops"),
-            t("sys.dashboard.meetings")
-        ],
-	 details: [
-            { label: t("sys.dashboard.pub"), value: 23876 },
-            { label: t("sys.dashboard.mountains"), value: 23876 },
-            { label: t("sys.dashboard.shops"), value: 23876 },
-            { label: t("sys.dashboard.meetings"), value: 23876 },
-        ],
-};
+		series: [44, 55, 41, 17],
+		labels: [t("sys.dashboard.pub"), t("sys.dashboard.mountains"), t("sys.dashboard.shops"), t("sys.dashboard.meetings")],
+		details: [
+			{ label: t("sys.dashboard.pub"), value: 23876 },
+			{ label: t("sys.dashboard.mountains"), value: 23876 },
+			{ label: t("sys.dashboard.shops"), value: 23876 },
+			{ label: t("sys.dashboard.meetings"), value: 23876 },
+		],
+	};
 
 	const chartOptions = useChart({
 		xaxis: { categories: monthlyRevenue.categories },
@@ -62,11 +55,9 @@ export default function Dashboard() {
 		plotOptions: { pie: { donut: { size: "70%" } } },
 	});
 
-
 	return (
 		<div className="flex flex-col gap-4 w-full">
 			<SettlementsPayable />
-			
 
 			{/* 交易+收入区块 */}
 			<div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -107,11 +98,7 @@ export default function Dashboard() {
 										</td>
 										<td className="py-2 text-right">
 											<span className={`text-xs font-bold ${tx.status === "up" ? "text-green-500" : "text-red-500"}`}>
-												{tx.status === "up" ? (
-													<Icon icon="mdi:arrow-up" size={14} />
-												) : (
-													<Icon icon="mdi:arrow-down" size={14} />
-												)}{" "}
+												{tx.status === "up" ? <Icon icon="mdi:arrow-up" size={14} /> : <Icon icon="mdi:arrow-down" size={14} />}{" "}
 												{tx.status === "up" ? "+" : "-"}10.6%
 											</span>
 										</td>

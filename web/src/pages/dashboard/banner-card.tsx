@@ -31,15 +31,11 @@ export default function BannerCard() {
 								Explore Redesigned {GLOBAL_CONFIG.appName}
 							</Title>
 							<Text className="text-white">
-								At the start, I wanted to remove this banner, but if there was a link to download our app, it would be cool. Explore the Endless possibilities with{" "}
-								{GLOBAL_CONFIG.appName}.
+								At the start, I wanted to remove this banner, but if there was a link to download our app, it would be cool. Explore the
+								Endless possibilities with {GLOBAL_CONFIG.appName}.
 							</Text>
 
-							<Button
-								variant="outline"
-								className="w-fit bg-white text-black"
-								onClick={() => window.open("https://discord.gg/fXemAXVNDa")}
-							>
+							<Button variant="outline" className="w-fit bg-white text-black" onClick={() => window.open("https://discord.gg/fXemAXVNDa")}>
 								<Icon icon="carbon:logo-discord" size={24} />
 								<span className="ml-2 font-black">Download Trip-2-Share</span>
 							</Button>

@@ -30,7 +30,7 @@ export default function Settings() {
 					},
 				},
 			],
-			{ cancelable: true }
+			{ cancelable: true },
 		);
 	};
 

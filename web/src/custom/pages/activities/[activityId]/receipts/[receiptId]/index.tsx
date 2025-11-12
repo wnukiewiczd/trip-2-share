@@ -236,8 +236,13 @@ export default function ReceiptDetails() {
 					</Button>
 					<h1 className="text-lg font-semibold">Szczegóły paragonu</h1>
 				</div>
-				<Button variant="ghost" size="sm" className="text-teal-500"
-                onClick={() => navigate(`/activities/${activityId}/receipts/${receiptId}/edit`)}>Edytuj
+				<Button
+					variant="ghost"
+					size="sm"
+					className="text-teal-500"
+					onClick={() => navigate(`/activities/${activityId}/receipts/${receiptId}/edit`)}
+				>
+					Edytuj
 				</Button>
 			</div>
 

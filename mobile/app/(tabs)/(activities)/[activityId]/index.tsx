@@ -45,7 +45,7 @@ export default function ActivityDetails() {
 	useFocusEffect(
 		React.useCallback(() => {
 			fetchData();
-		}, [activityId])
+		}, [activityId]),
 	);
 
 	const formatDate = (dateString: string) => {
@@ -168,7 +168,7 @@ export default function ActivityDetails() {
 				<TouchableOpacity onPress={handleEdit} style={styles.editButton}>
 					<Text style={styles.editButtonText}>Edytuj</Text>
 				</TouchableOpacity>
-        <View style={{ width: 24 }} />
+				<View style={{ width: 24 }} />
 				<TouchableOpacity onPress={() => setDeleteModalVisible(true)} style={styles.headerDeleteButton}>
 					<Text style={styles.headerDeleteButtonText}>Usuń</Text>
 				</TouchableOpacity>

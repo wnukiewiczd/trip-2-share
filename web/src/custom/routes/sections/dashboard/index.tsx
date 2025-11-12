@@ -5,7 +5,7 @@ import { Navigate, type RouteObject } from "react-router";
 import { getFrontendDashboardRoutes } from "./frontend";
 
 const getRoutes = (): RouteObject[] => {
-		return getFrontendDashboardRoutes();
+	return getFrontendDashboardRoutes();
 };
 
 export const dashboardRoutes: RouteObject[] = [

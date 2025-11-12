@@ -314,9 +314,7 @@ function NoticeTab() {
 			<div key={notification.id} className="flex items-start space-x-3 py-4 border-b border-border last:border-b-0">
 				{notification.hasAvatar ? (
 					<div className="relative">
-						<div className="w-10 h-10 rounded-full bg-bg-neutral flex items-center justify-center text-sm font-medium">
-							CH
-						</div>
+						<div className="w-10 h-10 rounded-full bg-bg-neutral flex items-center justify-center text-sm font-medium">CH</div>
 						<div className="absolute bottom-1 -right-1 w-2 h-2 bg-green-500 rounded-full border-2" />
 					</div>
 				) : notification.isSuccess ? (
@@ -515,10 +513,7 @@ function NoticeTab() {
 								</div>
 								<div className="flex -space-x-2">
 									{Array.from({ length: notification.assignees }).map((_, i) => (
-										<div
-											key={`attendee-${notification.id}-${i}`}
-											className="w-6 h-6 rounded-full bg-bg-neutral border-2"
-										/>
+										<div key={`attendee-${notification.id}-${i}`} className="w-6 h-6 rounded-full bg-bg-neutral border-2" />
 									))}
 								</div>
 							</div>

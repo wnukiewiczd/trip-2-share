@@ -60,7 +60,7 @@ export default function ReceiptList() {
 	useFocusEffect(
 		React.useCallback(() => {
 			fetchData();
-		}, [])
+		}, []),
 	);
 
 	const formatDate = (dateString: string) => {
