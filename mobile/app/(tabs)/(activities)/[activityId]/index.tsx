@@ -1,13 +1,13 @@
-import React, { useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, FlatList, ActivityIndicator } from "react-native";
-import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router";
-import { ArrowLeft, Calendar, Users, Edit, Trash2 } from "lucide-react-native";
-import { useTheme } from "@/theme/theme-provider";
 import AddMemberButton from "@/components/buttons/add-member-button";
-import { getActivity } from "@shared/api/services/activity-service";
+import { useTheme } from "@/theme/theme-provider";
+import { getActivity, updateActivity } from "@shared/api/services/activity-service";
 import { createMember } from "@shared/api/services/member-service";
 import { Activity } from "@shared/api/types/activities";
 import { Member } from "@shared/api/types/members";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { ArrowLeft, Calendar, Edit, Trash2, Users } from "lucide-react-native";
+import React, { useState } from "react";
+import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
 
 export default function ActivityDetails() {
@@ -56,11 +56,21 @@ export default function ActivityDetails() {
 	};
 
 	const handleAddMember = async (firstName: string, lastName: string, nickname: string) => {
+		if (!activityId || typeof activityId !== "string" || !activity) return;
+
 		try {
 			const newMember = await createMember({
 				first_name: firstName || undefined,
 				last_name: lastName || undefined,
 				nickname,
+			});
+
+			const updatedMemberIds = [...members.map((m) => m.id), newMember.id];
+
+			await updateActivity(activityId, {
+				title: activity.title,
+				date: activity.date,
+				members_ids: updatedMemberIds,
 			});
 
 			Toast.show({
