@@ -1,13 +1,13 @@
-import React, { useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, FlatList, ActivityIndicator } from "react-native";
-import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router";
-import { ArrowLeft, Calendar, Users, Edit, Trash2 } from "lucide-react-native";
-import { useTheme } from "@/theme/theme-provider";
 import AddMemberButton from "@/components/buttons/add-member-button";
+import { useTheme } from "@/theme/theme-provider";
 import { getActivity, deleteActivity } from "@shared/api/services/activity-service";
 import { createMember } from "@shared/api/services/member-service";
 import { Activity } from "@shared/api/types/activities";
 import { Member } from "@shared/api/types/members";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { ArrowLeft, Calendar, Trash2, Users } from "lucide-react-native";
+import React, { useState } from "react";
+import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
 import ConfirmationModal from "@/components/modals/confirmation-modal";
 
@@ -107,6 +107,10 @@ export default function ActivityDetails() {
 		// TODO: TUTAJ Opdpalenie modalu i usuwanie membera
 	};
 
+	const handleEdit = () => {
+		router.push(`/(tabs)/(activities)/${activityId}/edit`);
+	};
+
 	const renderMember = ({ item }: { item: Member }) => (
 		<View style={styles.memberItem}>
 			<View style={styles.memberInfo}>
@@ -151,7 +155,10 @@ export default function ActivityDetails() {
 					<ArrowLeft color={colors.primary} size={24} />
 				</TouchableOpacity>
 				<Text style={styles.headerTitle}>Szczegóły aktywności</Text>
-				<View style={{ width: 24 }} />
+				<TouchableOpacity onPress={handleEdit} style={styles.editButton}>
+					<Text style={styles.editButtonText}>Edytuj</Text>
+				</TouchableOpacity>
+        <View style={{ width: 24 }} />
 				<TouchableOpacity onPress={() => setDeleteModalVisible(true)} style={styles.headerDeleteButton}>
 					<Text style={styles.headerDeleteButtonText}>Usuń</Text>
 				</TouchableOpacity>
@@ -197,11 +204,6 @@ export default function ActivityDetails() {
 						</View>
 					)}
 				</View>
-
-				<TouchableOpacity style={styles.editButton} onPress={() => router.push(`/(tabs)/(activities)/${activityId}/edit`)}>
-					<Edit color={colors.onPrimary} size={18} />
-					<Text style={styles.editButtonText}>Edytuj aktywność</Text>
-				</TouchableOpacity>
 			</ScrollView>
 			<ConfirmationModal
 				visible={deleteModalVisible}
@@ -349,12 +351,10 @@ const makeStyles = (colors: any) =>
 		editButton: {
 			flexDirection: "row",
 			alignItems: "center",
-			justifyContent: "center",
-			gap: 8,
+			gap: 6,
 			backgroundColor: colors.primary,
-			paddingVertical: 16,
+			padding: 8,
 			borderRadius: 8,
-			marginBottom: 24,
 		},
 		editButtonText: {
 			fontSize: 16,
