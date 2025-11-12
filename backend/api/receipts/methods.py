@@ -63,10 +63,8 @@ def getReceipt(request, id):
 
 
 def updateReceipt(request, id):
-    receipt = get_object_or_404(Receipt, pk=id)
-    data = request.data.copy() if hasattr(request.data, 'copy') else dict(request.data)
-    
-    serializer = ReceiptSerializer(receipt, data=data, partial=True)
+    receipt = get_object_or_404(Receipt, pk=id)    
+    serializer = ReceiptSerializer(receipt, data=request.data, partial=True)
     if serializer.is_valid(raise_exception=True):
         serializer.save()
         return Response({
