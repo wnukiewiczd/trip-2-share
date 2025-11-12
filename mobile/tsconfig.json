@@ -1,22 +1,15 @@
 {
-  "extends": "expo/tsconfig.base",
-  "compilerOptions": {
-    "strict": true,
-    "baseUrl": ".",
-    "paths": {
-      "@/*": ["./*"],
-      "@components/*": ["./components/*"],
-      "@app/*": ["./app/*"],
-      "@theme/*": ["./theme/*"],
-      "@shared/*": ["../react-shared/*"]
-    }
-  },
-  "include": [
-    "**/*.ts",
-    "**/*.tsx",
-    ".expo/types/**/*.ts",
-    "expo-env.d.ts",
-    "../react-shared/**/*.ts",
-    "../react-shared/**/*.tsx"
-  ],
+	"extends": "expo/tsconfig.base",
+	"compilerOptions": {
+		"strict": true,
+		"baseUrl": ".",
+		"paths": {
+			"@/*": ["./*"],
+			"@components/*": ["./components/*"],
+			"@app/*": ["./app/*"],
+			"@theme/*": ["./theme/*"],
+			"@shared/*": ["../react-shared/*"]
+		}
+	},
+	"include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts", "../react-shared/**/*.ts", "../react-shared/**/*.tsx"]
 }

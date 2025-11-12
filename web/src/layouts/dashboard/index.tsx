@@ -53,8 +53,7 @@ function PcVerticalLayout() {
 	const { themeLayout } = settings;
 	const navData = useFilteredNavData();
 
-	const mainPaddingLeft =
-		themeLayout === ThemeLayout.Vertical ? "var(--layout-nav-width)" : "var(--layout-nav-width-mini)";
+	const mainPaddingLeft = themeLayout === ThemeLayout.Vertical ? "var(--layout-nav-width)" : "var(--layout-nav-width-mini)";
 
 	return (
 		<>

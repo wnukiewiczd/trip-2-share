@@ -42,14 +42,7 @@ export default function Page404() {
 				opacity="0.08"
 			/>
 			<defs>
-				<linearGradient
-					id="paint0_linear_1_119"
-					x1="78.3"
-					x2="78.3"
-					y1="187.77"
-					y2="305.935"
-					gradientUnits="userSpaceOnUse"
-				>
+				<linearGradient id="paint0_linear_1_119" x1="78.3" x2="78.3" y1="187.77" y2="305.935" gradientUnits="userSpaceOnUse">
 					<stop stopColor={themeVars.colors.palette.primary.default} />
 					<stop offset="1" stopColor={themeVars.colors.palette.primary.default} stopOpacity="0" />
 				</linearGradient>

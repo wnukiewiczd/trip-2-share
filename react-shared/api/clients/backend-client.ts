@@ -11,7 +11,7 @@ axiosInstance.interceptors.request.use(
 		config.headers.Authorization = "Bearer Token";
 		return config;
 	},
-	(error) => Promise.reject(error)
+	(error) => Promise.reject(error),
 );
 
 axiosInstance.interceptors.response.use(
@@ -27,7 +27,7 @@ axiosInstance.interceptors.response.use(
 	},
 	(error: AxiosError<Result>) => {
 		return Promise.reject(error);
-	}
+	},
 );
 
 class BackendClient {

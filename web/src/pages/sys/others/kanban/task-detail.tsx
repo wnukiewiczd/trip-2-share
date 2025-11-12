@@ -70,20 +70,10 @@ export default function TaskDetail({ task }: Props) {
 							<Icon icon="local:ic-rise" size={20} color={themeVars.colors.palette.warning.default} />
 						</ToggleGroupItem>
 						<ToggleGroupItem value={TaskPriority.MEDIUM}>
-							<Icon
-								icon="local:ic-rise"
-								size={20}
-								color={themeVars.colors.palette.success.default}
-								className="rotate-90"
-							/>
+							<Icon icon="local:ic-rise" size={20} color={themeVars.colors.palette.success.default} className="rotate-90" />
 						</ToggleGroupItem>
 						<ToggleGroupItem value={TaskPriority.LOW}>
-							<Icon
-								icon="local:ic-rise"
-								size={20}
-								color={themeVars.colors.palette.info.default}
-								className="rotate-180"
-							/>
+							<Icon icon="local:ic-rise" size={20} color={themeVars.colors.palette.info.default} className="rotate-180" />
 						</ToggleGroupItem>
 					</ToggleGroup>
 				</div>
@@ -133,21 +123,21 @@ export default function TaskDetail({ task }: Props) {
 }
 
 const Container = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 0px 24px;
-  .item {
-    display: flex;
-    align-items: center;
-  }
-  .label {
-    text-align: left;
-    font-size: 0.75rem;
-    font-weight: 600;
-    width: 100px;
-    color: ${themeVars.colors.text.secondary};
-    height: 40px;
-    line-height: 40px;
-  }
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+	padding: 0px 24px;
+	.item {
+		display: flex;
+		align-items: center;
+	}
+	.label {
+		text-align: left;
+		font-size: 0.75rem;
+		font-weight: 600;
+		width: 100px;
+		color: ${themeVars.colors.text.secondary};
+		height: 40px;
+		line-height: 40px;
+	}
 `;

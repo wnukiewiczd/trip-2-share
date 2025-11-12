@@ -78,7 +78,7 @@ export default function EditReceipt() {
 					return updatedProduct;
 				}
 				return product;
-			})
+			}),
 		);
 	};
 

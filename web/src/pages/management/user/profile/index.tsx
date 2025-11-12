@@ -25,7 +25,7 @@ function UserProfile() {
 			icon: <Icon icon="solar:user-id-bold" size={24} className="mr-2" />,
 			title: "Profile",
 			content: <ProfileTab />,
-		}
+		},
 	];
 
 	return (

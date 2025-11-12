@@ -29,7 +29,7 @@ export async function updateActivity(activityId: string, data: ActivityRequest) 
 }
 
 export async function deleteActivity(activityId: string) {
-    return BackendClient.delete({
-        url: ApiEndpoints.Activities + activityId,
-    });
+	return BackendClient.delete({
+		url: ApiEndpoints.Activities + activityId,
+	});
 }

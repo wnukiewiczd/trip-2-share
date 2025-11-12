@@ -19,13 +19,7 @@ export default function Iframe({ src = "" }: Props) {
 		<div className="h-full w-full relative flex flex-col items-center justify-center grow-1">
 			{isLoading && <LineLoading />}
 
-			<iframe
-				src={src}
-				title="iframe-page"
-				className="h-full w-full grow-1"
-				onLoad={handleLoad}
-				onError={handleError}
-			/>
+			<iframe src={src} title="iframe-page" className="h-full w-full grow-1" onLoad={handleLoad} onError={handleError} />
 		</div>
 	);
 }

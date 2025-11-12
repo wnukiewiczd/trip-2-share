@@ -58,7 +58,7 @@ export default function ReceiptDetails() {
 	useFocusEffect(
 		React.useCallback(() => {
 			fetchData();
-		}, [receiptId, activityId])
+		}, [receiptId, activityId]),
 	);
 
 	const formatDate = (dateString: string) => {

@@ -20,7 +20,7 @@ const baseCharOptions = (themeMode: ThemeMode, themeColorPresets: ThemeColorPres
 	const { t } = useTranslation();
 	const LABEL_TOTAL = {
 		show: true,
-		label:  t("sys.dashboard.total"),
+		label: t("sys.dashboard.total"),
 		color: themeVars.colors.text.secondary,
 		fontSize: themeVars.typography.fontSize.sm,
 		lineHeight: themeVars.typography.lineHeight.tight,

@@ -11,12 +11,7 @@ export default function UploadIllustration() {
 		},
 	} = useTheme();
 	return (
-		<svg
-			className="MuiBox-root css-olkjfu"
-			viewBox="0 0 480 360"
-			xmlns="http://www.w3.org/2000/svg"
-			aria-label="Upload Illustration"
-		>
+		<svg className="MuiBox-root css-olkjfu" viewBox="0 0 480 360" xmlns="http://www.w3.org/2000/svg" aria-label="Upload Illustration">
 			<title>Upload Illustration</title>
 			<defs>
 				<linearGradient id="BG" x1="19.496%" x2="77.479%" y1="71.822%" y2="16.69%">
@@ -349,12 +344,7 @@ export default function UploadIllustration() {
 				fillRule="nonzero"
 				d="M101.2 260.575s-7.961-16.193-10.147-15.846c-1.037.17-1.516 1.196-1.734 2.218a6.516 6.516 0 00.434 3.941c1.13 2.601 4.165 7.519 11.447 9.687z"
 			/>
-			<path
-				stroke={PRIMARY_DARKER}
-				strokeLinecap="round"
-				strokeWidth="0.5"
-				d="M91.113 247.808s8.353 12.115 9.968 12.647"
-			/>
+			<path stroke={PRIMARY_DARKER} strokeLinecap="round" strokeWidth="0.5" d="M91.113 247.808s8.353 12.115 9.968 12.647" />
 			<path stroke={PRIMARY_DARKER} strokeLinecap="round" strokeWidth="0.5" d="M90.344 249.701L92.293 249.701" />
 			<path stroke={PRIMARY_DARKER} strokeLinecap="round" strokeWidth="0.5" d="M92.68 254.132L95.738 254.263" />
 			<path stroke={PRIMARY_DARKER} strokeLinecap="round" strokeWidth="0.5" d="M94.542 250.586L94.21 252.179" />
@@ -364,12 +354,7 @@ export default function UploadIllustration() {
 				fillRule="nonzero"
 				d="M100.964 260.575s7.959-16.193 10.144-15.846c1.041.17 1.519 1.196 1.734 2.218a6.514 6.514 0 01-.433 3.941c-1.13 2.601-4.168 7.519-11.445 9.687z"
 			/>
-			<path
-				stroke={PRIMARY_DARKER}
-				strokeLinecap="round"
-				strokeWidth="0.5"
-				d="M111.051 247.808s-8.371 12.115-9.97 12.647"
-			/>
+			<path stroke={PRIMARY_DARKER} strokeLinecap="round" strokeWidth="0.5" d="M111.051 247.808s-8.371 12.115-9.97 12.647" />
 			<path stroke={PRIMARY_DARKER} strokeLinecap="round" strokeWidth="0.5" d="M111.82 249.701L109.871 249.701" />
 			<path stroke={PRIMARY_DARKER} strokeLinecap="round" strokeWidth="0.5" d="M109.485 254.132L106.426 254.263" />
 			<path stroke={PRIMARY_DARKER} strokeLinecap="round" strokeWidth="0.5" d="M107.622 250.586L107.954 252.179" />

@@ -85,7 +85,7 @@ export default function CreateReceipt() {
 					return updatedProduct;
 				}
 				return product;
-			})
+			}),
 		);
 	};
 

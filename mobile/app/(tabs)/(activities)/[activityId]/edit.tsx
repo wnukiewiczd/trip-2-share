@@ -31,7 +31,7 @@ export default function EditActivity() {
 	useFocusEffect(
 		React.useCallback(() => {
 			fetchActivity();
-		}, [])
+		}, []),
 	);
 
 	const fetchActivity = async () => {

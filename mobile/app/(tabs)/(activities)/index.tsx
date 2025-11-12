@@ -41,7 +41,7 @@ export default function Activities() {
 	useFocusEffect(
 		React.useCallback(() => {
 			fetchActivities();
-		}, [])
+		}, []),
 	);
 
 	const onRefresh = () => {

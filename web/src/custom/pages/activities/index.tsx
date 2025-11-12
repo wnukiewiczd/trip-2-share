@@ -93,8 +93,8 @@ export default function MyActivities() {
 												activity.balanceType === "positive"
 													? "text-green-500"
 													: activity.balanceType === "negative"
-													? "text-red-500"
-													: "text-gray-500"
+														? "text-red-500"
+														: "text-gray-500"
 											}`}
 										>
 											{activity.yourBalance > 0 && "+"}

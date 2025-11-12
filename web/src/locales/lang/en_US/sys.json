@@ -1,41 +1,41 @@
 {
 	"sys": {
-		"dashboard":{
+		"dashboard": {
 			"expenses": "Expenses",
 			"numberOfActivities": "Number of activities",
-            "viewAll": "View all",
-            "createNew": "Create New",
+			"viewAll": "View all",
+			"createNew": "Create New",
 			"pub": "Pub",
 			"mountains": "Mountains",
 			"shops": "Shops",
 			"meetings": "Meetings",
 			"total": "Total"
 		},
-		"activities":{
+		"activities": {
 			"activities": "My Activities"
 		},
 		"aboutUs": {
-            "title": "About the trip-2-share project",
-            "subtitle": "This application was created as part of a bachelor's thesis during the 7th semester at Poznań University of Technology. The project is the result of the work of four talented developers.",
-            "creatorsTitle": "Creators:",
-            "aboutAppTitle": "About the application:",
-            "description1": "Trip-2-share is a tool designed to coordinate and manage expenses within a group of friends as well as effectively handle planned group trips.",
-            "description2": "The application is available in both web and mobile versions. Using the mobile app requires registration and user account creation, while the web version allows use without registration, simply by using a special link provided by the organizer. Additionally, users can log in to their own account in the web version.",
-            "logoAlt": "trip-2-share logo"
-        },
+			"title": "About the trip-2-share project",
+			"subtitle": "This application was created as part of a bachelor's thesis during the 7th semester at Poznań University of Technology. The project is the result of the work of four talented developers.",
+			"creatorsTitle": "Creators:",
+			"aboutAppTitle": "About the application:",
+			"description1": "Trip-2-share is a tool designed to coordinate and manage expenses within a group of friends as well as effectively handle planned group trips.",
+			"description2": "The application is available in both web and mobile versions. Using the mobile app requires registration and user account creation, while the web version allows use without registration, simply by using a special link provided by the organizer. Additionally, users can log in to their own account in the web version.",
+			"logoAlt": "trip-2-share logo"
+		},
 		"profile": {
-            "about": "About",
-            "aboutDescription": "Administrator account, more info below.",
-            "fullName": "Full Name",
-            "role": "Role",
-            "country": "Country",
-            "language": "Language",
-            "contact": "Contact",
-            "email": "Email",
-            "roleValue": "Developer",
-            "countryValue": "USA",
-            "languageValue": "English"
-        },
+			"about": "About",
+			"aboutDescription": "Administrator account, more info below.",
+			"fullName": "Full Name",
+			"role": "Role",
+			"country": "Country",
+			"language": "Language",
+			"contact": "Contact",
+			"email": "Email",
+			"roleValue": "Developer",
+			"countryValue": "USA",
+			"languageValue": "English"
+		},
 		"api": {
 			"apiRequestFailed": "The interface request failed, please try again later!",
 			"apiTimeoutMessage": "The interface request timed out, please refresh the page and try again!",
