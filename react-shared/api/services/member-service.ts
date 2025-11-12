@@ -14,3 +14,10 @@ export async function getMember(memberId: string) {
 		url: ApiEndpoints.Members + memberId,
 	});
 }
+
+export async function updateMember(memberId: string, data: MemberRequest) {
+	return BackendClient.put<Member>({
+		url: ApiEndpoints.Members + memberId,
+		data,
+	});
+}
