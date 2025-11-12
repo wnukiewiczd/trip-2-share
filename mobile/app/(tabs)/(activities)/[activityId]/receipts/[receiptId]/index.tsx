@@ -1,17 +1,193 @@
 import React, { useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, FlatList } from "react-native";
-import { useRouter, useLocalSearchParams } from "expo-router";
-import { ArrowLeft, Calendar, User, Edit, Share2, Receipt as ReceiptIcon, Split } from "lucide-react-native";
-import { Picker } from "@react-native-picker/picker";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, FlatList, ActivityIndicator } from "react-native";
+import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router";
+import { ArrowLeft, Calendar, User, Split } from "lucide-react-native";
 import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
+import { getReceipt } from "@shared/api/services/receipt-service";
+import { getActivity } from "@shared/api/services/activity-service";
+import { Receipt, Product } from "@shared/api/types/receipts";
+import { Member } from "@shared/api/types/members";
+import Toast from "react-native-toast-message";
 
-interface Product {
-	id: string;
-	name: string;
-	quantity: number;
-	price: number;
-	totalPrice: number;
+export default function ReceiptDetails() {
+	const router = useRouter();
+	const { activityId, receiptId } = useLocalSearchParams();
+	const { colors } = useTheme();
+	const styles = makeStyles(colors);
+
+	const [receipt, setReceipt] = useState<Receipt | null>(null);
+	const [members, setMembers] = useState<Member[]>([]);
+	const [loading, setLoading] = useState(true);
+
+	const fetchData = async () => {
+		try {
+			setLoading(true);
+			const fetchedReceipt = await getReceipt(String(receiptId));
+			const fetchedActivity = await getActivity(String(activityId));
+			let productsArray: Product[] = [];
+			if (typeof fetchedReceipt.products === "string") {
+				try {
+					productsArray = JSON.parse(fetchedReceipt.products);
+				} catch (e) {
+					productsArray = [];
+				}
+			} else if (Array.isArray(fetchedReceipt.products)) {
+				productsArray = fetchedReceipt.products;
+			}
+
+			setReceipt({
+				...fetchedReceipt,
+				products: productsArray,
+			});
+			setMembers(fetchedActivity.members || []);
+		} catch (error) {
+			Toast.show({
+				type: "error",
+				text1: "Błąd",
+				text2: "Nie udało się pobrać paragonu",
+			});
+		} finally {
+			setLoading(false);
+		}
+	};
+
+	useFocusEffect(
+		React.useCallback(() => {
+			fetchData();
+		}, [receiptId, activityId])
+	);
+
+	const formatDate = (dateString: string) => {
+		const date = new Date(dateString);
+		return date.toLocaleDateString("pl-PL", {
+			day: "numeric",
+			month: "long",
+			year: "numeric",
+		});
+	};
+
+	const handleSplitCosts = () => {
+		router.push(`/(tabs)/(activities)/${activityId}/receipts/${receiptId}/split`);
+	};
+
+	const handleEdit = () => {
+		router.push(`/(tabs)/(activities)/${activityId}/receipts/${receiptId}/edit`);
+	};
+
+	const getPayerName = () => {
+		if (!receipt?.payer_id) return "Nie wybrano";
+		const payer = members.find((m) => m.id === receipt.payer_id);
+		return payer ? `${payer.first_name} ${payer.last_name}` : "Nie wybrano";
+	};
+
+	const renderProduct = ({ item }: { item: Product }) => (
+		<View style={styles.productItem}>
+			<View style={styles.productInfo}>
+				<Text style={styles.productName}>{item.name}</Text>
+				<Text style={styles.productQuantity}>
+					{item.quantity} × {item.price}
+				</Text>
+			</View>
+			<Text style={styles.productTotal}>{item.total}</Text>
+		</View>
+	);
+
+	if (loading) {
+		return (
+			<View style={[styles.container, styles.centered]}>
+				<ActivityIndicator size="large" color={colors.primary} />
+				<Text style={styles.loadingText}>Ładowanie paragonu...</Text>
+			</View>
+		);
+	}
+
+	if (!receipt) {
+		return (
+			<View style={[styles.container, styles.centered]}>
+				<Text style={styles.loadingText}>Nie znaleziono paragonu</Text>
+			</View>
+		);
+	}
+
+	return (
+		<View style={styles.container}>
+			<View style={styles.header}>
+				<TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+					<ArrowLeft color={colors.primary} size={24} />
+				</TouchableOpacity>
+				<Text style={styles.headerTitle}>Szczegóły paragonu</Text>
+				<TouchableOpacity onPress={handleEdit} style={styles.editButton}>
+					<Text style={styles.editButtonText}>Edytuj</Text>
+				</TouchableOpacity>
+			</View>
+
+			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+				<View style={styles.card}>
+					<View style={styles.receiptHeader}>
+						<View style={styles.receiptIconContainer}>
+							<Text style={styles.receiptIcon}>🧾</Text>
+						</View>
+						<View style={styles.receiptTitleContainer}>
+							<Text style={styles.receiptName}>{receipt.title}</Text>
+							{receipt.business_name ? <Text style={styles.receiptStore}>{receipt.business_name}</Text> : null}
+						</View>
+					</View>
+
+					<View style={styles.detailsGrid}>
+						<View style={styles.detailItem}>
+							<View style={styles.detailLabel}>
+								<Calendar color={colors.textSecondary} size={16} />
+								<Text style={styles.detailLabelText}>Data zakupu</Text>
+							</View>
+							<Text style={styles.detailValue}>{formatDate(receipt.date)}</Text>
+						</View>
+
+						<View style={styles.detailItem}>
+							<View style={styles.detailLabel}>
+								<User color={colors.textSecondary} size={16} />
+								<Text style={styles.detailLabelText}>Zapłacił</Text>
+							</View>
+
+							<View style={styles.detailItem}>
+								<Text style={styles.detailLabel}>{getPayerName()}</Text>
+							</View>
+						</View>
+					</View>
+				</View>
+
+				<TouchableOpacity style={styles.splitButton} onPress={handleSplitCosts} activeOpacity={0.7}>
+					<Split color={colors.onPrimary} size={18} />
+					<Text style={styles.splitButtonText}>Podziel koszty</Text>
+				</TouchableOpacity>
+
+				<View style={styles.card}>
+					<View style={styles.productsHeader}>
+						<Text style={styles.productsTitle}>Produkty ({receipt.products.length})</Text>
+					</View>
+
+					{receipt.products.length > 0 ? (
+						<FlatList
+							data={receipt.products}
+							renderItem={renderProduct}
+							keyExtractor={(item) => item.id}
+							scrollEnabled={false}
+							ItemSeparatorComponent={() => <View style={styles.productSeparator} />}
+						/>
+					) : (
+						<View>
+							<Text style={styles.loadingText}>Brak produktów</Text>
+						</View>
+					)}
+
+					<View style={styles.totalContainer}>
+						<Text style={styles.totalLabel}>Suma</Text>
+						<Text style={styles.totalAmount}>{receipt.total}</Text>
+					</View>
+				</View>
+			</ScrollView>
+		</View>
+	);
 }
 
 const makeStyles = (colors: ThemePallete) =>
@@ -19,6 +195,15 @@ const makeStyles = (colors: ThemePallete) =>
 		container: {
 			flex: 1,
 			backgroundColor: colors.background,
+		},
+		centered: {
+			justifyContent: "center",
+			alignItems: "center",
+		},
+		loadingText: {
+			marginTop: 12,
+			fontSize: 14,
+			color: colors.textSecondary,
 		},
 		header: {
 			flexDirection: "row",
@@ -64,6 +249,9 @@ const makeStyles = (colors: ThemePallete) =>
 			justifyContent: "center",
 			alignItems: "center",
 			marginRight: 16,
+		},
+		receiptIcon: {
+			fontSize: 32,
 		},
 		receiptTitleContainer: {
 			flex: 1,
@@ -201,221 +389,3 @@ const makeStyles = (colors: ThemePallete) =>
 			color: colors.primary,
 		},
 	});
-
-interface Product {
-	id: string;
-	name: string;
-	quantity: number;
-	price: number;
-	totalPrice: number;
-}
-
-export default function ReceiptDetails() {
-	const router = useRouter();
-	const { activityId, receiptId } = useLocalSearchParams();
-	const { colors } = useTheme();
-	const styles = makeStyles(colors);
-
-	const [receiptData, setReceiptData] = useState({
-		id: receiptId as string,
-		name: "Biedronka - zakupy",
-		date: "2025-02-15",
-		paidBy: "Jan Kowalski",
-		store: "Biedronka",
-		category: "Żywność",
-	});
-
-	const users = [
-		{ id: "1", name: "Jan Kowalski" },
-		{ id: "2", name: "Anna Nowak" },
-		{ id: "3", name: "Piotr Wiśniewski" },
-		{ id: "4", name: "Maria Kowalczyk" },
-	];
-
-	const [products] = useState<Product[]>([
-		{
-			id: "1",
-			name: "Mleko 2%",
-			quantity: 2,
-			price: 3.49,
-			totalPrice: 6.98,
-		},
-		{
-			id: "2",
-			name: "Chleb pszenny",
-			quantity: 1,
-			price: 4.5,
-			totalPrice: 4.5,
-		},
-		{
-			id: "3",
-			name: "Masło extra",
-			quantity: 1,
-			price: 8.99,
-			totalPrice: 8.99,
-		},
-		{
-			id: "4",
-			name: "Ser żółty",
-			quantity: 1,
-			price: 12.5,
-			totalPrice: 12.5,
-		},
-		{
-			id: "5",
-			name: "Pomidory",
-			quantity: 1,
-			price: 5.99,
-			totalPrice: 5.99,
-		},
-		{
-			id: "6",
-			name: "Ogórki",
-			quantity: 2,
-			price: 3.99,
-			totalPrice: 7.98,
-		},
-		{
-			id: "7",
-			name: "Jabłka",
-			quantity: 1,
-			price: 6.5,
-			totalPrice: 6.5,
-		},
-		{
-			id: "8",
-			name: "Sok pomarańczowy",
-			quantity: 3,
-			price: 5.99,
-			totalPrice: 17.97,
-		},
-	]);
-
-	const [showPicker, setShowPicker] = useState(false);
-
-	const totalAmount = products.reduce((sum, product) => sum + product.totalPrice, 0);
-
-	const formatDate = (dateString: string) => {
-		const date = new Date(dateString);
-		return date.toLocaleDateString("pl-PL", {
-			day: "numeric",
-			month: "long",
-			year: "numeric",
-		});
-	};
-
-	const formatCurrency = (amount: number) => {
-		return new Intl.NumberFormat("pl-PL", {
-			style: "currency",
-			currency: "PLN",
-		}).format(amount);
-	};
-
-	const handleSplitCosts = () => {
-		router.push(`/(tabs)/(activities)/${activityId}/receipts/${receiptId}/split`);
-	};
-
-	const handleEdit = () => {
-		router.push(`/(tabs)/(activities)/${activityId}/receipts/${receiptId}/edit`);
-	};
-
-	const renderProduct = ({ item }: { item: Product }) => (
-		<View style={styles.productItem}>
-			<View style={styles.productInfo}>
-				<Text style={styles.productName}>{item.name}</Text>
-				<Text style={styles.productQuantity}>
-					{item.quantity} × {formatCurrency(item.price)}
-				</Text>
-			</View>
-			<Text style={styles.productTotal}>{formatCurrency(item.totalPrice)}</Text>
-		</View>
-	);
-
-	return (
-		<View style={styles.container}>
-			<View style={styles.header}>
-				<TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-					<ArrowLeft color={colors.primary} size={24} />
-				</TouchableOpacity>
-				<Text style={styles.headerTitle}>Szczegóły paragonu</Text>
-				<TouchableOpacity onPress={handleEdit} style={styles.editButton}>
-					<Text style={styles.editButtonText}>Edytuj</Text>
-				</TouchableOpacity>
-			</View>
-
-			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-				<View style={styles.card}>
-					<View style={styles.receiptHeader}>
-						<View style={styles.receiptIconContainer}>
-							<ReceiptIcon color="#10B981" size={32} />
-						</View>
-						<View style={styles.receiptTitleContainer}>
-							<Text style={styles.receiptName}>{receiptData.name}</Text>
-							<Text style={styles.receiptStore}>{receiptData.store}</Text>
-						</View>
-					</View>
-
-					<View style={styles.detailsGrid}>
-						<View style={styles.detailItem}>
-							<View style={styles.detailLabel}>
-								<Calendar color="#6B7280" size={16} />
-								<Text style={styles.detailLabelText}>Data zakupu</Text>
-							</View>
-							<Text style={styles.detailValue}>{formatDate(receiptData.date)}</Text>
-						</View>
-
-						<View style={styles.detailItem}>
-							<View style={styles.detailLabel}>
-								<User color="#6B7280" size={16} />
-								<Text style={styles.detailLabelText}>Zapłacił</Text>
-							</View>
-
-							<TouchableOpacity style={styles.pickerButton} onPress={() => setShowPicker(!showPicker)}>
-								<Text style={styles.pickerButtonText}>{receiptData.paidBy}</Text>
-							</TouchableOpacity>
-
-							{showPicker && (
-								<Picker
-									selectedValue={receiptData.paidBy}
-									onValueChange={(value: string) => {
-										setReceiptData({ ...receiptData, paidBy: value });
-										setShowPicker(false);
-									}}
-									style={styles.picker}
-								>
-									{users.map((user) => (
-										<Picker.Item key={user.id} label={user.name} value={user.name} />
-									))}
-								</Picker>
-							)}
-						</View>
-					</View>
-				</View>
-
-				<TouchableOpacity style={styles.splitButton} onPress={handleSplitCosts} activeOpacity={0.7}>
-					<Split color="#FFFFFF" size={18} />
-					<Text style={styles.splitButtonText}>Podziel koszty</Text>
-				</TouchableOpacity>
-
-				<View style={styles.card}>
-					<View style={styles.productsHeader}>
-						<Text style={styles.productsTitle}>Produkty ({products.length})</Text>
-					</View>
-
-					<FlatList
-						data={products}
-						renderItem={renderProduct}
-						keyExtractor={(item) => item.id}
-						scrollEnabled={false}
-						ItemSeparatorComponent={() => <View style={styles.productSeparator} />}
-					/>
-
-					<View style={styles.totalContainer}>
-						<Text style={styles.totalLabel}>Suma</Text>
-						<Text style={styles.totalAmount}>{formatCurrency(totalAmount)}</Text>
-					</View>
-				</View>
-			</ScrollView>
-		</View>
-	);
-}
