@@ -28,3 +28,16 @@ export async function getReceipts(activityId?: string) {
 		params: activityId ? { activity_id: activityId } : {},
 	});
 }
+
+export async function getReceipt(receiptId: string) {
+	return BackendClient.get<Receipt>({
+		url: `${ApiEndpoints.Receipts}${receiptId}`,
+	});
+}
+
+export async function updateReceipt(receiptId: string, data: ReceiptRequest) {
+	return BackendClient.put<Receipt>({
+		url: `${ApiEndpoints.Receipts}${receiptId}`,
+		data,
+	});
+}
