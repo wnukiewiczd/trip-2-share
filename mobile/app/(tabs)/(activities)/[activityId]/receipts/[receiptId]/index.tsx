@@ -10,6 +10,186 @@ import { Receipt, Product } from "@shared/api/types/receipts";
 import { Member } from "@shared/api/types/members";
 import Toast from "react-native-toast-message";
 
+export default function ReceiptDetails() {
+	const router = useRouter();
+	const { activityId, receiptId } = useLocalSearchParams();
+	const { colors } = useTheme();
+	const styles = makeStyles(colors);
+
+	const [receipt, setReceipt] = useState<Receipt | null>(null);
+	const [members, setMembers] = useState<Member[]>([]);
+	const [loading, setLoading] = useState(true);
+
+	const fetchData = async () => {
+		try {
+			setLoading(true);
+			const fetchedReceipt = await getReceipt(String(receiptId));
+			const fetchedActivity = await getActivity(String(activityId));
+			let productsArray: Product[] = [];
+			if (typeof fetchedReceipt.products === "string") {
+				try {
+					productsArray = JSON.parse(fetchedReceipt.products);
+				} catch (e) {
+					productsArray = [];
+				}
+			} else if (Array.isArray(fetchedReceipt.products)) {
+				productsArray = fetchedReceipt.products;
+			}
+
+			setReceipt({
+				...fetchedReceipt,
+				products: productsArray,
+			});
+			setMembers(fetchedActivity.members || []);
+		} catch (error) {
+			Toast.show({
+				type: "error",
+				text1: "Błąd",
+				text2: "Nie udało się pobrać paragonu",
+			});
+		} finally {
+			setLoading(false);
+		}
+	};
+
+	useFocusEffect(
+		React.useCallback(() => {
+			fetchData();
+		}, [receiptId, activityId])
+	);
+
+	const formatDate = (dateString: string) => {
+		const date = new Date(dateString);
+		return date.toLocaleDateString("pl-PL", {
+			day: "numeric",
+			month: "long",
+			year: "numeric",
+		});
+	};
+
+	const handleSplitCosts = () => {
+		router.push(`/(tabs)/(activities)/${activityId}/receipts/${receiptId}/split`);
+	};
+
+	const handleEdit = () => {
+		router.push(`/(tabs)/(activities)/${activityId}/receipts/${receiptId}/edit`);
+	};
+
+	const getPayerName = () => {
+		if (!receipt?.payer_id) return "Nie wybrano";
+		const payer = members.find((m) => m.id === receipt.payer_id);
+		return payer ? `${payer.first_name} ${payer.last_name}` : "Nie wybrano";
+	};
+
+	const renderProduct = ({ item }: { item: Product }) => (
+		<View style={styles.productItem}>
+			<View style={styles.productInfo}>
+				<Text style={styles.productName}>{item.name}</Text>
+				<Text style={styles.productQuantity}>
+					{item.quantity} × {item.price}
+				</Text>
+			</View>
+			<Text style={styles.productTotal}>{item.total}</Text>
+		</View>
+	);
+
+	if (loading) {
+		return (
+			<View style={[styles.container, styles.centered]}>
+				<ActivityIndicator size="large" color={colors.primary} />
+				<Text style={styles.loadingText}>Ładowanie paragonu...</Text>
+			</View>
+		);
+	}
+
+	if (!receipt) {
+		return (
+			<View style={[styles.container, styles.centered]}>
+				<Text style={styles.loadingText}>Nie znaleziono paragonu</Text>
+			</View>
+		);
+	}
+
+	return (
+		<View style={styles.container}>
+			<View style={styles.header}>
+				<TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+					<ArrowLeft color={colors.primary} size={24} />
+				</TouchableOpacity>
+				<Text style={styles.headerTitle}>Szczegóły paragonu</Text>
+				<TouchableOpacity onPress={handleEdit} style={styles.editButton}>
+					<Text style={styles.editButtonText}>Edytuj</Text>
+				</TouchableOpacity>
+			</View>
+
+			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+				<View style={styles.card}>
+					<View style={styles.receiptHeader}>
+						<View style={styles.receiptIconContainer}>
+							<Text style={styles.receiptIcon}>🧾</Text>
+						</View>
+						<View style={styles.receiptTitleContainer}>
+							<Text style={styles.receiptName}>{receipt.title}</Text>
+							{receipt.business_name ? <Text style={styles.receiptStore}>{receipt.business_name}</Text> : null}
+						</View>
+					</View>
+
+					<View style={styles.detailsGrid}>
+						<View style={styles.detailItem}>
+							<View style={styles.detailLabel}>
+								<Calendar color={colors.textSecondary} size={16} />
+								<Text style={styles.detailLabelText}>Data zakupu</Text>
+							</View>
+							<Text style={styles.detailValue}>{formatDate(receipt.date)}</Text>
+						</View>
+
+						<View style={styles.detailItem}>
+							<View style={styles.detailLabel}>
+								<User color={colors.textSecondary} size={16} />
+								<Text style={styles.detailLabelText}>Zapłacił</Text>
+							</View>
+
+							<View style={styles.detailItem}>
+								<Text style={styles.detailLabel}>{getPayerName()}</Text>
+							</View>
+						</View>
+					</View>
+				</View>
+
+				<TouchableOpacity style={styles.splitButton} onPress={handleSplitCosts} activeOpacity={0.7}>
+					<Split color={colors.onPrimary} size={18} />
+					<Text style={styles.splitButtonText}>Podziel koszty</Text>
+				</TouchableOpacity>
+
+				<View style={styles.card}>
+					<View style={styles.productsHeader}>
+						<Text style={styles.productsTitle}>Produkty ({receipt.products.length})</Text>
+					</View>
+
+					{receipt.products.length > 0 ? (
+						<FlatList
+							data={receipt.products}
+							renderItem={renderProduct}
+							keyExtractor={(item) => item.id}
+							scrollEnabled={false}
+							ItemSeparatorComponent={() => <View style={styles.productSeparator} />}
+						/>
+					) : (
+						<View>
+							<Text style={styles.loadingText}>Brak produktów</Text>
+						</View>
+					)}
+
+					<View style={styles.totalContainer}>
+						<Text style={styles.totalLabel}>Suma</Text>
+						<Text style={styles.totalAmount}>{receipt.total}</Text>
+					</View>
+				</View>
+			</ScrollView>
+		</View>
+	);
+}
+
 const makeStyles = (colors: ThemePallete) =>
 	StyleSheet.create({
 		container: {
@@ -209,190 +389,3 @@ const makeStyles = (colors: ThemePallete) =>
 			color: colors.primary,
 		},
 	});
-
-export default function ReceiptDetails() {
-	const router = useRouter();
-	const { activityId, receiptId } = useLocalSearchParams();
-	const { colors } = useTheme();
-	const styles = makeStyles(colors);
-
-	const [receipt, setReceipt] = useState<Receipt | null>(null);
-	const [members, setMembers] = useState<Member[]>([]);
-	const [loading, setLoading] = useState(true);
-
-	const fetchData = async () => {
-		try {
-			setLoading(true);
-			const fetchedReceipt = await getReceipt(String(receiptId));
-			const fetchedActivity = await getActivity(String(activityId));
-			let productsArray: Product[] = [];
-			if (typeof fetchedReceipt.products === "string") {
-				try {
-					productsArray = JSON.parse(fetchedReceipt.products);
-				} catch (e) {
-					productsArray = [];
-				}
-			} else if (Array.isArray(fetchedReceipt.products)) {
-				productsArray = fetchedReceipt.products;
-			}
-
-			setReceipt({
-				...fetchedReceipt,
-				products: productsArray,
-			});
-			setMembers(fetchedActivity.members || []);
-		} catch (error) {
-			Toast.show({
-				type: "error",
-				text1: "Błąd",
-				text2: "Nie udało się pobrać paragonu",
-			});
-		} finally {
-			setLoading(false);
-		}
-	};
-
-	useFocusEffect(
-		React.useCallback(() => {
-			fetchData();
-		}, [receiptId, activityId])
-	);
-
-	const formatDate = (dateString: string) => {
-		const date = new Date(dateString);
-		return date.toLocaleDateString("pl-PL", {
-			day: "numeric",
-			month: "long",
-			year: "numeric",
-		});
-	};
-
-	const formatCurrency = (amount: number) => {
-		return new Intl.NumberFormat("pl-PL", {
-			style: "currency",
-			currency: "PLN",
-		}).format(amount);
-	};
-
-	const handleSplitCosts = () => {
-		router.push(`/(tabs)/(activities)/${activityId}/receipts/${receiptId}/split`);
-	};
-
-	const handleEdit = () => {
-		router.push(`/(tabs)/(activities)/${activityId}/receipts/${receiptId}/edit`);
-	};
-
-	const getPayerName = () => {
-		if (!receipt?.payer_id) return "Nie wybrano";
-		const payer = members.find((m) => m.id === receipt.payer_id);
-		return payer ? `${payer.first_name} ${payer.last_name}` : "Nie wybrano";
-	};
-
-	const renderProduct = ({ item }: { item: Product }) => (
-		<View style={styles.productItem}>
-			<View style={styles.productInfo}>
-				<Text style={styles.productName}>{item.name}</Text>
-				<Text style={styles.productQuantity}>
-					{item.quantity} × {formatCurrency(item.price)}
-				</Text>
-			</View>
-			<Text style={styles.productTotal}>{formatCurrency(item.total)}</Text>
-		</View>
-	);
-
-	if (loading) {
-		return (
-			<View style={[styles.container, styles.centered]}>
-				<ActivityIndicator size="large" color={colors.primary} />
-				<Text style={styles.loadingText}>Ładowanie paragonu...</Text>
-			</View>
-		);
-	}
-
-	if (!receipt) {
-		return (
-			<View style={[styles.container, styles.centered]}>
-				<Text style={styles.loadingText}>Nie znaleziono paragonu</Text>
-			</View>
-		);
-	}
-
-	return (
-		<View style={styles.container}>
-			<View style={styles.header}>
-				<TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-					<ArrowLeft color={colors.primary} size={24} />
-				</TouchableOpacity>
-				<Text style={styles.headerTitle}>Szczegóły paragonu</Text>
-				<TouchableOpacity onPress={handleEdit} style={styles.editButton}>
-					<Text style={styles.editButtonText}>Edytuj</Text>
-				</TouchableOpacity>
-			</View>
-
-			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-				<View style={styles.card}>
-					<View style={styles.receiptHeader}>
-						<View style={styles.receiptIconContainer}>
-							<Text style={styles.receiptIcon}>🧾</Text>
-						</View>
-						<View style={styles.receiptTitleContainer}>
-							<Text style={styles.receiptName}>{receipt.title}</Text>
-							{receipt.business_name ? <Text style={styles.receiptStore}>{receipt.business_name}</Text> : null}
-						</View>
-					</View>
-
-					<View style={styles.detailsGrid}>
-						<View style={styles.detailItem}>
-							<View style={styles.detailLabel}>
-								<Calendar color={colors.textSecondary} size={16} />
-								<Text style={styles.detailLabelText}>Data zakupu</Text>
-							</View>
-							<Text style={styles.detailValue}>{formatDate(receipt.date)}</Text>
-						</View>
-
-						<View style={styles.detailItem}>
-							<View style={styles.detailLabel}>
-								<User color={colors.textSecondary} size={16} />
-								<Text style={styles.detailLabelText}>Zapłacił</Text>
-							</View>
-
-							<View style={styles.detailItem}>
-								<Text style={styles.detailLabel}>{getPayerName()}</Text>
-							</View>
-						</View>
-					</View>
-				</View>
-
-				<TouchableOpacity style={styles.splitButton} onPress={handleSplitCosts} activeOpacity={0.7}>
-					<Split color={colors.onPrimary} size={18} />
-					<Text style={styles.splitButtonText}>Podziel koszty</Text>
-				</TouchableOpacity>
-
-				<View style={styles.card}>
-					<View style={styles.productsHeader}>
-						<Text style={styles.productsTitle}>Produkty ({receipt.products.length})</Text>
-					</View>
-
-					{receipt.products.length > 0 ? (
-						<FlatList
-							data={receipt.products}
-							renderItem={renderProduct}
-							keyExtractor={(item) => item.id}
-							scrollEnabled={false}
-							ItemSeparatorComponent={() => <View style={styles.productSeparator} />}
-						/>
-					) : (
-						<View>
-							<Text style={styles.loadingText}>Brak produktów</Text>
-						</View>
-					)}
-
-					<View style={styles.totalContainer}>
-						<Text style={styles.totalLabel}>Suma</Text>
-						<Text style={styles.totalAmount}>{formatCurrency(receipt.total)}</Text>
-					</View>
-				</View>
-			</ScrollView>
-		</View>
-	);
-}
