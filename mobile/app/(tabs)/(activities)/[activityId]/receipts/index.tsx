@@ -1,16 +1,16 @@
 import React, { useState } from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, FlatList, ActivityIndicator, RefreshControl } from "react-native";
 import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router";
-import {ArrowLeft, Plus, Share2, Receipt as ReceiptIcon, ChevronRight, Trash2} from "lucide-react-native";
+import { ArrowLeft, Plus, Share2, Receipt as ReceiptIcon, ChevronRight, Trash2 } from "lucide-react-native";
 import { useTheme } from "@/theme/theme-provider";
-import {deleteReceipt, getReceipts} from "@shared/api/services/receipt-service";
+import { deleteReceipt, getReceipts } from "@shared/api/services/receipt-service";
 import { Receipt } from "@shared/api/types/receipts";
 import Toast from "react-native-toast-message";
 import { getActivity } from "@shared/api/services/activity-service";
 import { getMember } from "@shared/api/services/member-service";
 import { Activity } from "@shared/api/types/activities";
 import { Member } from "@shared/api/types/members";
-import DeleteConfirmationModal from "@components/modals/delete-confirmation-modal";
+import ConfirmationModal from "@/components/modals/confirmation-modal";
 
 export default function ReceiptList() {
 	const router = useRouter();
@@ -30,8 +30,8 @@ export default function ReceiptList() {
 	const [activity, setActivity] = useState<Activity>();
 	const [member, setMember] = useState<Member>();
 
-    const [deleteModalVisible, setDeleteModalVisible] = useState(false);
-    const [receiptToDelete, setReceiptToDelete] = useState<string | null>(null);
+	const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+	const [receiptToDelete, setReceiptToDelete] = useState<string | null>(null);
 
 	const fetchData = async (isRefreshing = false) => {
 		try {
@@ -76,39 +76,39 @@ export default function ReceiptList() {
 		fetchData(true);
 	};
 
-    const handleDeletePress = (receiptId: string, e: any) => {
-        e.stopPropagation();
-        setReceiptToDelete(receiptId);
-        setDeleteModalVisible(true);
-    };
+	const handleDeletePress = (receiptId: string, e: any) => {
+		e.stopPropagation();
+		setReceiptToDelete(receiptId);
+		setDeleteModalVisible(true);
+	};
 
-    const handleDeleteConfirm = async () => {
-        if (!receiptToDelete) return;
+	const handleDeleteConfirm = async () => {
+		if (!receiptToDelete) return;
 
-        try {
-            await deleteReceipt(receiptToDelete);
-            Toast.show({
-                type: "success",
-                text1: "Sukces",
-                text2: "Paragon został usunięty",
-            });
-            setDeleteModalVisible(false);
-            setReceiptToDelete(null);
-            fetchData();
-        } catch (error) {
-            console.error("Error deleting receipt:", error);
-            Toast.show({
-                type: "error",
-                text1: "Błąd",
-                text2: "Nie udało się usunąć paragonu",
-            });
-        }
-    };
+		try {
+			await deleteReceipt(receiptToDelete);
+			Toast.show({
+				type: "success",
+				text1: "Sukces",
+				text2: "Paragon został usunięty",
+			});
+			setDeleteModalVisible(false);
+			setReceiptToDelete(null);
+			fetchData();
+		} catch (error) {
+			console.error("Error deleting receipt:", error);
+			Toast.show({
+				type: "error",
+				text1: "Błąd",
+				text2: "Nie udało się usunąć paragonu",
+			});
+		}
+	};
 
-    const handleDeleteCancel = () => {
-        setDeleteModalVisible(false);
-        setReceiptToDelete(null);
-    };
+	const handleDeleteCancel = () => {
+		setDeleteModalVisible(false);
+		setReceiptToDelete(null);
+	};
 
 	const handleShare = async () => {
 		// TODO do zrobienia udostepnianie
@@ -143,14 +143,10 @@ export default function ReceiptList() {
 					<Text style={styles.receiptName}>{item.title}</Text>
 					<Text style={styles.receiptDate}>{formatDate(item.date)}</Text>
 				</View>
-                <TouchableOpacity
-                    onPress={(e) => handleDeletePress(item.id, e)}
-                    style={styles.deleteIcon}
-                    activeOpacity={0.7}
-                >
-                    <Trash2 size={20} color={colors.danger} />
-                </TouchableOpacity>
-                <ChevronRight color={colors.primary} size={20} />
+				<TouchableOpacity onPress={(e) => handleDeletePress(item.id, e)} style={styles.deleteIcon} activeOpacity={0.7}>
+					<Trash2 size={20} color={colors.danger} />
+				</TouchableOpacity>
+				<ChevronRight color={colors.primary} size={20} />
 			</View>
 
 			<View style={styles.receiptFooter}>
@@ -253,13 +249,14 @@ export default function ReceiptList() {
 				<Plus color={colors.onPrimary} size={24} />
 			</TouchableOpacity>
 
-            <DeleteConfirmationModal
-                visible={deleteModalVisible}
-                title="Usuń paragon"
-                message="Czy na pewno chcesz usunąć ten paragon? Ta operacja jest nieodwracalna."
-                onConfirm={handleDeleteConfirm}
-                onCancel={handleDeleteCancel}
-            />
+			<ConfirmationModal
+				visible={deleteModalVisible}
+				type="danger"
+				title="Usuń paragon"
+				message="Czy na pewno chcesz usunąć ten paragon? Ta operacja jest nieodwracalna."
+				onConfirm={handleDeleteConfirm}
+				onCancel={handleDeleteCancel}
+			/>
 		</View>
 	);
 }
@@ -414,11 +411,11 @@ const makeStyles = (colors: any) =>
 			fontSize: 12,
 			color: colors.secondary,
 		},
-        deleteIcon: {
-            padding: 4,
-            marginLeft: 8,
-            marginRight: 4,
-        },
+		deleteIcon: {
+			padding: 4,
+			marginLeft: 8,
+			marginRight: 4,
+		},
 		receiptFooter: {
 			flexDirection: "row",
 			justifyContent: "space-between",
