@@ -1,4 +1,4 @@
-import EditMemberModal from "@/components/modals/edit-member-modal";
+import MemberModal from "@/components/modals/member-modal";
 import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
 import DateTimePicker from "@react-native-community/datetimepicker";
@@ -102,9 +102,14 @@ export default function EditActivity() {
 		setEditMemberModalVisible(true);
 	};
 
-	const handleUpdateMember = async (memberId: string, data: MemberRequest) => {
+	const handleUpdateMember = async (firstName: string, lastName: string, nickname: string) => {
 		try {
-			await updateMember(memberId, data);
+			const payload = {
+				first_name: firstName,
+				last_name: lastName,
+				nickname: nickname,
+			};
+			await updateMember(String(selectedMember?.id), payload);
 			Toast.show({
 				type: "success",
 				text1: "Success",
@@ -201,14 +206,16 @@ export default function EditActivity() {
 				</View>
 			</ScrollView>
 
-			<EditMemberModal
+			<MemberModal
 				visible={editMemberModalVisible}
-				member={selectedMember}
+				initialFirstName={selectedMember?.first_name}
+				initialLastName={selectedMember?.last_name}
+				initialNickname={selectedMember?.nickname}
 				onClose={() => {
 					setEditMemberModalVisible(false);
 					setSelectedMember(null);
 				}}
-				onUpdate={handleUpdateMember}
+				onSave={handleUpdateMember}
 			/>
 		</View>
 	);
