@@ -73,3 +73,25 @@ class Users(models.Model):
 
     class Meta:
         db_table = 'users'
+
+
+class Payment(models.Model):
+    activity = models.ForeignKey('Activity', on_delete=models.CASCADE)
+    payer = models.ForeignKey('Member', on_delete=models.CASCADE, related_name='payments_made')
+    receiver = models.ForeignKey('Member', on_delete=models.CASCADE, related_name='payments_received')
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    completed = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = 'payments'
+
+
+class Split(models.Model):
+    receipt = models.ForeignKey('Receipt', on_delete=models.CASCADE)
+    product_id = models.CharField(max_length=191)
+    member = models.ForeignKey('Member', on_delete=models.CASCADE)
+    quantity = models.PositiveIntegerField()
+
+    class Meta:
+        db_table = 'splits'
+        
