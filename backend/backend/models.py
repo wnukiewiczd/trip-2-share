@@ -76,6 +76,7 @@ class Users(models.Model):
 
 
 class Payment(models.Model):
+    id = models.CharField(primary_key=True, default=uuid.uuid4, editable=False, max_length=36)
     activity = models.ForeignKey('Activity', on_delete=models.CASCADE)
     payer = models.ForeignKey('Member', on_delete=models.CASCADE, related_name='payments_made')
     receiver = models.ForeignKey('Member', on_delete=models.CASCADE, related_name='payments_received')
@@ -87,10 +88,12 @@ class Payment(models.Model):
 
 
 class Split(models.Model):
+    id = models.CharField(primary_key=True, default=uuid.uuid4, editable=False, max_length=36)
     receipt = models.ForeignKey('Receipt', on_delete=models.CASCADE)
     product_id = models.CharField(max_length=191)
     member = models.ForeignKey('Member', on_delete=models.CASCADE)
-    quantity = models.PositiveIntegerField()
+    allocated_quantity = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    coverage_percentage = models.DecimalField(max_digits=5, decimal_places=2, default=0)
 
     class Meta:
         db_table = 'splits'

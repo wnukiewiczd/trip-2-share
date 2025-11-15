@@ -1,9 +1,7 @@
-from backend.models import Payment, Payment
+from backend.models import Payment
 from rest_framework.response import Response
 from rest_framework import status
 from .serializers import PaymentSerializer
-
-
 
 def getPayment(payment_id):
     try:

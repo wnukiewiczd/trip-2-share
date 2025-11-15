@@ -1,9 +1,7 @@
 from backend.models import Split
 from rest_framework.response import Response
-from django.views.decorators.csrf import csrf_exempt
 from rest_framework import status
 from .serializers import SplitSerializer
-
 
 def getSplit(split_id):
     try:
