@@ -1,15 +1,15 @@
-import React, { useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, FlatList, ActivityIndicator } from "react-native";
-import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router";
-import { ArrowLeft, Calendar, User, Split } from "lucide-react-native";
+import ConfirmationModal from "@/components/modals/confirmation-modal";
 import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
-import { getReceipt, deleteReceipt } from "@shared/api/services/receipt-service";
 import { getActivity } from "@shared/api/services/activity-service";
-import { Receipt, Product } from "@shared/api/types/receipts";
+import { deleteReceipt, getReceipt } from "@shared/api/services/receipt-service";
 import { Member } from "@shared/api/types/members";
+import { Product, Receipt } from "@shared/api/types/receipts";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { ArrowLeft, Calendar, Split, User } from "lucide-react-native";
+import React, { useState } from "react";
+import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
-import ConfirmationModal from "@/components/modals/confirmation-modal";
 
 export default function ReceiptDetails() {
 	const router = useRouter();
@@ -58,7 +58,7 @@ export default function ReceiptDetails() {
 	useFocusEffect(
 		React.useCallback(() => {
 			fetchData();
-		}, [receiptId, activityId]),
+		}, [receiptId, activityId])
 	);
 
 	const formatDate = (dateString: string) => {
@@ -176,17 +176,14 @@ export default function ReceiptDetails() {
 								<User color={colors.textSecondary} size={16} />
 								<Text style={styles.detailLabelText}>Zapłacił</Text>
 							</View>
-
-							<View style={styles.detailItem}>
-								<Text style={styles.detailLabel}>{getPayerName()}</Text>
-							</View>
+							<Text style={styles.detailValue}>{getPayerName()}</Text>
 						</View>
 					</View>
 				</View>
 
 				<TouchableOpacity style={styles.splitButton} onPress={handleSplitCosts} activeOpacity={0.7}>
 					<Split color={colors.onPrimary} size={18} />
-					<Text style={styles.splitButtonText}>Podziel koszty</Text>
+					<Text style={styles.splitButtonText}>Podział kosztów</Text>
 				</TouchableOpacity>
 
 				<View style={styles.card}>
