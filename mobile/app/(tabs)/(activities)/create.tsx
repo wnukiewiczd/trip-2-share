@@ -1,27 +1,17 @@
-import React, { useState } from "react";
-import {
-	View,
-	Text,
-	TextInput,
-	StyleSheet,
-	ScrollView,
-	TouchableOpacity,
-	FlatList,
-	Alert,
-	Platform,
-	ActivityIndicator,
-} from "react-native";
-import { useRouter } from "expo-router";
-import { ArrowLeft, Edit2, Trash2, Calendar } from "lucide-react-native";
-import DateTimePicker from "@react-native-community/datetimepicker";
-import Toast from "react-native-toast-message";
-import { useTheme } from "@/theme/theme-provider";
 import AddMemberButton from "@/components/buttons/add-member-button";
+import ConfirmationModal from "@/components/modals/confirmation-modal";
 import MemberModal from "@/components/modals/member-modal";
+import { useTheme } from "@/theme/theme-provider";
+import DateTimePicker from "@react-native-community/datetimepicker";
 import { createActivity } from "@shared/api/services/activity-service";
 import { createMember } from "@shared/api/services/member-service";
-import { type Member } from "@shared/api/types/members";
 import { type ActivityRequest } from "@shared/api/types/activities";
+import { type Member } from "@shared/api/types/members";
+import { useRouter } from "expo-router";
+import { ArrowLeft, Calendar, Edit2, Trash2 } from "lucide-react-native";
+import React, { useState } from "react";
+import { ActivityIndicator, FlatList, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import Toast from "react-native-toast-message";
 
 export default function CreateActivity() {
 	const router = useRouter();
@@ -34,6 +24,9 @@ export default function CreateActivity() {
 	const [members, setMembers] = useState<Member[]>([]);
 	const [editingMember, setEditingMember] = useState<Member | null>(null);
 	const [isCreating, setIsCreating] = useState(false);
+
+	const [deleteMemberModalVisible, setDeleteMemberModalVisible] = useState(false);
+	const [memberToDelete, setMemberToDelete] = useState<{ id: string; name: string } | null>(null);
 
 	const handleAddMember = (firstName: string, lastName: string, nickname: string) => {
 		const newMember: Member = {
@@ -52,17 +45,29 @@ export default function CreateActivity() {
 		}
 	};
 
-	const handleDeleteMember = (id: string) => {
-		Alert.alert("Usuń uczestnika", "Czy na pewno chcesz usunąć tego uczestnika?", [
-			{ text: "Anuluj", style: "cancel" },
-			{
-				text: "Usuń",
-				style: "destructive",
-				onPress: () => {
-					setMembers(members.filter((m) => m.id !== id));
-				},
-			},
-		]);
+	const handleDeleteMember = (id: string, name: string) => {
+		setMemberToDelete({ id, name });
+		setDeleteMemberModalVisible(true);
+	};
+
+	const confirmDeleteMember = () => {
+		if (!memberToDelete) return;
+
+		setMembers(members.filter((m) => m.id !== memberToDelete.id));
+
+		Toast.show({
+			type: "success",
+			text1: "Sukces",
+			text2: "Uczestnik został usunięty",
+		});
+
+		setDeleteMemberModalVisible(false);
+		setMemberToDelete(null);
+	};
+
+	const cancelDeleteMember = () => {
+		setDeleteMemberModalVisible(false);
+		setMemberToDelete(null);
 	};
 
 	const startMemberEdit = (member: Member) => {
@@ -154,10 +159,10 @@ export default function CreateActivity() {
 
 			<View style={styles.memberActions}>
 				<TouchableOpacity onPress={() => startMemberEdit(item)} style={styles.actionButton}>
-					<Edit2 color={colors.textSecondary} size={18} />
+					<Edit2 color={colors.primary} size={18} />
 				</TouchableOpacity>
 
-				<TouchableOpacity onPress={() => handleDeleteMember(item.id)} style={styles.actionButton}>
+				<TouchableOpacity onPress={() => handleDeleteMember(item.id, `${item.first_name} ${item.last_name}`)} style={styles.actionButton}>
 					<Trash2 color={colors.danger} size={18} />
 				</TouchableOpacity>
 			</View>
@@ -259,6 +264,15 @@ export default function CreateActivity() {
 				initialFirstName={editingMember?.first_name}
 				initialLastName={editingMember?.last_name}
 				initialNickname={editingMember?.nickname}
+			/>
+
+			<ConfirmationModal
+				visible={deleteMemberModalVisible}
+				type="danger"
+				title="Usuń uczestnika"
+				message={`Czy na pewno chcesz usunąć uczestnika ${memberToDelete?.name || ""}? Ta operacja jest nieodwracalna.`}
+				onConfirm={confirmDeleteMember}
+				onCancel={cancelDeleteMember}
 			/>
 		</View>
 	);
