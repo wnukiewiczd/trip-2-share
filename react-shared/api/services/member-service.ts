@@ -23,7 +23,7 @@ export async function updateMember(memberId: string, data: MemberRequest) {
 }
 
 export async function deleteMember(memberId: string) {
-	return BackendClient.delete<void>({
+	return BackendClient.delete<Member>({
 		url: ApiEndpoints.Members + memberId,
 	});
 }
