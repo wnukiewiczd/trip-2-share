@@ -1,15 +1,13 @@
-import AddMemberButton from "@/components/buttons/add-member-button";
+import ConfirmationModal from "@/components/modals/confirmation-modal";
 import { useTheme } from "@/theme/theme-provider";
-import { getActivity, updateActivity, deleteActivity } from "@shared/api/services/activity-service";
-import { createMember } from "@shared/api/services/member-service";
+import { deleteActivity, getActivity } from "@shared/api/services/activity-service";
 import { Activity } from "@shared/api/types/activities";
 import { Member } from "@shared/api/types/members";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, Calendar, Edit, Trash2, Users } from "lucide-react-native";
+import { ArrowLeft, Calendar, Users } from "lucide-react-native";
 import React, { useState } from "react";
 import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
-import ConfirmationModal from "@/components/modals/confirmation-modal";
 
 export default function ActivityDetails() {
 	const router = useRouter();
@@ -45,7 +43,7 @@ export default function ActivityDetails() {
 	useFocusEffect(
 		React.useCallback(() => {
 			fetchData();
-		}, [activityId]),
+		}, [activityId])
 	);
 
 	const formatDate = (dateString: string) => {
@@ -78,45 +76,6 @@ export default function ActivityDetails() {
 		}
 	};
 
-	const handleAddMember = async (firstName: string, lastName: string, nickname: string) => {
-		if (!activityId || typeof activityId !== "string" || !activity) return;
-
-		try {
-			const newMember = await createMember({
-				first_name: firstName || undefined,
-				last_name: lastName || undefined,
-				nickname,
-			});
-
-			const updatedMemberIds = [...members.map((m) => m.id), newMember.id];
-
-			await updateActivity(activityId, {
-				title: activity.title,
-				date: activity.date,
-				members_ids: updatedMemberIds,
-			});
-
-			Toast.show({
-				type: "success",
-				text1: "Sukces",
-				text2: "Uczestnik został dodany",
-			});
-
-			fetchData();
-		} catch (error) {
-			console.error("Error adding member:", error);
-			Toast.show({
-				type: "error",
-				text1: "Błąd",
-				text2: "Nie udało się dodać uczestnika",
-			});
-		}
-	};
-
-	const handleDeleteMember = (memberId: string, memberName: string) => {
-		// TODO: TUTAJ Opdpalenie modalu i usuwanie membera
-	};
-
 	const handleEdit = () => {
 		router.push(`/(tabs)/(activities)/${activityId}/edit`);
 	};
@@ -134,10 +93,6 @@ export default function ActivityDetails() {
 					<Text style={styles.memberNickname}>@{item.nickname}</Text>
 				</View>
 			</View>
-
-			<TouchableOpacity onPress={() => handleDeleteMember(item.id, `${item.first_name} ${item.last_name}`)} style={styles.deleteButton}>
-				<Trash2 color={colors.error} size={18} />
-			</TouchableOpacity>
 		</View>
 	);
 
@@ -196,8 +151,6 @@ export default function ActivityDetails() {
 							<Users color={colors.textSecondary} size={20} />
 							<Text style={styles.cardTitle}>Uczestnicy ({members.length})</Text>
 						</View>
-
-						<AddMemberButton onMemberAdd={handleAddMember} />
 					</View>
 
 					{members.length > 0 ? (
@@ -341,12 +294,6 @@ const makeStyles = (colors: any) =>
 			fontSize: 12,
 			color: colors.textSecondary,
 			marginTop: 2,
-		},
-		deleteButton: {
-			padding: 8,
-			minWidth: 34,
-			alignItems: "center",
-			justifyContent: "center",
 		},
 		separator: {
 			height: 1,
