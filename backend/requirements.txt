@@ -9,3 +9,4 @@ pyrebase4
 firebase-admin
 matplotlib
 google-genai
+python-dotenv

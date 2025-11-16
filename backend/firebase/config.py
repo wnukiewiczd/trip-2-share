@@ -1,0 +1,31 @@
+import pyrebase
+import os
+
+
+FIREBASE_API_KEY = os.getenv("FIREBASE_API_KEY")
+FIREBASE_PROJECT_ID = os.getenv("FIREBASE_PROJECT_ID")
+
+FIREBASE_PRIVATE_KEY = os.getenv("FIREBASE_PRIVATE_KEY")
+FIREBASE_CLIENT_EMAIL = os.getenv("FIREBASE_CLIENT_EMAIL")
+
+FIREBASE_AUTH_DOMAIN = os.getenv("FIREBASE_AUTH_DOMAIN")
+FIREBASE_DATABASE_URL = os.getenv("FIREBASE_DATABASE_URL")
+FIREBASE_STORAGE_BUCKET = os.getenv("FIREBASE_STORAGE_BUCKET")
+FIREBASE_MESSAGING_SENDER_ID = os.getenv("FIREBASE_MESSAGING_SENDER_ID")
+FIREBASE_APP_ID = os.getenv("FIREBASE_APP_ID")
+
+
+config={
+    'apiKey': FIREBASE_API_KEY,
+    'authDomain': FIREBASE_AUTH_DOMAIN,
+    'projectId': FIREBASE_PROJECT_ID,
+    'storageBucket': FIREBASE_STORAGE_BUCKET,
+    'messagingSenderId': FIREBASE_MESSAGING_SENDER_ID,
+    'appId': FIREBASE_APP_ID,
+    'measurementId': os.getenv("FIREBASE_MEASUREMENT_ID"),
+    'databaseURL': FIREBASE_DATABASE_URL
+}
+ 
+firebase=pyrebase.initialize_app(config)
+auth = firebase.auth()
+
