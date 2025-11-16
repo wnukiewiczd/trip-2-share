@@ -32,7 +32,6 @@ def firebaseLogout(request):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def auth_ping(request):
-    # request.user -> SimpleFirebaseUser, request.auth -> claims z verifyIdToken
     return Response({
         "uid": getattr(request.user, "uid", None),
         "email": getattr(request.user, "email", None),
