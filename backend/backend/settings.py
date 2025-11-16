@@ -45,7 +45,7 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated'
     ],
-    'UNAUTHENTICATED_USER': None, #w przyszlosci bedzie trzeba dodac autoryzacje przez firebase id token
+    'UNAUTHENTICATED_USER': None,
 }
 
 # Application definition
