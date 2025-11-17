@@ -1,4 +1,4 @@
-import ProductSplitModal from "@/components/modals/product-split-modal";
+import ProductSplitModal, { MemberSplit } from "@/components/modals/product-split-modal";
 import { useTheme } from "@/theme/theme-provider";
 import { getActivity } from "@shared/api/services/activity-service";
 import { getReceipt } from "@shared/api/services/receipt-service";
@@ -10,18 +10,14 @@ import React, { useState } from "react";
 import { ActivityIndicator, Alert, FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
 
-interface ParticipantSplit {
-	[participantId: string]: {
-		percentage: number;
-		quantity: number;
-	};
+enum SplitMode {
+	Equal = "equal",
+	Custom = "custom",
 }
 
 interface SplitData {
-	[productId: string]: ParticipantSplit;
+	[productId: string]: MemberSplit;
 }
-
-type SplitMode = "equal" | "custom";
 
 export default function SplitCosts() {
 	const router = useRouter();
@@ -34,7 +30,7 @@ export default function SplitCosts() {
 	const [products, setProducts] = useState<Product[]>([]);
 	const [loading, setLoading] = useState(true);
 
-	const [splitMode, setSplitMode] = useState<SplitMode>("equal");
+	const [splitMode, setSplitMode] = useState<SplitMode>(SplitMode.Equal);
 	const [splitData, setSplitData] = useState<SplitData>({});
 
 	const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -45,20 +41,9 @@ export default function SplitCosts() {
 			setLoading(true);
 			const [fetchedReceipt, fetchedActivity] = await Promise.all([getReceipt(String(receiptId)), getActivity(String(activityId))]);
 
-			let productsArray: Product[] = [];
-			if (typeof fetchedReceipt.products === "string") {
-				try {
-					productsArray = JSON.parse(fetchedReceipt.products);
-				} catch (e) {
-					productsArray = [];
-				}
-			} else if (Array.isArray(fetchedReceipt.products)) {
-				productsArray = fetchedReceipt.products;
-			}
-
 			setReceipt(fetchedReceipt);
 			setMembers(fetchedActivity.members || []);
-			setProducts(productsArray);
+			setProducts(fetchedReceipt.products);
 		} catch (error) {
 			Toast.show({
 				type: "error",
@@ -77,22 +62,20 @@ export default function SplitCosts() {
 		}, [receiptId, activityId])
 	);
 
-	const calculateParticipantTotal = (participantId: string): number => {
-		if (splitMode === "equal") {
+	const calculateMemberTotal = (memberId: string): number => {
+		if (splitMode === SplitMode.Equal) {
 			const total = (receipt?.total || 0) / members.length;
 			return Math.round(total * 100) / 100;
 		}
 
-		let total = 0;
-		products.forEach((product) => {
-			const productSplit = splitData[product.id] || {};
-			const participantData = productSplit[participantId];
-			if (participantData && participantData.quantity > 0) {
+		const total = products.reduce((total, product) => {
+			const memberData = splitData[product.id]?.[memberId];
+			if (memberData?.quantity > 0) {
 				const costPerUnit = product.price / product.quantity;
-				const participantCost = costPerUnit * participantData.quantity;
-				total += participantCost;
+				total += costPerUnit * memberData.quantity;
 			}
-		});
+			return total;
+		}, 0);
 
 		return Math.round(total * 100) / 100;
 	};
@@ -101,10 +84,8 @@ export default function SplitCosts() {
 		const product = products.find((p) => p.id === productId);
 		if (!product) return false;
 
-		const productSplit = splitData[productId] || {};
-		const assignedQty = Object.values(productSplit).reduce((sum, data) => sum + data.quantity, 0);
-
-		return Math.abs(assignedQty - product.quantity) < 0.01;
+		const assignedQuantity = getAssignedQuantity(productId);
+		return Math.round(assignedQuantity * 100) === Math.round(product.quantity * 100);
 	};
 
 	const getAssignedQuantity = (productId: string): number => {
@@ -122,7 +103,7 @@ export default function SplitCosts() {
 		setSelectedProduct(null);
 	};
 
-	const handleSaveSplit = (productSplitData: ParticipantSplit) => {
+	const handleSaveSplit = (productSplitData: MemberSplit) => {
 		if (!selectedProduct) return;
 
 		setSplitData({ ...splitData, [selectedProduct.id]: productSplitData });
@@ -130,7 +111,7 @@ export default function SplitCosts() {
 	};
 
 	const handleSaveAll = () => {
-		if (splitMode === "custom") {
+		if (splitMode === SplitMode.Custom) {
 			const allSplit = products.every((product) => isProductFullySplit(product.id));
 
 			if (!allSplit) {
@@ -165,39 +146,49 @@ export default function SplitCosts() {
 					<Text style={styles.productName}>{item.name}</Text>
 					{isSplit && (
 						<View style={styles.checkIcon}>
-							<Check color={colors.success} size={16} />
+							<Check color={colors.onPrimary} size={16} />
 						</View>
 					)}
 				</View>
 
 				<View style={styles.productDetails}>
 					<Text style={styles.productQuantity}>
-						{assigned.toFixed(2)} / {item.quantity} szt.
+						{assigned.toFixed(2)} / {item.quantity.toFixed(2)} szt.
 					</Text>
-					<Text style={styles.productPrice}>{item.total}</Text>
+					<Text style={styles.productPrice}>{item.total.toFixed(2)}</Text>
 				</View>
 
-				{!isSplit && (
+				{isSplit ? (
+					<View style={styles.productSuccess}>
+						<Text style={styles.productSuccessText}>Produkt został podzielony</Text>
+					</View>
+				) : (
 					<View style={styles.productWarning}>
-						<Text style={styles.productWarningText}>Nie w pełni podzielono</Text>
+						<Text style={styles.productWarningText}>Ta pozycja nie została jeszcze podzielona</Text>
 					</View>
 				)}
 			</TouchableOpacity>
 		);
 	};
 
-	const renderParticipantSummary = ({ item }: { item: Member }) => {
-		const total = calculateParticipantTotal(item.id);
+	const renderMemberSummary = ({ item }: { item: Member }) => {
+		const total = calculateMemberTotal(item.id);
 
 		return (
 			<View style={styles.summaryItem}>
 				<View style={styles.summaryAvatar}>
 					<Text style={styles.summaryAvatarText}>{item.first_name?.charAt(0).toUpperCase() || item.nickname.charAt(0).toUpperCase()}</Text>
 				</View>
-				<Text style={styles.summaryName}>
-					{item.first_name} {item.last_name}
-				</Text>
-				<Text style={styles.summaryAmount}>{total}</Text>
+				<View style={styles.summaryInfo}>
+					<Text style={styles.summaryName}>
+						{item.first_name} {item.last_name}
+					</Text>
+					<Text style={styles.memberNickname}>@{item.nickname}</Text>
+				</View>
+				<View style={styles.summaryAmountContainer}>
+					<Text style={styles.summaryAmountLabel}>Do zapłaty</Text>
+					<Text style={styles.summaryAmount}>{total.toFixed(2)} zł</Text>
+				</View>
 			</View>
 		);
 	};
@@ -219,8 +210,6 @@ export default function SplitCosts() {
 		);
 	}
 
-	const totalAmount = receipt.total;
-
 	return (
 		<View style={styles.container}>
 			<View style={styles.header}>
@@ -234,33 +223,31 @@ export default function SplitCosts() {
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
 				<View style={styles.section}>
 					<Text style={styles.sectionTitle}>Podsumowanie uczestników</Text>
-					<FlatList data={members} renderItem={renderParticipantSummary} keyExtractor={(item) => item.id} scrollEnabled={false} />
+					<FlatList data={members} renderItem={renderMemberSummary} keyExtractor={(item) => item.id} scrollEnabled={false} />
 				</View>
 
 				<View style={styles.section}>
-					<Text style={styles.sectionTitle}>Sposób podziału</Text>
+					<Text style={styles.sectionTitle}>Sposób podziału paragonu</Text>
 					<View style={styles.splitModeContainer}>
 						<TouchableOpacity
-							style={[styles.splitModeOption, splitMode === "equal" && styles.splitModeOptionActive]}
-							onPress={() => setSplitMode("equal")}
+							style={[styles.splitModeOption, splitMode === SplitMode.Equal && styles.splitModeOptionActive]}
+							onPress={() => setSplitMode(SplitMode.Equal)}
 							activeOpacity={0.7}
 						>
-							<Text style={[styles.splitModeText, splitMode === "equal" && styles.splitModeTextActive]}>Po równo</Text>
-							{splitMode === "equal" && <Text style={styles.splitModeSubtext}>{totalAmount / members.length} / osoba</Text>}
+							<Text style={[styles.splitModeText, splitMode === SplitMode.Equal && styles.splitModeTextActive]}>Równy podział</Text>
 						</TouchableOpacity>
 
 						<TouchableOpacity
-							style={[styles.splitModeOption, splitMode === "custom" && styles.splitModeOptionActive]}
-							onPress={() => setSplitMode("custom")}
+							style={[styles.splitModeOption, splitMode === SplitMode.Custom && styles.splitModeOptionActive]}
+							onPress={() => setSplitMode(SplitMode.Custom)}
 							activeOpacity={0.7}
 						>
-							<Text style={[styles.splitModeText, splitMode === "custom" && styles.splitModeTextActive]}>Niestandardowo</Text>
-							{splitMode === "custom" && <Text style={styles.splitModeSubtext}>Wybierz produkty</Text>}
+							<Text style={[styles.splitModeText, splitMode === SplitMode.Custom && styles.splitModeTextActive]}>Ręczny podział</Text>
 						</TouchableOpacity>
 					</View>
 				</View>
 
-				{splitMode === "custom" && (
+				{splitMode === SplitMode.Custom && (
 					<View style={styles.section}>
 						<Text style={styles.sectionTitle}>Produkty do podziału</Text>
 						{products.length > 0 ? (
@@ -281,7 +268,7 @@ export default function SplitCosts() {
 			<ProductSplitModal
 				visible={modalVisible}
 				product={selectedProduct}
-				participants={members}
+				members={members}
 				initialSplit={selectedProduct ? splitData[selectedProduct.id] || {} : {}}
 				onClose={closeSplitModal}
 				onSave={handleSaveSplit}
@@ -366,12 +353,6 @@ const makeStyles = (colors: any) =>
 		splitModeTextActive: {
 			color: colors.onPrimary,
 		},
-		splitModeSubtext: {
-			fontSize: 12,
-			color: colors.onPrimary,
-			marginTop: 4,
-			opacity: 0.9,
-		},
 		productCard: {
 			backgroundColor: colors.background,
 			borderRadius: 12,
@@ -382,7 +363,7 @@ const makeStyles = (colors: any) =>
 		},
 		productCardComplete: {
 			borderColor: colors.success,
-			backgroundColor: colors.successBackground || colors.success + "20",
+			backgroundColor: colors.success + "20",
 		},
 		productHeader: {
 			flexDirection: "row",
@@ -411,7 +392,7 @@ const makeStyles = (colors: any) =>
 		},
 		productQuantity: {
 			fontSize: 14,
-			color: colors.secondary,
+			color: colors.textSecondary,
 		},
 		productPrice: {
 			fontSize: 14,
@@ -427,6 +408,17 @@ const makeStyles = (colors: any) =>
 		productWarningText: {
 			fontSize: 12,
 			color: colors.error,
+			fontWeight: "500",
+		},
+		productSuccess: {
+			marginTop: 8,
+			paddingTop: 8,
+			borderTopWidth: 1,
+			borderTopColor: colors.border,
+		},
+		productSuccessText: {
+			fontSize: 12,
+			color: colors.success,
 			fontWeight: "500",
 		},
 		summaryItem: {
@@ -453,10 +445,26 @@ const makeStyles = (colors: any) =>
 			fontWeight: "600",
 			color: "#FFFFFF",
 		},
-		summaryName: {
+		summaryInfo: {
 			flex: 1,
+		},
+		summaryName: {
 			fontSize: 16,
+			fontWeight: "600",
 			color: colors.text,
+			marginBottom: 2,
+		},
+		memberNickname: {
+			fontSize: 14,
+			color: colors.textSecondary,
+		},
+		summaryAmountContainer: {
+			alignItems: "flex-end",
+		},
+		summaryAmountLabel: {
+			fontSize: 12,
+			color: colors.textSecondary,
+			marginBottom: 2,
 		},
 		summaryAmount: {
 			fontSize: 16,

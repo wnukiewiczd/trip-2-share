@@ -2,7 +2,7 @@ import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
 import { Member } from "@shared/api/types/members";
 import { Product } from "@shared/api/types/receipts";
-import { Check } from "lucide-react-native";
+import { Check, RotateCcw } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
 import { Alert, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 
@@ -11,8 +11,8 @@ enum SplitMethod {
 	QUANTITY = "quantity",
 }
 
-interface ParticipantSplit {
-	[participantId: string]: {
+export interface MemberSplit {
+	[memberId: string]: {
 		percentage: number;
 		quantity: number;
 	};
@@ -21,23 +21,23 @@ interface ParticipantSplit {
 interface ProductSplitModalProps {
 	visible: boolean;
 	product: Product | null;
-	participants: Member[];
-	initialSplit: ParticipantSplit;
+	members: Member[];
+	initialSplit: MemberSplit;
 	onClose: () => void;
-	onSave: (splitData: ParticipantSplit) => void;
+	onSave: (splitData: MemberSplit) => void;
 }
 
-export default function ProductSplitModal({ visible, product, participants, initialSplit, onClose, onSave }: ProductSplitModalProps) {
+export default function ProductSplitModal({ visible, product, members, initialSplit, onClose, onSave }: ProductSplitModalProps) {
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
 
 	const [splitMethod, setSplitMethod] = useState<SplitMethod>(SplitMethod.PERCENTAGE);
-	const [tempSplit, setTempSplit] = useState<ParticipantSplit>({});
+	const [tempSplit, setTempSplit] = useState<MemberSplit>({});
 
 	const [wasManuallyEdited, setWasManuallyEdited] = useState(false);
 
 	const [editingValues, setEditingValues] = useState<{
-		[participantId: string]: { percentageText: string; quantityText: string };
+		[memberId: string]: { percentageText: string; quantityText: string };
 	}>({});
 
 	useEffect(() => {
@@ -57,16 +57,16 @@ export default function ProductSplitModal({ visible, product, participants, init
 		}
 	}, [visible, product]);
 
-	const handlePercentageChange = (participantId: string, value: string) => {
+	const handlePercentageChange = (memberId: string, value: string) => {
 		setWasManuallyEdited(true);
 
 		if (value === "") {
 			const newSplit = { ...tempSplit };
-			newSplit[participantId] = { percentage: 0, quantity: 0 };
+			newSplit[memberId] = { percentage: 0, quantity: 0 };
 			setTempSplit(newSplit);
 			setEditingValues({
 				...editingValues,
-				[participantId]: {
+				[memberId]: {
 					percentageText: "",
 					quantityText: "0.00",
 				},
@@ -82,7 +82,7 @@ export default function ProductSplitModal({ visible, product, participants, init
 		const roundedValue = Math.round(validValue * 100) / 100;
 
 		const currentTotal = Object.entries(tempSplit)
-			.filter(([id]) => id !== participantId)
+			.filter(([id]) => id !== memberId)
 			.reduce((sum, [, data]) => {
 				return sum + Math.round(data.percentage * 100) / 100;
 			}, 0);
@@ -99,28 +99,28 @@ export default function ProductSplitModal({ visible, product, participants, init
 		const roundedQuantity = Math.round(quantity * 100) / 100;
 
 		const newSplit = { ...tempSplit };
-		newSplit[participantId] = { percentage: roundedValue, quantity: roundedQuantity };
+		newSplit[memberId] = { percentage: roundedValue, quantity: roundedQuantity };
 
 		setTempSplit(newSplit);
 		setEditingValues({
 			...editingValues,
-			[participantId]: {
+			[memberId]: {
 				percentageText: value,
 				quantityText: roundedQuantity.toFixed(2),
 			},
 		});
 	};
 
-	const handleQuantityChange = (participantId: string, value: string) => {
+	const handleQuantityChange = (memberId: string, value: string) => {
 		setWasManuallyEdited(true);
 
 		if (value === "") {
 			const newSplit = { ...tempSplit };
-			newSplit[participantId] = { percentage: 0, quantity: 0 };
+			newSplit[memberId] = { percentage: 0, quantity: 0 };
 			setTempSplit(newSplit);
 			setEditingValues({
 				...editingValues,
-				[participantId]: {
+				[memberId]: {
 					percentageText: "0.00",
 					quantityText: "",
 				},
@@ -136,7 +136,7 @@ export default function ProductSplitModal({ visible, product, participants, init
 		const roundedValue = Math.round(validValue * 100) / 100;
 
 		const currentTotal = Object.entries(tempSplit)
-			.filter(([id]) => id !== participantId)
+			.filter(([id]) => id !== memberId)
 			.reduce((sum, [, data]) => {
 				return sum + Math.round(data.quantity * 100) / 100;
 			}, 0);
@@ -153,34 +153,56 @@ export default function ProductSplitModal({ visible, product, participants, init
 		const roundedPercentage = Math.round(percentage * 100) / 100;
 
 		const newSplit = { ...tempSplit };
-		newSplit[participantId] = { percentage: roundedPercentage, quantity: roundedValue };
+		newSplit[memberId] = { percentage: roundedPercentage, quantity: roundedValue };
 
 		setTempSplit(newSplit);
 		setEditingValues({
 			...editingValues,
-			[participantId]: {
+			[memberId]: {
 				percentageText: roundedPercentage.toFixed(2),
 				quantityText: value,
 			},
 		});
 	};
 
-	const toggleParticipant = (participantId: string) => {
+	const toggleMember = (memberId: string) => {
 		if (!product) return;
 
-		if (tempSplit[participantId] !== undefined) {
+		if (tempSplit[memberId] !== undefined) {
 			const newSplit = { ...tempSplit };
-			delete newSplit[participantId];
+			delete newSplit[memberId];
 
 			const newEditingValues = { ...editingValues };
-			delete newEditingValues[participantId];
-			setEditingValues(newEditingValues);
+			delete newEditingValues[memberId];
 
-			if (Object.keys(newSplit).length === 0) {
+			const remainingMembers = Object.keys(newSplit);
+
+			if (remainingMembers.length === 0) {
 				setWasManuallyEdited(false);
-			}
+				setEditingValues({});
+				setTempSplit({});
+			} else if (wasManuallyEdited) {
+				const assignedPercentage = Object.values(newSplit).reduce((sum, data) => sum + data.percentage, 0);
+				const assignedQuantity = Object.values(newSplit).reduce((sum, data) => sum + data.quantity, 0);
 
-			setTempSplit(newSplit);
+				const remainingPercentage = Math.max(0, Math.round((100 - assignedPercentage) * 100) / 100);
+				const remainingQuantity = Math.max(0, Math.round((product.quantity - assignedQuantity) * 100) / 100);
+
+				const firstMemberId = remainingMembers[0];
+				newSplit[firstMemberId].percentage = Math.round((newSplit[firstMemberId].percentage + remainingPercentage) * 100) / 100;
+				newSplit[firstMemberId].quantity = Math.round((newSplit[firstMemberId].quantity + remainingQuantity) * 100) / 100;
+
+				newEditingValues[firstMemberId] = {
+					percentageText: newSplit[firstMemberId].percentage.toFixed(2),
+					quantityText: newSplit[firstMemberId].quantity.toFixed(2),
+				};
+
+				setEditingValues(newEditingValues);
+				setTempSplit(newSplit);
+			} else {
+				setEditingValues(newEditingValues);
+				setTempSplit(newSplit);
+			}
 		} else {
 			const newSplit = { ...tempSplit };
 
@@ -191,31 +213,31 @@ export default function ProductSplitModal({ visible, product, participants, init
 				const remainingPercentage = Math.max(0, Math.round((100 - assignedPercentage) * 100) / 100);
 				const remainingQuantity = Math.max(0, Math.round((product.quantity - assignedQuantity) * 100) / 100);
 
-				newSplit[participantId] = {
+				newSplit[memberId] = {
 					percentage: remainingPercentage,
 					quantity: remainingQuantity,
 				};
 
 				setEditingValues({
 					...editingValues,
-					[participantId]: {
+					[memberId]: {
 						percentageText: remainingPercentage.toFixed(2),
 						quantityText: remainingQuantity.toFixed(2),
 					},
 				});
 			} else {
-				newSplit[participantId] = { percentage: 0, quantity: 0 };
+				newSplit[memberId] = { percentage: 0, quantity: 0 };
 
-				const allParticipants = Object.keys(newSplit);
-				const percentagePerPerson = Math.round((100 / allParticipants.length) * 100) / 100;
-				const quantityPerPerson = Math.round((product.quantity / allParticipants.length) * 100) / 100;
+				const allMembers = Object.keys(newSplit);
+				const percentagePerPerson = Math.round((100 / allMembers.length) * 100) / 100;
+				const quantityPerPerson = Math.round((product.quantity / allMembers.length) * 100) / 100;
 
 				const newEditingValues = { ...editingValues };
 
-				allParticipants.forEach((id, index) => {
-					if (index === allParticipants.length - 1) {
-						const assignedPercentage = percentagePerPerson * (allParticipants.length - 1);
-						const assignedQuantity = quantityPerPerson * (allParticipants.length - 1);
+				allMembers.forEach((id, index) => {
+					if (index === allMembers.length - 1) {
+						const assignedPercentage = percentagePerPerson * (allMembers.length - 1);
+						const assignedQuantity = quantityPerPerson * (allMembers.length - 1);
 
 						const finalPercentage = Math.round((100 - assignedPercentage) * 100) / 100;
 						const finalQuantity = Math.round((product.quantity - assignedQuantity) * 100) / 100;
@@ -249,6 +271,12 @@ export default function ProductSplitModal({ visible, product, participants, init
 		}
 	};
 
+	const handleReset = () => {
+		setTempSplit({});
+		setEditingValues({});
+		setWasManuallyEdited(false);
+	};
+
 	const handleSave = () => {
 		onSave(tempSplit);
 		onClose();
@@ -273,11 +301,15 @@ export default function ProductSplitModal({ visible, product, participants, init
 					<View style={styles.modalHeader}>
 						<View>
 							<Text style={styles.modalTitle}>{product.name}</Text>
-							<Text style={styles.modalSubtitle}>Ilość: {product.quantity} szt.</Text>
+							<Text style={styles.modalSubtitle}>Ilość: {product.quantity.toFixed(2)} szt.</Text>
 						</View>
 						<TouchableOpacity onPress={onClose}>
 							<Text style={styles.closeButton}>✕</Text>
 						</TouchableOpacity>
+					</View>
+
+					<View style={styles.sectionHeader}>
+						<Text style={styles.modalSectionTitle}>Wybierz sposób podziału pozycji paragonu</Text>
 					</View>
 
 					<View style={styles.switchContainer}>
@@ -285,82 +317,83 @@ export default function ProductSplitModal({ visible, product, participants, init
 							style={[styles.switchOption, splitMethod === SplitMethod.PERCENTAGE && styles.switchOptionActive]}
 							onPress={() => setSplitMethod(SplitMethod.PERCENTAGE)}
 						>
-							<Text style={[styles.switchText, splitMethod === SplitMethod.PERCENTAGE && styles.switchTextActive]}>Procent</Text>
+							<Text style={[styles.switchText, splitMethod === SplitMethod.PERCENTAGE && styles.switchTextActive]}>Procentowy</Text>
 						</TouchableOpacity>
 						<TouchableOpacity
 							style={[styles.switchOption, splitMethod === SplitMethod.QUANTITY && styles.switchOptionActive]}
 							onPress={() => setSplitMethod(SplitMethod.QUANTITY)}
 						>
-							<Text style={[styles.switchText, splitMethod === SplitMethod.QUANTITY && styles.switchTextActive]}>Ilość</Text>
+							<Text style={[styles.switchText, splitMethod === SplitMethod.QUANTITY && styles.switchTextActive]}>Sztuki</Text>
 						</TouchableOpacity>
 					</View>
 
 					<ScrollView style={styles.modalContent}>
 						<Text style={styles.modalSectionTitle}>Wybierz uczestników i określ podział:</Text>
 
-						{participants.map((participant) => {
-							const isSelected = tempSplit[participant.id] !== undefined;
-							const data = tempSplit[participant.id] || { percentage: 0, quantity: 0 };
-							const editingData = editingValues[participant.id] || {
+						{members.map((member) => {
+							const isSelected = tempSplit[member.id] !== undefined;
+							const data = tempSplit[member.id] || { percentage: 0, quantity: 0 };
+							const editingData = editingValues[member.id] || {
 								percentageText: "0.00",
 								quantityText: "0.00",
 							};
 
 							return (
-								<View key={participant.id} style={styles.participantRow}>
-									<TouchableOpacity style={styles.participantCheckbox} onPress={() => toggleParticipant(participant.id)}>
+								<View key={member.id} style={styles.memberRow}>
+									<TouchableOpacity style={styles.memberCheckbox} onPress={() => toggleMember(member.id)}>
 										<View style={[styles.checkbox, isSelected && styles.checkboxChecked]}>
 											{isSelected && <Check color="#FFFFFF" size={16} />}
 										</View>
-										<Text style={styles.participantName}>
-											{participant.first_name} {participant.last_name}
+										<Text style={styles.memberName}>
+											{member.first_name} {member.last_name}
 										</Text>
 									</TouchableOpacity>
 
 									{isSelected && (
 										<View style={styles.inputContainer}>
-											<View style={styles.inputGroup}>
-												<TextInput
-													style={[styles.input, splitMethod === SplitMethod.PERCENTAGE ? styles.inputEditable : styles.inputDisabled]}
-													value={editingData.percentageText}
-													onChangeText={(value) => handlePercentageChange(participant.id, value)}
-													onBlur={() => {
-														setEditingValues({
-															...editingValues,
-															[participant.id]: {
-																...editingValues[participant.id],
-																percentageText: data.percentage.toFixed(2),
-															},
-														});
-													}}
-													keyboardType="decimal-pad"
-													editable={splitMethod === SplitMethod.PERCENTAGE}
-													placeholder="0.00"
-													placeholderTextColor={colors.placeholder}
-												/>
-												<Text style={styles.inputLabel}>%</Text>
-											</View>
-											<View style={styles.inputGroup}>
-												<TextInput
-													style={[styles.input, splitMethod === SplitMethod.QUANTITY ? styles.inputEditable : styles.inputDisabled]}
-													value={editingData.quantityText}
-													onChangeText={(value) => handleQuantityChange(participant.id, value)}
-													onBlur={() => {
-														setEditingValues({
-															...editingValues,
-															[participant.id]: {
-																...editingValues[participant.id],
-																quantityText: data.quantity.toFixed(2),
-															},
-														});
-													}}
-													keyboardType="decimal-pad"
-													editable={splitMethod === SplitMethod.QUANTITY}
-													placeholder="0.00"
-													placeholderTextColor={colors.placeholder}
-												/>
-												<Text style={styles.inputLabel}>szt.</Text>
-											</View>
+											{splitMethod === SplitMethod.PERCENTAGE ? (
+												<View style={styles.inputGroup}>
+													<TextInput
+														style={styles.input}
+														value={editingData.percentageText}
+														onChangeText={(value) => handlePercentageChange(member.id, value)}
+														onBlur={() => {
+															setEditingValues({
+																...editingValues,
+																[member.id]: {
+																	...editingValues[member.id],
+																	percentageText: data.percentage.toFixed(2),
+																},
+															});
+														}}
+														keyboardType="decimal-pad"
+														placeholder="0.00"
+														placeholderTextColor={colors.placeholder}
+													/>
+													<Text style={styles.inputUnit}>%</Text>
+												</View>
+											) : (
+												<View style={styles.inputGroup}>
+													<TextInput
+														style={styles.input}
+														value={editingData.quantityText}
+														onChangeText={(value) => handleQuantityChange(member.id, value)}
+														onBlur={() => {
+															setEditingValues({
+																...editingValues,
+																[member.id]: {
+																	...editingValues[member.id],
+																	quantityText: data.quantity.toFixed(2),
+																},
+															});
+														}}
+														keyboardType="decimal-pad"
+														placeholder="0.00"
+														placeholderTextColor={colors.placeholder}
+													/>
+													<Text style={styles.inputUnit}>szt.</Text>
+												</View>
+											)}
 										</View>
 									)}
 								</View>
@@ -371,16 +404,15 @@ export default function ProductSplitModal({ visible, product, participants, init
 							<View style={styles.summaryRow}>
 								<Text style={styles.modalSummaryLabel}>Przypisano:</Text>
 								<Text style={styles.modalSummaryValue}>
-									{getTotalPercentage().toFixed(2)}% / {getTotalQuantity().toFixed(2)} szt.
-								</Text>
-							</View>
-							<View style={styles.summaryRow}>
-								<Text style={styles.modalSummaryLabel}>Pozostało:</Text>
-								<Text style={styles.modalSummaryValue}>
-									{(100 - getTotalPercentage()).toFixed(2)}% / {(product.quantity - getTotalQuantity()).toFixed(2)} szt.
+									{splitMethod === SplitMethod.PERCENTAGE ? `${getTotalPercentage().toFixed(2)}%` : `${getTotalQuantity().toFixed(2)} szt.`}
 								</Text>
 							</View>
 						</View>
+
+						<TouchableOpacity style={styles.resetButton} onPress={handleReset}>
+							<RotateCcw color={colors.error} size={18} />
+							<Text style={styles.resetButtonText}>Resetuj podział</Text>
+						</TouchableOpacity>
 					</ScrollView>
 
 					<View style={styles.modalFooter}>
@@ -433,9 +465,15 @@ const makeStyles = (colors: ThemePallete) =>
 			fontSize: 24,
 			color: colors.textSecondary,
 		},
+		sectionHeader: {
+			paddingHorizontal: 20,
+			paddingTop: 16,
+			paddingBottom: 8,
+		},
 		switchContainer: {
 			flexDirection: "row",
-			margin: 16,
+			marginHorizontal: 16,
+			marginBottom: 8,
 			backgroundColor: colors.background,
 			borderRadius: 8,
 			padding: 4,
@@ -468,10 +506,10 @@ const makeStyles = (colors: ThemePallete) =>
 			color: colors.textSecondary,
 			marginBottom: 16,
 		},
-		participantRow: {
+		memberRow: {
 			marginBottom: 16,
 		},
-		participantCheckbox: {
+		memberCheckbox: {
 			flexDirection: "row",
 			alignItems: "center",
 			marginBottom: 8,
@@ -490,43 +528,35 @@ const makeStyles = (colors: ThemePallete) =>
 			backgroundColor: colors.primary,
 			borderColor: colors.primary,
 		},
-		participantName: {
+		memberName: {
 			fontSize: 16,
 			color: colors.text,
 		},
 		inputContainer: {
-			flexDirection: "row",
 			marginLeft: 36,
-			gap: 12,
 		},
 		inputGroup: {
 			flexDirection: "row",
 			alignItems: "center",
-			flex: 1,
+			borderWidth: 1,
+			borderColor: colors.primary,
+			borderRadius: 8,
+			backgroundColor: colors.background,
+			paddingRight: 12,
 		},
 		input: {
 			flex: 1,
 			height: 44,
-			borderWidth: 1,
-			borderRadius: 8,
 			paddingHorizontal: 12,
 			fontSize: 16,
 			color: colors.text,
-			marginRight: 8,
 		},
-		inputEditable: {
-			borderColor: colors.primary,
-			backgroundColor: colors.background,
-		},
-		inputDisabled: {
-			borderColor: colors.border,
-			backgroundColor: colors.disabled,
+		inputUnit: {
+			fontSize: 16,
+			fontWeight: "600",
 			color: colors.textSecondary,
-		},
-		inputLabel: {
-			fontSize: 14,
-			color: colors.textSecondary,
-			minWidth: 30,
+			minWidth: 40,
+			textAlign: "right",
 		},
 		modalSummary: {
 			backgroundColor: colors.background,
@@ -540,7 +570,6 @@ const makeStyles = (colors: ThemePallete) =>
 			flexDirection: "row",
 			justifyContent: "space-between",
 			alignItems: "center",
-			marginBottom: 8,
 		},
 		modalSummaryLabel: {
 			fontSize: 16,
@@ -548,9 +577,27 @@ const makeStyles = (colors: ThemePallete) =>
 			color: colors.textSecondary,
 		},
 		modalSummaryValue: {
-			fontSize: 16,
+			fontSize: 18,
 			fontWeight: "700",
 			color: colors.text,
+		},
+		resetButton: {
+			flexDirection: "row",
+			alignItems: "center",
+			justifyContent: "center",
+			gap: 8,
+			marginTop: 16,
+			paddingVertical: 12,
+			paddingHorizontal: 16,
+			borderRadius: 8,
+			borderWidth: 1,
+			borderColor: colors.error,
+			backgroundColor: colors.background,
+		},
+		resetButtonText: {
+			fontSize: 14,
+			fontWeight: "600",
+			color: colors.error,
 		},
 		modalFooter: {
 			flexDirection: "row",

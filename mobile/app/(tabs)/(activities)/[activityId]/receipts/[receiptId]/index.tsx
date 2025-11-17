@@ -13,7 +13,7 @@ import Toast from "react-native-toast-message";
 
 export default function ReceiptDetails() {
 	const router = useRouter();
-	const { activityId, receiptId } = useLocalSearchParams();
+	const { activityId, receiptId, logged_as_member } = useLocalSearchParams();
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
 
@@ -71,11 +71,25 @@ export default function ReceiptDetails() {
 	};
 
 	const handleSplitCosts = () => {
-		router.push(`/(tabs)/(activities)/${activityId}/receipts/${receiptId}/split`);
+		router.push({
+			pathname: `/(tabs)/(activities)/[activityId]/receipts/[receiptId]/split`,
+			params: {
+				activityId: String(activityId),
+				receiptId: String(receiptId),
+				logged_as_member: String(logged_as_member),
+			},
+		});
 	};
 
 	const handleEdit = () => {
-		router.push(`/(tabs)/(activities)/${activityId}/receipts/${receiptId}/edit`);
+		router.push({
+			pathname: `/(tabs)/(activities)/[activityId]/receipts/[receiptId]/edit`,
+			params: {
+				activityId: String(activityId),
+				receiptId: String(receiptId),
+				logged_as_member: String(logged_as_member),
+			},
+		});
 	};
 
 	const handleDeleteReceipt = async () => {
@@ -89,7 +103,6 @@ export default function ReceiptDetails() {
 			setDeleteModalVisible(false);
 			router.back();
 		} catch (error) {
-			console.error("Error deleting receipt:", error);
 			Toast.show({
 				type: "error",
 				text1: "Błąd",
