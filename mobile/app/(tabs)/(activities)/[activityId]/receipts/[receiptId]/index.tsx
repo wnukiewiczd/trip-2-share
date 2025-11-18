@@ -1,19 +1,19 @@
-import React, { useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, FlatList, ActivityIndicator } from "react-native";
-import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router";
-import { ArrowLeft, Calendar, User, Split, Store } from "lucide-react-native";
+import ConfirmationModal from "@/components/modals/confirmation-modal";
 import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
-import { getReceipt, deleteReceipt } from "@shared/api/services/receipt-service";
 import { getActivity } from "@shared/api/services/activity-service";
-import { Receipt, Product } from "@shared/api/types/receipts";
+import { deleteReceipt, getReceipt } from "@shared/api/services/receipt-service";
 import { Member } from "@shared/api/types/members";
+import { Product, Receipt } from "@shared/api/types/receipts";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { ArrowLeft, Calendar, Split, User, Store } from "lucide-react-native";
+import React, { useState } from "react";
+import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
-import ConfirmationModal from "@/components/modals/confirmation-modal";
 
 export default function ReceiptDetails() {
 	const router = useRouter();
-	const { activityId, receiptId } = useLocalSearchParams();
+	const { activityId, receiptId, logged_as_member } = useLocalSearchParams();
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
 
@@ -71,11 +71,25 @@ export default function ReceiptDetails() {
 	};
 
 	const handleSplitCosts = () => {
-		router.push(`/(tabs)/(activities)/${activityId}/receipts/${receiptId}/split`);
+		router.push({
+			pathname: `/(tabs)/(activities)/[activityId]/receipts/[receiptId]/split`,
+			params: {
+				activityId: String(activityId),
+				receiptId: String(receiptId),
+				logged_as_member: String(logged_as_member),
+			},
+		});
 	};
 
 	const handleEdit = () => {
-		router.push(`/(tabs)/(activities)/${activityId}/receipts/${receiptId}/edit`);
+		router.push({
+			pathname: `/(tabs)/(activities)/[activityId]/receipts/[receiptId]/edit`,
+			params: {
+				activityId: String(activityId),
+				receiptId: String(receiptId),
+				logged_as_member: String(logged_as_member),
+			},
+		});
 	};
 
 	const handleDeleteReceipt = async () => {
@@ -89,7 +103,6 @@ export default function ReceiptDetails() {
 			setDeleteModalVisible(false);
 			router.back();
 		} catch (error) {
-			console.error("Error deleting receipt:", error);
 			Toast.show({
 				type: "error",
 				text1: "Błąd",
@@ -203,17 +216,14 @@ export default function ReceiptDetails() {
 								<User color={colors.textSecondary} size={16} />
 								<Text style={styles.detailLabelText}>Zapłacił</Text>
 							</View>
-
-							<View style={styles.detailItem}>
-								<Text style={styles.detailValue}>{getPayerName()}</Text>
-							</View>
+							<Text style={styles.detailValue}>{getPayerName()}</Text>
 						</View>
 					</View>
 				</View>
 
 				<TouchableOpacity style={styles.splitButton} onPress={handleSplitCosts} activeOpacity={0.7}>
 					<Split color={colors.onPrimary} size={18} />
-					<Text style={styles.splitButtonText}>Podziel koszty</Text>
+					<Text style={styles.splitButtonText}>Podział kosztów</Text>
 				</TouchableOpacity>
 
 				<View style={styles.card}>
