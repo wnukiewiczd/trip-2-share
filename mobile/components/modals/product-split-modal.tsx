@@ -1,5 +1,6 @@
 import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
+import { handleNumericInput } from "@/utils/helpers/form-helper-methods";
 import { Member } from "@shared/api/types/members";
 import { Product } from "@shared/api/types/receipts";
 import { Check, RotateCcw } from "lucide-react-native";
@@ -91,7 +92,13 @@ export default function ProductSplitModal({ visible, product, members, initialSp
 		const maxAllowed = Math.round((100 - roundedTotal) * 100) / 100;
 
 		if (roundedValue > maxAllowed + 0.005) {
-			Alert.alert("Błąd", `Maksymalny procent: ${maxAllowed.toFixed(2)}%`);
+			Alert.alert(
+				"Błąd",
+				`Maksymalny procent: ${maxAllowed.toLocaleString("pl-PL", {
+					minimumFractionDigits: 2,
+					maximumFractionDigits: 2,
+				})}%`
+			);
 			return;
 		}
 
@@ -355,7 +362,7 @@ export default function ProductSplitModal({ visible, product, members, initialSp
 												<View style={styles.inputGroup}>
 													<TextInput
 														style={styles.input}
-														value={editingData.percentageText}
+														value={handleNumericInput(editingData.percentageText?.toString() || "")}
 														onChangeText={(value) => handlePercentageChange(member.id, value)}
 														onBlur={() => {
 															setEditingValues({
@@ -367,7 +374,7 @@ export default function ProductSplitModal({ visible, product, members, initialSp
 															});
 														}}
 														keyboardType="decimal-pad"
-														placeholder="0.00"
+														placeholder="0,00"
 														placeholderTextColor={colors.placeholder}
 													/>
 													<Text style={styles.inputUnit}>%</Text>
@@ -376,7 +383,7 @@ export default function ProductSplitModal({ visible, product, members, initialSp
 												<View style={styles.inputGroup}>
 													<TextInput
 														style={styles.input}
-														value={editingData.quantityText}
+														value={handleNumericInput(editingData.quantityText?.toString() || "")}
 														onChangeText={(value) => handleQuantityChange(member.id, value)}
 														onBlur={() => {
 															setEditingValues({
@@ -404,7 +411,15 @@ export default function ProductSplitModal({ visible, product, members, initialSp
 							<View style={styles.summaryRow}>
 								<Text style={styles.modalSummaryLabel}>Przypisano:</Text>
 								<Text style={styles.modalSummaryValue}>
-									{splitMethod === SplitMethod.PERCENTAGE ? `${getTotalPercentage().toFixed(2)}%` : `${getTotalQuantity().toFixed(2)} szt.`}
+									{splitMethod === SplitMethod.PERCENTAGE
+										? `${getTotalPercentage().toLocaleString("pl-PL", {
+												minimumFractionDigits: 2,
+												maximumFractionDigits: 2,
+										  })}%`
+										: `${getTotalQuantity().toLocaleString("pl-PL", {
+												minimumFractionDigits: 2,
+												maximumFractionDigits: 2,
+										  })} szt.`}
 								</Text>
 							</View>
 						</View>
