@@ -24,22 +24,41 @@ export default function ReceiptPercentageSplitView({ members, totalAmount, initi
 
 	const [percentages, setPercentages] = useState<PercentageSplitData>({});
 	const [editingValues, setEditingValues] = useState<{ [memberId: string]: string }>({});
+	const [changesMade, setChangesMade] = useState<boolean>(false);
 
 	useEffect(() => {
-		const isInitialEmpty = Object.keys(initialPercentages).length === 0;
+		setPercentages(initialPercentages);
 
-		if (isInitialEmpty) {
-			handleSplitEqually();
-		} else {
-			setPercentages(initialPercentages);
+		const newEditingValues: { [memberId: string]: string } = {};
+		Object.entries(initialPercentages).forEach(([id, percentage]) => {
+			newEditingValues[id] = handleNumericInput(parseNumberToDB(percentage).toFixed(2));
+		});
+		setEditingValues(newEditingValues);
+	}, [members, initialPercentages]);
 
-			const newEditingValues: { [memberId: string]: string } = {};
-			Object.entries(initialPercentages).forEach(([id, percentage]) => {
-				newEditingValues[id] = handleNumericInput(parseNumberToDB(percentage).toFixed(2));
-			});
-			setEditingValues(newEditingValues);
+	const checkIfSplitsDiffer = (splitA: PercentageSplitData, splitB: PercentageSplitData) => {
+		const membersA = Object.keys(splitA);
+		const membersB = Object.keys(splitB);
+		if (membersA.length !== membersB.length) {
+			return true;
 		}
-	}, [members.length]);
+
+		for (const memberId of membersA) {
+			if (!membersB.includes(memberId) || splitA[memberId] !== splitB[memberId]) {
+				return true;
+			}
+		}
+
+		return false;
+	};
+
+	useEffect(() => {
+		if (checkIfSplitsDiffer(percentages, initialPercentages)) {
+			setChangesMade(true);
+		} else {
+			setChangesMade(false);
+		}
+	}, [percentages]);
 
 	const handlePercentageChange = (memberId: string, value: string) => {
 		const formattedValue = handleNumericInput(value);
@@ -83,6 +102,7 @@ export default function ReceiptPercentageSplitView({ members, totalAmount, initi
 	};
 
 	const handleApply = () => {
+		setChangesMade(true);
 		onApply(percentages);
 	};
 
@@ -96,12 +116,12 @@ export default function ReceiptPercentageSplitView({ members, totalAmount, initi
 
 	return (
 		<ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+			<Text style={styles.sectionTitle}>Określ podział procentowy dla każdego uczestnika:</Text>
+
 			<TouchableOpacity style={styles.splitEquallyButton} onPress={handleSplitEqually}>
 				<Users color={colors.primary} size={18} />
 				<Text style={styles.splitEquallyButtonText}>Podziel równo między wszystkich</Text>
 			</TouchableOpacity>
-
-			<Text style={styles.sectionTitle}>Określ podział procentowy dla każdego uczestnika:</Text>
 
 			{members.map((member) => {
 				const percentage = percentages[member.id] || 0;
@@ -153,8 +173,12 @@ export default function ReceiptPercentageSplitView({ members, totalAmount, initi
 
 			<AssignedSplitDisplay assignedValue={totalPercentage} maxValue={100} unit="%" />
 
-			<TouchableOpacity style={[styles.applyButton, !isValid && styles.applyButtonDisabled]} onPress={handleApply} disabled={!isValid}>
-				<Text style={[styles.applyButtonText, !isValid && styles.applyButtonTextDisabled]}>Zastosuj podział</Text>
+			<TouchableOpacity
+				style={[styles.applyButton, (!isValid || !changesMade) && styles.applyButtonDisabled]}
+				onPress={handleApply}
+				disabled={!isValid || !changesMade}
+			>
+				<Text style={[styles.applyButtonText, (!isValid || !changesMade) && styles.applyButtonTextDisabled]}>Zastosuj podział</Text>
 			</TouchableOpacity>
 		</ScrollView>
 	);

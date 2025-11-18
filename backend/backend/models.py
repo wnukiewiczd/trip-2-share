@@ -91,10 +91,11 @@ class Payment(models.Model):
 class Split(models.Model):
     id = models.CharField(primary_key=True, default=uuid.uuid4, editable=False, max_length=36)
     receipt = models.ForeignKey('Receipt', on_delete=models.CASCADE)
-    product_id = models.CharField(max_length=191)
+    product_id = models.CharField(max_length=191, null=True, blank=True)
     member = models.ForeignKey('Member', on_delete=models.CASCADE)
-    allocated_quantity = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    allocated_quantity = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     coverage_percentage = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    split_method = models.CharField(max_length=10, default='percentage')
 
     class Meta:
         db_table = 'splits'

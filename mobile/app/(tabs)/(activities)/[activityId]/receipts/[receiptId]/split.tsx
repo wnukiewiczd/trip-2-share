@@ -1,4 +1,5 @@
 import AddMemberButton from "@/components/buttons/add-member-button";
+import ConfirmationModal from "@/components/modals/confirmation-modal";
 import ProductSplitModal, { MemberSplit } from "@/components/modals/product-split-modal";
 import ReceiptPercentageSplitView from "@/components/views/receipt-percentage-split-view";
 import { useTheme } from "@/theme/theme-provider";
@@ -6,12 +7,14 @@ import { handleNumericInput, parseNumberToDB } from "@/utils/helpers/form-helper
 import { getActivity, updateActivity } from "@shared/api/services/activity-service";
 import { createMember } from "@shared/api/services/member-service";
 import { getReceipt, updateReceipt } from "@shared/api/services/receipt-service";
+import { deleteReceiptSplits, getReceiptSplits, upsertReceiptSplits } from "@shared/api/services/split-service";
 import { Member } from "@shared/api/types/members";
 import { Product, Receipt } from "@shared/api/types/receipts";
+import { Split, SplitMethod } from "@shared/api/types/splits";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, Check } from "lucide-react-native";
+import { ArrowLeft, Check, RotateCcw } from "lucide-react-native";
 import React, { useState } from "react";
-import { ActivityIndicator, Alert, FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
 
 enum SplitMode {
@@ -20,7 +23,12 @@ enum SplitMode {
 }
 
 interface SplitData {
-	[productId: string]: MemberSplit;
+	[productId: string]: ProductSplitData;
+}
+
+interface ProductSplitData {
+	split_method: SplitMethod;
+	member_splits: MemberSplit;
 }
 
 interface PercentageSplitData {
@@ -44,31 +52,49 @@ export default function SplitCosts() {
 
 	const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 	const [modalVisible, setModalVisible] = useState(false);
-
+	const [resetConfirmationModalVisible, setResetConfirmationModalVisible] = useState(false);
 	const fetchData = async () => {
 		try {
 			setLoading(true);
-			const [fetchedReceipt, fetchedActivity] = await Promise.all([getReceipt(String(receiptId)), getActivity(String(activityId))]);
+			const [fetchedReceipt, fetchedActivity, fetchedReceiptSplits] = await Promise.all([
+				getReceipt(String(receiptId)),
+				getActivity(String(activityId)),
+				getReceiptSplits(String(receiptId)),
+			]);
+
+			if (fetchedReceiptSplits.length > 0) {
+				if (fetchedReceiptSplits.every((split) => split.product_id)) {
+					const filteredReceiptSplits = fetchedReceiptSplits as (Split & { product_id: string })[];
+					const preparedSplitData = filteredReceiptSplits.reduce((acc, item: Split & { product_id: string }) => {
+						if (!acc[item.product_id]) {
+							acc[item.product_id] = { split_method: item.split_method, member_splits: {} };
+						}
+
+						acc[item.product_id].member_splits[item.member_id] = {
+							percentage: parseNumberToDB(item.coverage_percentage * 100),
+							quantity: parseNumberToDB(item.allocated_quantity),
+						};
+
+						return acc;
+					}, {} as SplitData);
+					setSplitData(preparedSplitData);
+					setPercentageSplitData({});
+					setSplitMode(SplitMode.Custom);
+				} else if (fetchedReceiptSplits.every((split) => !split.product_id)) {
+					const preparedPercentageSplitData = fetchedReceiptSplits.reduce((acc, item: Split) => {
+						acc[item.member_id] = parseNumberToDB(item.coverage_percentage * 100);
+
+						return acc;
+					}, {} as PercentageSplitData);
+					setSplitData({});
+					setSplitMode(SplitMode.Percentage);
+					setPercentageSplitData(preparedPercentageSplitData);
+				}
+			}
 
 			setReceipt(fetchedReceipt);
 			setMembers(fetchedActivity.members || []);
 			setProducts(fetchedReceipt.products);
-
-			if (Object.keys(percentageSplitData).length === 0) {
-				const equalPercentage = parseNumberToDB(100 / (fetchedActivity.members?.length || 1));
-				const initialPercentageSplit: PercentageSplitData = {};
-
-				fetchedActivity.members?.forEach((member, index) => {
-					if (index === (fetchedActivity.members?.length || 0) - 1) {
-						const assignedPercentage = equalPercentage * ((fetchedActivity.members?.length || 1) - 1);
-						initialPercentageSplit[member.id] = parseNumberToDB(100 - assignedPercentage);
-					} else {
-						initialPercentageSplit[member.id] = equalPercentage;
-					}
-				});
-
-				setPercentageSplitData(initialPercentageSplit);
-			}
 		} catch (error) {
 			Toast.show({
 				type: "error",
@@ -127,7 +153,7 @@ export default function SplitCosts() {
 	};
 
 	const calculateMemberTotal = (memberId: string): number => {
-		if (splitMode === SplitMode.Percentage) {
+		if (Object.keys(percentageSplitData).length > 0) {
 			const totalReceiptCost = receipt?.total || 0;
 			const memberPercentage = percentageSplitData[memberId] || 0;
 			const memberCost = (memberPercentage / 100) * totalReceiptCost;
@@ -136,7 +162,7 @@ export default function SplitCosts() {
 		}
 
 		const total = products.reduce((total, product) => {
-			const memberData = splitData[product.id]?.[memberId];
+			const memberData = splitData[product.id]?.member_splits[memberId];
 			if (memberData?.quantity > 0) {
 				const costPerUnit = product.price / product.quantity;
 				total += costPerUnit * memberData.quantity;
@@ -156,8 +182,8 @@ export default function SplitCosts() {
 	};
 
 	const getAssignedQuantity = (productId: string): number => {
-		const productSplit = splitData[productId] || {};
-		return Object.values(productSplit).reduce((sum, data) => sum + data.quantity, 0);
+		const productSplit = splitData[productId] || { member_splits: {} };
+		return Object.values(productSplit.member_splits).reduce((sum, data) => sum + data.quantity, 0);
 	};
 
 	const openSplitModal = (product: Product) => {
@@ -170,58 +196,131 @@ export default function SplitCosts() {
 		setSelectedProduct(null);
 	};
 
-	const handleSaveSplit = (productSplitData: MemberSplit) => {
+	const handleSaveSplit = async (splitMethod: SplitMethod, productSplitData: MemberSplit) => {
 		if (!selectedProduct) return;
 
-		setSplitData({ ...splitData, [selectedProduct.id]: productSplitData });
-		closeSplitModal();
-	};
-
-	const handleApplyPercentageSplit = (newPercentageSplit: PercentageSplitData) => {
-		setPercentageSplitData(newPercentageSplit);
-		Toast.show({
-			type: "success",
-			text1: "Sukces",
-			text2: "Podział procentowy został zastosowany",
-		});
-	};
-
-	const saveAndNavigate = async () => {
-		try {
-			if (!receipt || !activityId) {
-				Toast.show({
-					type: "error",
-					text1: "Błąd",
-					text2: "Brak wymaganych danych",
-				});
-				return;
-			}
-
-			const updatedData = {
-				activity_id: String(activityId),
-				title: receipt.title || "",
-				business_name: receipt.business_name || "",
-				date: receipt.date || new Date().toISOString(),
-				payer_id: receipt.payer_id || "",
-				total: receipt.total || 0,
-				products: receipt.products || [],
-				is_divided: true,
-			};
-
-			await updateReceipt(String(receiptId), updatedData);
-
-			Toast.show({
-				type: "success",
-				text1: "Sukces",
-				text2: "Podział kosztów został zapisany",
-			});
-		} catch (error) {
+		if (!receipt) {
 			Toast.show({
 				type: "error",
 				text1: "Błąd",
-				text2: "Nie udało się zapisać podziału",
+				text2: "Błąd podczas stosowania ręcznego podziału paragonu",
 			});
+			return;
 		}
+
+		const membersSplitData = Object.entries(productSplitData).map(([memberId, assignedSplitValues]) => {
+			return {
+				member_id: memberId,
+				coverage_percentage: parseNumberToDB(assignedSplitValues.percentage / 100),
+			};
+		});
+
+		await upsertReceiptSplits(splitMethod, String(receiptId), membersSplitData, selectedProduct.id);
+
+		const newSplitData = { ...splitData, [selectedProduct.id]: { split_method: splitMethod, member_splits: productSplitData } };
+		setSplitData(newSplitData);
+
+		const updatedData = {
+			activity_id: String(activityId),
+			title: receipt.title || "",
+			business_name: receipt.business_name || "",
+			date: receipt.date || new Date().toISOString(),
+			payer_id: receipt.payer_id || "",
+			total: receipt.total || 0,
+			products: receipt.products || [],
+			is_divided: false,
+		};
+
+		if (Object.keys(newSplitData).length === products.length) {
+			updatedData.is_divided = true;
+		}
+
+		await updateReceipt(String(receiptId), updatedData);
+
+		closeSplitModal();
+
+		Toast.show({
+			type: "success",
+			text1: "Sukces",
+			text2: "Podział dla pozycji został zastosowany",
+		});
+	};
+
+	const handleReset = async () => {
+		if (!receipt) {
+			Toast.show({
+				type: "error",
+				text1: "Błąd",
+				text2: "Błąd podczas czyszczenia podziału paragonu",
+			});
+			return;
+		}
+
+		setSplitData({});
+		setPercentageSplitData({});
+		setResetConfirmationModalVisible(false);
+
+		await deleteReceiptSplits(String(receiptId));
+
+		const updatedData = {
+			activity_id: String(activityId),
+			title: receipt.title || "",
+			business_name: receipt.business_name || "",
+			date: receipt.date || new Date().toISOString(),
+			payer_id: receipt.payer_id || "",
+			total: receipt.total || 0,
+			products: receipt.products || [],
+			is_divided: false,
+		};
+
+		await updateReceipt(String(receiptId), updatedData);
+
+		Toast.show({
+			type: "success",
+			text1: "Sukces",
+			text2: "Podział paragonu został wyczyszczony",
+		});
+	};
+
+	const handleApplyPercentageSplit = async (newPercentageSplit: PercentageSplitData) => {
+		if (!receipt) {
+			Toast.show({
+				type: "error",
+				text1: "Błąd",
+				text2: "Błąd podczas stosowania procentowego podziału paragonu",
+			});
+			return;
+		}
+
+		setPercentageSplitData(newPercentageSplit);
+
+		const membersSplitData = Object.entries(newPercentageSplit).map(([memberId, assignedPercentage]) => {
+			return {
+				member_id: memberId,
+				coverage_percentage: parseNumberToDB(assignedPercentage / 100),
+			};
+		});
+
+		await upsertReceiptSplits(SplitMethod.PERCENTAGE, String(receiptId), membersSplitData);
+
+		const updatedData = {
+			activity_id: String(activityId),
+			title: receipt.title || "",
+			business_name: receipt.business_name || "",
+			date: receipt.date || new Date().toISOString(),
+			payer_id: receipt.payer_id || "",
+			total: receipt.total || 0,
+			products: receipt.products || [],
+			is_divided: true,
+		};
+
+		await updateReceipt(String(receiptId), updatedData);
+
+		Toast.show({
+			type: "success",
+			text1: "Sukces",
+			text2: "Podział procentowy dla paragonu został zastosowany",
+		});
 	};
 
 	const renderProduct = ({ item }: { item: Product }) => {
@@ -281,7 +380,7 @@ export default function SplitCosts() {
 						{item.first_name} {item.last_name}
 					</Text>
 					<Text style={styles.memberNickname}>@{item.nickname}</Text>
-					{splitMode === SplitMode.Percentage && (
+					{parseNumberToDB(percentage) > 0 && (
 						<Text style={styles.memberPercentage}>{handleNumericInput(parseNumberToDB(percentage).toFixed(2))}%</Text>
 					)}
 				</View>
@@ -352,21 +451,33 @@ export default function SplitCosts() {
 
 				{splitMode === SplitMode.Custom && (
 					<>
-						<View style={styles.section}>
-							<Text style={styles.sectionTitle}>Produkty do podziału</Text>
-							{products.length > 0 ? (
-								<FlatList data={products} renderItem={renderProduct} keyExtractor={(item) => item.id} scrollEnabled={false} />
-							) : (
+						{Object.keys(percentageSplitData).length === 0 ? (
+							<View style={styles.section}>
+								<Text style={styles.sectionTitle}>Produkty do podziału</Text>
+								{products.length > 0 ? (
+									<FlatList data={products} renderItem={renderProduct} keyExtractor={(item) => item.id} scrollEnabled={false} />
+								) : (
+									<View style={styles.emptyState}>
+										<Text style={styles.emptyText}>Brak produktów do podziału</Text>
+									</View>
+								)}
+							</View>
+						) : (
+							<View style={styles.section}>
 								<View style={styles.emptyState}>
-									<Text style={styles.emptyText}>Brak produktów do podziału</Text>
+									<Text style={styles.emptyText}>Dla tego paragonu został zastosowany podział procentowy.</Text>
+									<Text style={styles.emptyText}>
+										Aby wykonać podział ręczny, należy najpierw wyczyścić istniejący podział całego paragonu.
+									</Text>
 								</View>
-							)}
-						</View>
+							</View>
+						)}
 						<ProductSplitModal
 							visible={modalVisible}
 							product={selectedProduct}
 							members={members}
-							initialSplit={selectedProduct ? splitData[selectedProduct.id] || {} : {}}
+							initialSplitMethod={selectedProduct ? splitData[selectedProduct.id]?.split_method : SplitMethod.PERCENTAGE}
+							initialSplit={selectedProduct ? splitData[selectedProduct.id]?.member_splits || {} : {}}
 							onClose={closeSplitModal}
 							onSave={handleSaveSplit}
 						/>
@@ -375,15 +486,40 @@ export default function SplitCosts() {
 
 				{splitMode === SplitMode.Percentage && (
 					<View style={styles.section}>
-						<ReceiptPercentageSplitView
-							members={members}
-							totalAmount={receipt?.total || 0}
-							initialPercentages={percentageSplitData}
-							onApply={handleApplyPercentageSplit}
-						/>
+						{Object.keys(splitData).length === 0 ? (
+							<ReceiptPercentageSplitView
+								members={members}
+								totalAmount={receipt?.total || 0}
+								initialPercentages={percentageSplitData}
+								onApply={handleApplyPercentageSplit}
+							/>
+						) : (
+							<View style={styles.emptyState}>
+								<Text style={styles.emptyText}>Dla tego paragonu został zastosowany ręczny podział.</Text>
+								<Text style={styles.emptyText}>
+									Aby wykonać podział procentowy, należy najpierw wyczyścić istniejący podział całego paragonu.
+								</Text>
+							</View>
+						)}
 					</View>
 				)}
+
+				{Object.keys(splitData).length + Object.keys(percentageSplitData).length > 0 && (
+					<TouchableOpacity style={styles.resetButton} onPress={() => setResetConfirmationModalVisible(true)}>
+						<RotateCcw color={colors.error} size={18} />
+						<Text style={styles.resetButtonText}>Wyczyść podział paragonu</Text>
+					</TouchableOpacity>
+				)}
 			</ScrollView>
+			<ConfirmationModal
+				visible={resetConfirmationModalVisible}
+				type="danger"
+				title="Wyczyść podział paragonu"
+				message={`Czy na pewno chcesz wyzerować podział paragonu?`}
+				confirmText="Wyczyść"
+				onConfirm={handleReset}
+				onCancel={() => setResetConfirmationModalVisible(false)}
+			/>
 		</View>
 	);
 }
@@ -599,5 +735,24 @@ const makeStyles = (colors: any) =>
 			fontSize: 14,
 			color: colors.textSecondary,
 			textAlign: "center",
+		},
+		resetButton: {
+			flexDirection: "row",
+			alignItems: "center",
+			justifyContent: "center",
+			gap: 8,
+			marginTop: 0,
+			marginBottom: 24,
+			paddingVertical: 12,
+			paddingHorizontal: 16,
+			borderRadius: 8,
+			borderWidth: 1,
+			borderColor: colors.error,
+			backgroundColor: colors.background,
+		},
+		resetButtonText: {
+			fontSize: 14,
+			fontWeight: "600",
+			color: colors.error,
 		},
 	});

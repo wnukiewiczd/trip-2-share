@@ -1,21 +1,20 @@
-from rest_framework.decorators import api_view
-from .methods import getSplit, updateSplit, deleteSplit, getSplits, createSplit
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAuthenticated
+from .methods import getSplit, deleteReceiptSplit, getSplits, upsertSplits
 
-@api_view(['GET', 'PUT', 'DELETE'])
-def split(request, split_id):
+@api_view(['GET', 'DELETE'])
+@permission_classes([IsAuthenticated])
+def split(request, receipt_id):
     if request.method == 'GET':
-        return(getSplit(split_id))
-
-    if request.method == 'PUT':
-        return(updateSplit(split_id, request.data))
+        return getSplit(receipt_id)
 
     if request.method == 'DELETE':
-        return(deleteSplit(split_id))
+        return deleteReceiptSplit(receipt_id)
 
-@api_view(['POST', 'GET'])
+@api_view(['GET', 'POST'])
+@permission_classes([IsAuthenticated])
 def splits(request):
-    if request.method == 'POST':
-        return(createSplit(request.data))
-
     if request.method == 'GET':
-        return(getSplits())
+        return getSplits(request)
+    if request.method == 'POST':
+        return upsertSplits(request.data)    
