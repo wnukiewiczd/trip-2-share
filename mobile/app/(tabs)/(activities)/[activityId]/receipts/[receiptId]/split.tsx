@@ -30,7 +30,7 @@ export default function SplitCosts() {
 	const [products, setProducts] = useState<Product[]>([]);
 	const [loading, setLoading] = useState(true);
 
-	const [splitMode, setSplitMode] = useState<SplitMode>(SplitMode.Equal);
+	const [splitMode, setSplitMode] = useState<SplitMode>(SplitMode.Custom);
 	const [splitData, setSplitData] = useState<SplitData>({});
 
 	const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -110,19 +110,7 @@ export default function SplitCosts() {
 		closeSplitModal();
 	};
 
-	const handleSaveAll = () => {
-		if (splitMode === SplitMode.Custom) {
-			const allSplit = products.every((product) => isProductFullySplit(product.id));
-
-			if (!allSplit) {
-				Alert.alert("Uwaga", "Nie wszystkie produkty zostały w pełni podzielone. Czy chcesz kontynuować?", [
-					{ text: "Anuluj", style: "cancel" },
-					{ text: "Zapisz", onPress: () => saveAndNavigate() },
-				]);
-				return;
-			}
-		}
-
+	const handleSaveEqual = () => {
 		saveAndNavigate();
 	};
 
@@ -155,7 +143,10 @@ export default function SplitCosts() {
 					<Text style={styles.productQuantity}>
 						{assigned.toFixed(2)} / {item.quantity.toFixed(2)} szt.
 					</Text>
-					<Text style={styles.productPrice}>{item.total.toFixed(2)}</Text>
+					<View style={styles.summaryAmountContainer}>
+						<Text style={styles.summaryAmountLabel}>Suma</Text>
+						<Text style={styles.productPrice}>{item.total.toFixed(2)} zł</Text>
+					</View>
 				</View>
 
 				{isSplit ? (
@@ -230,19 +221,19 @@ export default function SplitCosts() {
 					<Text style={styles.sectionTitle}>Sposób podziału paragonu</Text>
 					<View style={styles.splitModeContainer}>
 						<TouchableOpacity
-							style={[styles.splitModeOption, splitMode === SplitMode.Equal && styles.splitModeOptionActive]}
-							onPress={() => setSplitMode(SplitMode.Equal)}
-							activeOpacity={0.7}
-						>
-							<Text style={[styles.splitModeText, splitMode === SplitMode.Equal && styles.splitModeTextActive]}>Równy podział</Text>
-						</TouchableOpacity>
-
-						<TouchableOpacity
 							style={[styles.splitModeOption, splitMode === SplitMode.Custom && styles.splitModeOptionActive]}
 							onPress={() => setSplitMode(SplitMode.Custom)}
 							activeOpacity={0.7}
 						>
 							<Text style={[styles.splitModeText, splitMode === SplitMode.Custom && styles.splitModeTextActive]}>Ręczny podział</Text>
+						</TouchableOpacity>
+
+						<TouchableOpacity
+							style={[styles.splitModeOption, splitMode === SplitMode.Equal && styles.splitModeOptionActive]}
+							onPress={() => setSplitMode(SplitMode.Equal)}
+							activeOpacity={0.7}
+						>
+							<Text style={[styles.splitModeText, splitMode === SplitMode.Equal && styles.splitModeTextActive]}>Równy podział</Text>
 						</TouchableOpacity>
 					</View>
 				</View>
@@ -260,9 +251,11 @@ export default function SplitCosts() {
 					</View>
 				)}
 
-				<TouchableOpacity style={styles.saveButton} onPress={handleSaveAll}>
-					<Text style={styles.saveButtonText}>Zapisz podział</Text>
-				</TouchableOpacity>
+				{splitMode === SplitMode.Equal && (
+					<TouchableOpacity style={styles.saveButton} onPress={handleSaveEqual}>
+						<Text style={styles.saveButtonText}>Zastosuj równy podział</Text>
+					</TouchableOpacity>
+				)}
 			</ScrollView>
 
 			<ProductSplitModal
