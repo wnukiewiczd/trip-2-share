@@ -16,7 +16,7 @@ def extractReceiptDataFromImageUsingEasyOCR(request):
         receiptData = getReceiptDataUsingEasyOCR(request)
         return Response({
                 'message': 'Data extracted successfully.',
-                'data': serializer.data,
+                'data': receiptData,
                 'status': status.HTTP_200_OK
             }, status=status.HTTP_200_OK)
     except Exception as e:

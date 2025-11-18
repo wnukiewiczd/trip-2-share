@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, TextInput, StyleSheet, ScrollView, TouchableOpacity, Modal, Alert, Platform } from "react-native";
+import { View, Text, TextInput, StyleSheet, ScrollView, TouchableOpacity, Alert, Platform } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { ArrowLeft, Plus, Trash2, Calendar as CalendarIcon } from "lucide-react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
@@ -12,6 +12,7 @@ import Toast from "react-native-toast-message";
 import { Member } from "@shared/api/types/members";
 import { getActivity } from "@shared/api/services/activity-service";
 import { createReceipt } from "@shared/api/services/receipt-service";
+import { handleNumericInput, handleIntegerInput, parseNumberToDB } from "@/utils/helpers/form-helper-methods";
 
 export default function CreateReceipt() {
 	const router = useRouter();
@@ -20,6 +21,7 @@ export default function CreateReceipt() {
 	const styles = makeStyles(colors);
 
 	const [receiptName, setReceiptName] = useState("");
+	const [businessName, setBusinessName] = useState("");
 	const [date, setDate] = useState(new Date());
 	const [showDatePicker, setShowDatePicker] = useState(false);
 	const [paidBy, setPaidBy] = useState(String(logged_as_member));
@@ -37,14 +39,16 @@ export default function CreateReceipt() {
 
 				if (extractedReceiptData) {
 					setReceiptName(extractedReceiptData.business_name || "");
+					setBusinessName(extractedReceiptData.business_name || "");
 					setDate(extractedReceiptData.date ? new Date(extractedReceiptData.date) : new Date());
 					if (Array.isArray(extractedReceiptData.products)) {
-						const productsFromData = extractedReceiptData.products.map<Product>((item: any, index: number) => ({
+						const productsFromData = extractedReceiptData.products.map((item: any, index: number) => ({
 							id: index.toString(),
 							name: item.name || "",
 							quantity: parseFloat(item.quantity) || 1,
 							price: parseFloat(item.price) || 0,
-							total: (parseFloat(item.quantity) || 1) * (parseFloat(item.price) || 0),
+							discount: parseFloat(item.discount) || 0,
+							total: (parseFloat(item.quantity) || 1) * (parseFloat(item.price) || 0) - (parseFloat(item.discount) || 0),
 						}));
 
 						setProducts(productsFromData);
@@ -83,27 +87,31 @@ export default function CreateReceipt() {
 				if (product.id === id) {
 					const updatedProduct = { ...product, [field]: value };
 
-					if (field === "quantity" || field === "price") {
-						const quantity = field === "quantity" ? (value as number) : updatedProduct.quantity;
-						const price = field === "price" ? (value as number) : updatedProduct.price;
-						updatedProduct.total = quantity * price;
+					if (field === "quantity" || field === "price" || field === "discount") {
+						const quantity = parseNumberToDB(field === "quantity" ? value : updatedProduct.quantity);
+						const price = parseNumberToDB(field === "price" ? value : updatedProduct.price);
+						const discount = parseNumberToDB(field === "discount" ? value : updatedProduct.discount || 0);
+						updatedProduct.total = quantity * price - discount;
+						updatedProduct.total = Math.max(updatedProduct.total, 0);
 					}
 
 					return updatedProduct;
 				}
 				return product;
-			}),
+			})
 		);
 	};
 
-	const addProduct = (name: string, quantity: number, price: number) => {
+	const addProduct = (name: string, quantity: number, price: number, discount: number = 0.0) => {
 		const newProduct: Product = {
 			id: Date.now().toString(),
 			name,
 			quantity,
 			price,
-			total: quantity * price,
+			discount,
+			total: quantity * price - discount,
 		};
+		newProduct.total = Math.max(newProduct.total, 0);
 		setProducts([...products, newProduct]);
 		setAddingProduct(false);
 	};
@@ -142,15 +150,17 @@ export default function CreateReceipt() {
 
 		const receiptData: ReceiptRequest = {
 			title: receiptName.trim(),
+			business_name: businessName.trim(),
 			date: date.toISOString(),
 			activity_id: String(activityId),
 			uploader_id: String(logged_as_member),
 			payer_id: paidBy,
-			total: totalAmount,
+			total: parseNumberToDB(totalAmount),
 			products,
 		};
 
-		const createdReceipt = await createReceipt(receiptData);
+		await createReceipt(receiptData);
+
 		Toast.show({
 			type: "success",
 			text1: "Sukces",
@@ -186,7 +196,7 @@ export default function CreateReceipt() {
 				<TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
 					<ArrowLeft color={colors.primary} size={24} />
 				</TouchableOpacity>
-				<Text style={styles.headerTitle}>Dodaj paragon</Text>
+				<Text style={styles.headerTitle}>Dodawanie paragonu</Text>
 				<View style={{ width: 24 }} />
 			</View>
 
@@ -195,13 +205,26 @@ export default function CreateReceipt() {
 					<Text style={styles.cardTitle}>Podstawowe informacje</Text>
 
 					<View style={styles.inputGroup}>
-						<Text style={styles.label}>Nazwa paragonu *</Text>
+						<Text style={styles.label}>
+							Nazwa paragonu <Text style={{ color: colors.danger }}>*</Text>
+						</Text>
 						<TextInput
 							style={styles.input}
 							value={receiptName}
 							onChangeText={setReceiptName}
 							placeholder="Wpisz nazwę paragonu"
-							placeholderTextColor="#9CA3AF"
+							placeholderTextColor={colors.textSecondary}
+						/>
+					</View>
+
+					<View style={styles.inputGroup}>
+						<Text style={styles.label}>Nazwa sklepu</Text>
+						<TextInput
+							style={styles.input}
+							value={businessName}
+							onChangeText={setBusinessName}
+							placeholder="Wpisz nazwę sklepu"
+							placeholderTextColor={colors.textSecondary}
 						/>
 					</View>
 
@@ -274,8 +297,8 @@ export default function CreateReceipt() {
 										<Text style={styles.label}>Ilość</Text>
 										<TextInput
 											style={styles.input}
-											value={product.quantity.toString()}
-											onChangeText={(text) => updateProduct(product.id, "quantity", parseFloat(text) || 0)}
+											value={handleIntegerInput(product.quantity.toString())}
+											onChangeText={(text) => updateProduct(product.id, "quantity", text)}
 											keyboardType="numeric"
 											placeholderTextColor="#9CA3AF"
 										/>
@@ -285,8 +308,21 @@ export default function CreateReceipt() {
 										<Text style={styles.label}>Cena jedn.</Text>
 										<TextInput
 											style={styles.input}
-											value={product.price.toString()}
-											onChangeText={(text) => updateProduct(product.id, "price", parseFloat(text) || 0)}
+											value={handleNumericInput(product.price.toString())}
+											onChangeText={(text) => updateProduct(product.id, "price", text)}
+											keyboardType="decimal-pad"
+											placeholderTextColor="#9CA3AF"
+										/>
+									</View>
+								</View>
+
+								<View style={styles.productRow}>
+									<View style={[styles.inputGroup, { flex: 1 }]}>
+										<Text style={styles.label}>Rabat</Text>
+										<TextInput
+											style={styles.input}
+											value={product.discount?.toString()}
+											onChangeText={(text) => updateProduct(product.id, "discount", handleNumericInput(text))}
 											keyboardType="decimal-pad"
 											placeholderTextColor="#9CA3AF"
 										/>
@@ -295,7 +331,12 @@ export default function CreateReceipt() {
 
 								<View style={styles.productTotal}>
 									<Text style={styles.productTotalLabel}>Suma pozycji paragonu</Text>
-									<Text style={styles.productTotalValue}>{product.total}</Text>
+									<Text style={styles.productTotalValue}>
+										{Number(product.total).toLocaleString("pl-PL", {
+											minimumFractionDigits: 2,
+											maximumFractionDigits: 2,
+										})}
+									</Text>
 								</View>
 							</View>
 						))
@@ -309,7 +350,12 @@ export default function CreateReceipt() {
 				{products.length > 0 && (
 					<View style={styles.totalCard}>
 						<Text style={styles.totalLabel}>Suma całkowita</Text>
-						<Text style={styles.totalAmount}>{totalAmount}</Text>
+						<Text style={styles.totalAmount}>
+							{Number(totalAmount).toLocaleString("pl-PL", {
+								minimumFractionDigits: 2,
+								maximumFractionDigits: 2,
+							})}
+						</Text>
 					</View>
 				)}
 
