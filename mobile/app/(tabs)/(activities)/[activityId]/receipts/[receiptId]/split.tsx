@@ -141,11 +141,25 @@ export default function SplitCosts() {
 
 				<View style={styles.productDetails}>
 					<Text style={styles.productQuantity}>
-						{assigned.toFixed(2)} / {item.quantity.toFixed(2)} szt.
+						{assigned.toLocaleString("pl-PL", {
+							minimumFractionDigits: 2,
+							maximumFractionDigits: 2,
+						})}{" "}
+						/{" "}
+						{item.quantity.toLocaleString("pl-PL", {
+							minimumFractionDigits: 2,
+							maximumFractionDigits: 2,
+						})}{" "}
+						szt.
 					</Text>
 					<View style={styles.summaryAmountContainer}>
 						<Text style={styles.summaryAmountLabel}>Suma</Text>
-						<Text style={styles.productPrice}>{item.total.toFixed(2)} zł</Text>
+						<Text style={styles.productPrice}>
+							{item.total.toLocaleString("pl-PL", {
+								minimumFractionDigits: 2,
+								maximumFractionDigits: 2,
+							})}
+						</Text>
 					</View>
 				</View>
 
@@ -178,7 +192,12 @@ export default function SplitCosts() {
 				</View>
 				<View style={styles.summaryAmountContainer}>
 					<Text style={styles.summaryAmountLabel}>Do zapłaty</Text>
-					<Text style={styles.summaryAmount}>{total.toFixed(2)} zł</Text>
+					<Text style={styles.summaryAmount}>
+						{total.toLocaleString("pl-PL", {
+							minimumFractionDigits: 2,
+							maximumFractionDigits: 2,
+						})}
+					</Text>
 				</View>
 			</View>
 		);
