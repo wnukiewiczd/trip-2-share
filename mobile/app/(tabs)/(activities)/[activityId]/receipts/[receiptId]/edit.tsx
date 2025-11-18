@@ -12,6 +12,7 @@ import { getActivity } from "@shared/api/services/activity-service";
 import { Receipt, Product } from "@shared/api/types/receipts";
 import { Member } from "@shared/api/types/members";
 import Toast from "react-native-toast-message";
+import { handleNumericInput, handleIntegerInput, parseNumberToDB } from "@/utils/helpers/form-helper-methods";
 
 export default function EditReceipt() {
 	const router = useRouter();
@@ -74,7 +75,7 @@ export default function EditReceipt() {
 	useFocusEffect(
 		React.useCallback(() => {
 			fetchData();
-		}, [receiptId, activityId]),
+		}, [receiptId, activityId])
 	);
 
 	const updateProduct = (id: string, field: keyof Product, value: string | number) => {
@@ -83,52 +84,55 @@ export default function EditReceipt() {
 				if (product.id === id) {
 					const updatedProduct = { ...product, [field]: value };
 
-					if (field === "quantity" || field === "price") {
-						const quantity = field === "quantity" ? (value as number) : updatedProduct.quantity;
-						const price = field === "price" ? (value as number) : updatedProduct.price;
-						updatedProduct.total = quantity * price;
+					if (field === "quantity" || field === "price" || field === "discount") {
+						const quantity = parseNumberToDB(field === "quantity" ? value : updatedProduct.quantity);
+						const price = parseNumberToDB(field === "price" ? value : updatedProduct.price);
+						const discount = parseNumberToDB(field === "discount" ? value : updatedProduct.discount || 0);
+						updatedProduct.total = quantity * price - discount;
+						updatedProduct.total = Math.max(updatedProduct.total, 0);
 					}
 
 					return updatedProduct;
 				}
 				return product;
-			}),
+			})
 		);
 	};
 
-	const addProduct = (name: string, quantity: number, price: number) => {
+	const addProduct = (name: string, quantity: number, price: number, discount: number = 0.0) => {
 		const newProduct: Product = {
 			id: Date.now().toString(),
 			name,
 			quantity,
 			price,
-			total: quantity * price,
+			discount,
+			total: quantity * price - discount,
 		};
+		newProduct.total = Math.max(newProduct.total, 0);
 		setProducts([...products, newProduct]);
 		setAddingProduct(false);
 	};
 
 	const removeProduct = (id: string) => {
-		Alert.alert("Usuń produkt", "Czy na pewno chcesz usunąć ten produkt?", [
-			{ text: "Anuluj", style: "cancel" },
-			{
-				text: "Usuń",
-				style: "destructive",
-				onPress: () => {
-					setProducts(products.filter((product) => product.id !== id));
+		if (Platform.OS === "web") {
+			if (window.confirm("Czy na pewno chcesz usunąć ten produkt?")) {
+				setProducts(products.filter((product) => product.id !== id));
+			}
+		} else {
+			Alert.alert("Usuń produkt", "Czy na pewno chcesz usunąć ten produkt?", [
+				{ text: "Anuluj", style: "cancel" },
+				{
+					text: "Usuń",
+					style: "destructive",
+					onPress: () => {
+						setProducts(products.filter((product) => product.id !== id));
+					},
 				},
-			},
-		]);
+			]);
+		}
 	};
 
 	const totalAmount = Array.isArray(products) ? products.reduce((sum, product) => sum + product.total, 0) : 0;
-
-	const formatCurrency = (amount: number) => {
-		return new Intl.NumberFormat("pl-PL", {
-			style: "currency",
-			currency: "PLN",
-		}).format(amount);
-	};
 
 	const handleSave = async () => {
 		try {
@@ -140,8 +144,8 @@ export default function EditReceipt() {
 				business_name: businessName,
 				date: date.toISOString().split("T")[0],
 				payer_id: paidBy || undefined,
-				total: totalAmount,
-				products: products,
+				total: parseNumberToDB(totalAmount),
+				products,
 			};
 
 			await updateReceipt(String(receiptId), updatedData);
@@ -211,7 +215,9 @@ export default function EditReceipt() {
 					<Text style={styles.cardTitle}>Podstawowe informacje</Text>
 
 					<View style={styles.inputGroup}>
-						<Text style={styles.label}>Nazwa paragonu</Text>
+						<Text style={styles.label}>
+							Nazwa paragonu <Text style={{ color: colors.danger }}>*</Text>
+						</Text>
 						<TextInput
 							style={styles.input}
 							value={receiptName}
@@ -301,8 +307,8 @@ export default function EditReceipt() {
 									<Text style={styles.label}>Ilość</Text>
 									<TextInput
 										style={styles.input}
-										value={product.quantity.toString()}
-										onChangeText={(text) => updateProduct(product.id, "quantity", parseFloat(text) || 0)}
+										value={handleIntegerInput(product.quantity.toString())}
+										onChangeText={(text) => updateProduct(product.id, "quantity", text)}
 										keyboardType="numeric"
 										placeholderTextColor={colors.textSecondary}
 									/>
@@ -312,8 +318,21 @@ export default function EditReceipt() {
 									<Text style={styles.label}>Cena jedn.</Text>
 									<TextInput
 										style={styles.input}
-										value={product.price.toString()}
-										onChangeText={(text) => updateProduct(product.id, "price", parseFloat(text) || 0)}
+										value={handleNumericInput(product.price.toString())}
+										onChangeText={(text) => updateProduct(product.id, "price", text)}
+										keyboardType="decimal-pad"
+										placeholderTextColor={colors.textSecondary}
+									/>
+								</View>
+							</View>
+
+							<View style={styles.productRow}>
+								<View style={[styles.inputGroup, { flex: 1 }]}>
+									<Text style={styles.label}>Rabat</Text>
+									<TextInput
+										style={styles.input}
+										value={handleNumericInput(product.discount?.toString() || "")}
+										onChangeText={(text) => updateProduct(product.id, "discount", text)}
 										keyboardType="decimal-pad"
 										placeholderTextColor={colors.textSecondary}
 									/>
@@ -322,7 +341,12 @@ export default function EditReceipt() {
 
 							<View style={styles.productTotal}>
 								<Text style={styles.productTotalLabel}>Suma</Text>
-								<Text style={styles.productTotalValue}>{formatCurrency(product.total)}</Text>
+								<Text style={styles.productTotalValue}>
+									{product.total.toLocaleString("pl-PL", {
+										minimumFractionDigits: 2,
+										maximumFractionDigits: 2,
+									})}
+								</Text>
 							</View>
 						</View>
 					))}
@@ -337,7 +361,12 @@ export default function EditReceipt() {
 				<View style={styles.card}>
 					<View style={styles.totalCard}>
 						<Text style={styles.totalLabel}>Suma całkowita</Text>
-						<Text style={styles.totalAmount}>{formatCurrency(totalAmount)}</Text>
+						<Text style={styles.totalAmount}>
+							{Number(totalAmount).toLocaleString("pl-PL", {
+								minimumFractionDigits: 2,
+								maximumFractionDigits: 2,
+							})}
+						</Text>
 					</View>
 				</View>
 			</ScrollView>

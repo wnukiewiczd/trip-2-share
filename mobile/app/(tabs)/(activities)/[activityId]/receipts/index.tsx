@@ -18,11 +18,6 @@ export default function ReceiptList() {
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
 
-	const totalSpent = 20;
-	const yourTotalShare = 100;
-	const youPaid = 10;
-	const balance = youPaid - yourTotalShare;
-
 	const [receipts, setReceipts] = useState<Receipt[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [refreshing, setRefreshing] = useState(false);
@@ -60,7 +55,7 @@ export default function ReceiptList() {
 	useFocusEffect(
 		React.useCallback(() => {
 			fetchData();
-		}, []),
+		}, [])
 	);
 
 	const formatDate = (dateString: string) => {
@@ -114,12 +109,6 @@ export default function ReceiptList() {
 		// TODO do zrobienia udostepnianie
 	};
 
-	const getBalanceColor = () => {
-		if (balance > 0) return "#10B981";
-		if (balance < 0) return "#EF4444";
-		return "#6B7280";
-	};
-
 	const renderReceipt = ({ item }: { item: Receipt }) => (
 		<TouchableOpacity
 			style={styles.receiptCard}
@@ -137,7 +126,7 @@ export default function ReceiptList() {
 		>
 			<View style={styles.receiptHeader}>
 				<View style={styles.receiptIcon}>
-					<ReceiptIcon color={colors.primary} size={20} />
+					<ReceiptIcon color={colors.onPrimary} size={20} />
 				</View>
 				<View style={styles.receiptInfo}>
 					<Text style={styles.receiptName}>{item.title}</Text>
@@ -151,7 +140,12 @@ export default function ReceiptList() {
 
 			<View style={styles.receiptFooter}>
 				<Text style={styles.receiptLabel}>Suma</Text>
-				<Text style={styles.receiptTotal}>{item.total}</Text>
+				<Text style={styles.receiptTotal}>
+					{Number(item.total).toLocaleString("pl-PL", {
+						minimumFractionDigits: 2,
+						maximumFractionDigits: 2,
+					})}
+				</Text>
 			</View>
 		</TouchableOpacity>
 	);
@@ -178,35 +172,6 @@ export default function ReceiptList() {
 			</View>
 
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-				<View style={styles.summaryCard}>
-					<Text style={styles.summaryTitle}>Podsumowanie</Text>
-
-					<View style={styles.summaryGrid}>
-						<View style={styles.summaryItem}>
-							<Text style={styles.summaryLabel}>Suma wydatków</Text>
-							<Text style={styles.summaryValue}>{totalSpent}</Text>
-						</View>
-
-						<View style={styles.summaryItem}>
-							<Text style={styles.summaryLabel}>Twój udział</Text>
-							<Text style={styles.summaryValue}>{yourTotalShare}</Text>
-						</View>
-
-						<View style={styles.summaryItem}>
-							<Text style={styles.summaryLabel}>Zapłaciłeś</Text>
-							<Text style={styles.summaryValue}>{youPaid}</Text>
-						</View>
-
-						<View style={styles.summaryItem}>
-							<Text style={styles.summaryLabel}>Twoje saldo</Text>
-							<Text style={[styles.summaryBalance, { color: getBalanceColor() }]}>
-								{balance > 0 && "+"}
-								{balance}
-							</Text>
-						</View>
-					</View>
-				</View>
-
 				<TouchableOpacity onPress={handleShare} style={styles.shareButton}>
 					<Share2 color={colors.onPrimary} size={24} />
 					<Text style={styles.shareButtonText}>Udostępnij rozliczenie</Text>
@@ -315,42 +280,6 @@ const makeStyles = (colors: any) =>
 		content: {
 			flex: 1,
 			padding: 16,
-		},
-		summaryCard: {
-			backgroundColor: colors.background,
-			borderRadius: 16,
-			padding: 20,
-			marginBottom: 24,
-			borderWidth: 1,
-			borderColor: colors.border,
-		},
-		summaryTitle: {
-			fontSize: 18,
-			fontWeight: "600",
-			color: colors.text,
-			marginBottom: 16,
-		},
-		summaryGrid: {
-			flexDirection: "row",
-			flexWrap: "wrap",
-			gap: 16,
-		},
-		summaryItem: {
-			width: "47%",
-		},
-		summaryLabel: {
-			fontSize: 12,
-			color: colors.secondary,
-			marginBottom: 4,
-		},
-		summaryValue: {
-			fontSize: 16,
-			fontWeight: "600",
-			color: colors.text,
-		},
-		summaryBalance: {
-			fontSize: 20,
-			fontWeight: "700",
 		},
 		receiptsSection: {
 			marginBottom: 16,

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, FlatList, ActivityIndicator } from "react-native";
 import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router";
-import { ArrowLeft, Calendar, User, Split } from "lucide-react-native";
+import { ArrowLeft, Calendar, User, Split, Store } from "lucide-react-native";
 import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
 import { getReceipt, deleteReceipt } from "@shared/api/services/receipt-service";
@@ -58,7 +58,7 @@ export default function ReceiptDetails() {
 	useFocusEffect(
 		React.useCallback(() => {
 			fetchData();
-		}, [receiptId, activityId]),
+		}, [receiptId, activityId])
 	);
 
 	const formatDate = (dateString: string) => {
@@ -109,10 +109,29 @@ export default function ReceiptDetails() {
 			<View style={styles.productInfo}>
 				<Text style={styles.productName}>{item.name}</Text>
 				<Text style={styles.productQuantity}>
-					{item.quantity} × {item.price}
+					{item.quantity}
+					{" × "}
+					{Number(item.price).toLocaleString("pl-PL", {
+						minimumFractionDigits: 2,
+						maximumFractionDigits: 2,
+					})}
+					{item.discount ? (
+						<>
+							{" - "}
+							{Number(item.discount).toLocaleString("pl-PL", {
+								minimumFractionDigits: 2,
+								maximumFractionDigits: 2,
+							})}
+						</>
+					) : null}
 				</Text>
 			</View>
-			<Text style={styles.productTotal}>{item.total}</Text>
+			<Text style={styles.productTotal}>
+				{Number(item.total).toLocaleString("pl-PL", {
+					minimumFractionDigits: 2,
+					maximumFractionDigits: 2,
+				})}
+			</Text>
 		</View>
 	);
 
@@ -165,6 +184,14 @@ export default function ReceiptDetails() {
 					<View style={styles.detailsGrid}>
 						<View style={styles.detailItem}>
 							<View style={styles.detailLabel}>
+								<Store color={colors.textSecondary} size={16} />
+								<Text style={styles.detailLabelText}>Nazwa sklepu</Text>
+							</View>
+							<Text style={styles.detailValue}>{receipt.business_name || "Nie uzupełniono"}</Text>
+						</View>
+
+						<View style={styles.detailItem}>
+							<View style={styles.detailLabel}>
 								<Calendar color={colors.textSecondary} size={16} />
 								<Text style={styles.detailLabelText}>Data zakupu</Text>
 							</View>
@@ -178,7 +205,7 @@ export default function ReceiptDetails() {
 							</View>
 
 							<View style={styles.detailItem}>
-								<Text style={styles.detailLabel}>{getPayerName()}</Text>
+								<Text style={styles.detailValue}>{getPayerName()}</Text>
 							</View>
 						</View>
 					</View>
@@ -210,7 +237,12 @@ export default function ReceiptDetails() {
 
 					<View style={styles.totalContainer}>
 						<Text style={styles.totalLabel}>Suma</Text>
-						<Text style={styles.totalAmount}>{receipt.total}</Text>
+						<Text style={styles.totalAmount}>
+							{Number(receipt.total).toLocaleString("pl-PL", {
+								minimumFractionDigits: 2,
+								maximumFractionDigits: 2,
+							})}
+						</Text>
 					</View>
 				</View>
 			</ScrollView>

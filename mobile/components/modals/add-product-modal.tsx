@@ -2,45 +2,50 @@ import React, { useState, useEffect } from "react";
 import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, ScrollView } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
-
+import { handleNumericInput, handleIntegerInput } from "@/utils/helpers/form-helper-methods";
 interface AddProductModalProps {
 	visible: boolean;
 	onClose: () => void;
-	onAdd: (name: string, quantity: number, price: number) => void;
+	onAdd: (name: string, quantity: number, price: number, discount: number) => void;
 }
 
 export default function AddProductModal({ visible, onClose, onAdd }: AddProductModalProps) {
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
 	const [productName, setProductName] = useState("");
-	const [productQuantity, setProductQuantity] = useState("1");
-	const [productPrice, setProductPrice] = useState("0");
+	const [productQuantity, setProductQuantity] = useState("");
+	const [productPrice, setProductPrice] = useState("");
+	const [productDiscount, setProductDiscount] = useState("");
+	const [productTotal, setProductTotal] = useState(0.0);
 
 	useEffect(() => {
 		if (visible) {
 			setProductName("");
 			setProductQuantity("");
 			setProductPrice("");
+			setProductDiscount("");
+			setProductTotal(0);
 		}
 	}, [visible]);
 
+	useEffect(() => {
+		const quantity = parseFloat(productQuantity.replace(",", ".")) || 0;
+		const price = parseFloat(productPrice.replace(",", ".")) || 0;
+		const discount = parseFloat(productDiscount.replace(",", ".")) || 0;
+		const total = quantity * price - discount;
+		setProductTotal(total);
+	}, [productQuantity, productPrice, productDiscount]);
+
 	const handleAdd = () => {
 		if (productName.trim()) {
-			const quantity = parseFloat(productQuantity) || 0;
-			const price = parseFloat(productPrice) || 0;
-			onAdd(productName.trim(), quantity, price);
+			onAdd(productName.trim(), Number(productQuantity), parseFloat(productPrice), parseFloat(productDiscount) || 0);
 			handleClose();
 		}
 	};
 
 	const handleClose = () => {
-		setProductName("");
-		setProductQuantity("1");
-		setProductPrice("0");
 		onClose();
 	};
-
-	const total = (parseFloat(productQuantity) || 0) * (parseFloat(productPrice) || 0);
 
 	return (
 		<Modal visible={visible} transparent animationType="slide" onRequestClose={handleClose}>
@@ -69,7 +74,7 @@ export default function AddProductModal({ visible, onClose, onAdd }: AddProductM
 							<TextInput
 								style={styles.input}
 								value={productQuantity}
-								onChangeText={setProductQuantity}
+								onChangeText={(value) => setProductQuantity(handleIntegerInput(value))}
 								keyboardType="numeric"
 								placeholder="Wpisz ilość"
 								placeholderTextColor={colors.textSecondary}
@@ -80,15 +85,31 @@ export default function AddProductModal({ visible, onClose, onAdd }: AddProductM
 							<TextInput
 								style={styles.input}
 								value={productPrice}
-								onChangeText={setProductPrice}
+								onChangeText={(value) => setProductPrice(handleNumericInput(value))}
 								keyboardType="decimal-pad"
 								placeholder="Wpisz cenę jednostkową"
 								placeholderTextColor={colors.textSecondary}
 							/>
 						</View>
+						<View style={styles.inputGroup}>
+							<Text style={styles.label}>Rabat</Text>
+							<TextInput
+								style={styles.input}
+								value={productDiscount}
+								onChangeText={(value) => setProductDiscount(handleNumericInput(value))}
+								keyboardType="decimal-pad"
+								placeholder="Wpisz zastosowany rabat"
+								placeholderTextColor={colors.textSecondary}
+							/>
+						</View>
 						<View style={styles.totalContainer}>
 							<Text style={styles.totalLabel}>Suma</Text>
-							<Text style={styles.totalValue}>{total}</Text>
+							<Text style={styles.totalValue}>
+								{productTotal.toLocaleString("pl-PL", {
+									minimumFractionDigits: 2,
+									maximumFractionDigits: 2,
+								})}
+							</Text>
 						</View>
 					</ScrollView>
 					<View style={styles.footer}>
