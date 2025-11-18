@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { View, Text, Image, StyleSheet, TouchableOpacity, ActivityIndicator, Alert } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import { ArrowLeft, Camera, Upload as UploadIcon, Image as ImageIcon } from "lucide-react-native";
+import { ArrowLeft, Camera, Upload as UploadIcon, Image as ImageIcon, Pencil as PencilIcon } from "lucide-react-native";
 import * as ImagePicker from "expo-image-picker";
 import { useTheme } from "@/theme/theme-provider";
 import { extractReceiptData } from "@shared/api/services/receipt-service";
@@ -63,6 +63,16 @@ export default function UploadReceipt() {
 		}
 	};
 
+	const handleManualInsertClick = async () => {
+		router.push({
+			pathname: "/(tabs)/(activities)/[activityId]/receipts/create",
+			params: {
+				activityId: String(activityId),
+				logged_as_member,
+			},
+		});
+	};
+
 	const handleUpload = async () => {
 		if (!selectedImage) return;
 
@@ -96,7 +106,7 @@ export default function UploadReceipt() {
 				<TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
 					<ArrowLeft color={colors.primary} size={24} />
 				</TouchableOpacity>
-				<Text style={styles.headerTitle}>Dodaj paragon</Text>
+				<Text style={styles.headerTitle}>Dodawanie paragonu</Text>
 				<View style={{ width: 24 }} />
 			</View>
 
@@ -104,7 +114,7 @@ export default function UploadReceipt() {
 				{!selectedImage ? (
 					<>
 						<View style={styles.instructionsContainer}>
-							<Text style={styles.instructionsTitle}>Zrób zdjęcie paragonu lub wybierz z galerii</Text>
+							<Text style={styles.instructionsTitle}>Wybierz sposób wprowadzenia nowego paragonu</Text>
 						</View>
 
 						<View style={styles.optionsContainer}>
@@ -112,21 +122,25 @@ export default function UploadReceipt() {
 								<View style={styles.optionIcon}>
 									<Camera color={colors.primary} size={32} />
 								</View>
-								<Text style={styles.optionTitle}>Zrób zdjęcie</Text>
-								<Text style={styles.optionDescription}>Użyj aparatu telefonu</Text>
+								<Text style={styles.optionTitle}>Nowe zdjęcie</Text>
+								<Text style={styles.optionDescription}>Zrób zdjęcie aparatem telefonu</Text>
 							</TouchableOpacity>
 
 							<TouchableOpacity style={styles.optionCard} onPress={handleGalleryClick} activeOpacity={0.7}>
 								<View style={styles.optionIcon}>
 									<ImageIcon color={colors.primary} size={32} />
 								</View>
-								<Text style={styles.optionTitle}>Wybierz z galerii</Text>
-								<Text style={styles.optionDescription}>Przeglądaj swoje zdjęcia</Text>
+								<Text style={styles.optionTitle}>Istniejące zdjęcie</Text>
+								<Text style={styles.optionDescription}>Wybierz paragon z galerii zdjęć</Text>
 							</TouchableOpacity>
-						</View>
 
-						<View style={styles.infoCard}>
-							<Text style={styles.infoText}>Upewnij się, że paragon jest dobrze widoczny i czytelny</Text>
+							<TouchableOpacity style={styles.optionCard} onPress={handleManualInsertClick} activeOpacity={0.7}>
+								<View style={styles.optionIcon}>
+									<PencilIcon color={colors.primary} size={32} />
+								</View>
+								<Text style={styles.optionTitle}>Ręczne dodawanie</Text>
+								<Text style={styles.optionDescription}>Wprowadź paragon bez zdjęcia</Text>
+							</TouchableOpacity>
 						</View>
 					</>
 				) : (
@@ -149,14 +163,10 @@ export default function UploadReceipt() {
 									</TouchableOpacity>
 
 									<TouchableOpacity style={styles.secondaryButton} onPress={handleRemoveImage} activeOpacity={0.7}>
-										<Text style={styles.secondaryButtonText}>Wybierz inne zdjęcie</Text>
+										<Text style={styles.secondaryButtonText}>Wycofaj paragon</Text>
 									</TouchableOpacity>
 								</>
 							)}
-						</View>
-
-						<View style={styles.infoCard}>
-							<Text style={styles.infoText}>Automatycznie odczytamy produkty i ceny z paragonu</Text>
 						</View>
 					</>
 				)}
@@ -222,16 +232,15 @@ const makeStyles = (colors: any) =>
 			backgroundColor: colors.primaryLight,
 			justifyContent: "center",
 			alignItems: "center",
-			marginBottom: 16,
 		},
 		optionTitle: {
-			fontSize: 18,
+			fontSize: 20,
 			fontWeight: "600",
 			color: colors.text,
 			marginBottom: 8,
 		},
 		optionDescription: {
-			fontSize: 14,
+			fontSize: 13,
 			color: colors.secondary,
 			textAlign: "center",
 		},
@@ -289,14 +298,15 @@ const makeStyles = (colors: any) =>
 		},
 		secondaryButton: {
 			height: 56,
-			backgroundColor: colors.secondaryButton,
 			borderRadius: 12,
+			borderColor: colors.primary,
+			borderWidth: 1,
 			justifyContent: "center",
 			alignItems: "center",
 		},
 		secondaryButtonText: {
 			fontSize: 16,
 			fontWeight: "600",
-			color: colors.secondaryButtonText,
+			color: colors.primary,
 		},
 	});

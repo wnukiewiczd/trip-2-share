@@ -1,13 +1,15 @@
+import AddMemberButton from "@/components/buttons/add-member-button";
+import ConfirmationModal from "@/components/modals/confirmation-modal";
 import MemberModal from "@/components/modals/member-modal";
 import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { getActivity, updateActivity } from "@shared/api/services/activity-service";
-import { updateMember } from "@shared/api/services/member-service";
+import { createMember, deleteMember, updateMember } from "@shared/api/services/member-service";
 import { Activity, ActivityRequest } from "@shared/api/types/activities";
-import { Member, MemberRequest } from "@shared/api/types/members";
+import { Member } from "@shared/api/types/members";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, Calendar as CalendarIcon, Edit2 } from "lucide-react-native";
+import { ArrowLeft, Calendar as CalendarIcon, Edit2, Trash2 } from "lucide-react-native";
 import React, { useState } from "react";
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
@@ -28,10 +30,13 @@ export default function EditActivity() {
 	const [editMemberModalVisible, setEditMemberModalVisible] = useState(false);
 	const [selectedMember, setSelectedMember] = useState<Member | null>(null);
 
+	const [deleteMemberModalVisible, setDeleteMemberModalVisible] = useState(false);
+	const [memberToDelete, setMemberToDelete] = useState<{ id: string; name: string } | null>(null);
+
 	useFocusEffect(
 		React.useCallback(() => {
 			fetchActivity();
-		}, []),
+		}, [])
 	);
 
 	const fetchActivity = async () => {
@@ -46,8 +51,8 @@ export default function EditActivity() {
 			console.error("Error fetching activity:", error);
 			Toast.show({
 				type: "error",
-				text1: "Error",
-				text2: "Failed to load activity",
+				text1: "Błąd",
+				text2: "Nie udało się załadować aktywności",
 			});
 			router.back();
 		} finally {
@@ -59,8 +64,8 @@ export default function EditActivity() {
 		if (!title.trim()) {
 			Toast.show({
 				type: "error",
-				text1: "Validation Error",
-				text2: "Title is required",
+				text1: "Błąd walidacji",
+				text2: "Tytuł jest wymagany",
 			});
 			return;
 		}
@@ -81,19 +86,54 @@ export default function EditActivity() {
 
 			Toast.show({
 				type: "success",
-				text1: "Success",
-				text2: "Activity updated successfully",
+				text1: "Sukces",
+				text2: "Aktywność została zaktualizowana",
 			});
 			router.back();
 		} catch (error) {
 			console.error("Error updating activity:", error);
 			Toast.show({
 				type: "error",
-				text1: "Error",
-				text2: "Failed to update activity",
+				text1: "Błąd",
+				text2: "Nie udało się zaktualizować aktywności",
 			});
 		} finally {
 			setIsSaving(false);
+		}
+	};
+
+	const handleAddMember = async (firstName: string, lastName: string, nickname: string) => {
+		if (!activityId || typeof activityId !== "string" || !activity) return;
+
+		try {
+			const newMember = await createMember({
+				first_name: firstName || undefined,
+				last_name: lastName || undefined,
+				nickname,
+			});
+
+			const updatedMemberIds = [...activity.members.map((m) => m.id), newMember.id];
+
+			await updateActivity(activityId, {
+				title: activity.title,
+				date: activity.date,
+				members_ids: updatedMemberIds,
+			});
+
+			Toast.show({
+				type: "success",
+				text1: "Sukces",
+				text2: "Uczestnik został dodany",
+			});
+
+			fetchActivity();
+		} catch (error) {
+			console.error("Error adding member:", error);
+			Toast.show({
+				type: "error",
+				text1: "Błąd",
+				text2: "Nie udało się dodać uczestnika",
+			});
 		}
 	};
 
@@ -112,18 +152,55 @@ export default function EditActivity() {
 			await updateMember(String(selectedMember?.id), payload);
 			Toast.show({
 				type: "success",
-				text1: "Success",
-				text2: "Member updated successfully",
+				text1: "Sukces",
+				text2: "Uczestnik został zaktualizowany",
 			});
+			setEditMemberModalVisible(false);
+			setSelectedMember(null);
 			fetchActivity();
 		} catch (error) {
 			console.error("Error updating member:", error);
 			Toast.show({
 				type: "error",
-				text1: "Error",
-				text2: "Failed to update member",
+				text1: "Błąd",
+				text2: "Nie udało się zaktualizować uczestnika",
 			});
 		}
+	};
+
+	const handleDeleteMember = (memberId: string, memberName: string) => {
+		setMemberToDelete({ id: memberId, name: memberName });
+		setDeleteMemberModalVisible(true);
+	};
+
+	const confirmDeleteMember = async () => {
+		if (!memberToDelete) return;
+
+		try {
+			await deleteMember(memberToDelete.id);
+
+			Toast.show({
+				type: "success",
+				text1: "Sukces",
+				text2: "Uczestnik został usunięty",
+			});
+
+			setDeleteMemberModalVisible(false);
+			setMemberToDelete(null);
+			fetchActivity();
+		} catch (error) {
+			console.error("Error deleting member:", error);
+			Toast.show({
+				type: "error",
+				text1: "Błąd",
+				text2: "Nie udało się usunąć uczestnika",
+			});
+		}
+	};
+
+	const cancelDeleteMember = () => {
+		setDeleteMemberModalVisible(false);
+		setMemberToDelete(null);
 	};
 
 	const onDateChange = (event: any, selectedDate?: Date) => {
@@ -189,7 +266,10 @@ export default function EditActivity() {
 				</View>
 
 				<View style={styles.section}>
-					<Text style={styles.label}>Uczestnicy ({activity.members.length})</Text>
+					<View style={styles.membersHeader}>
+						<Text style={styles.label}>Uczestnicy ({activity.members.length})</Text>
+						<AddMemberButton onMemberAdd={handleAddMember} />
+					</View>
 					{activity.members.map((member) => (
 						<View key={member.id} style={styles.memberItem}>
 							<View style={styles.memberInfo}>
@@ -198,9 +278,17 @@ export default function EditActivity() {
 									<Text style={styles.memberDetails}>{[member.first_name, member.last_name].filter(Boolean).join(" ")}</Text>
 								)}
 							</View>
-							<TouchableOpacity style={styles.editMemberButton} onPress={() => handleEditMember(member)}>
-								<Edit2 size={20} color={colors.primary} />
-							</TouchableOpacity>
+							<View style={styles.memberActions}>
+								<TouchableOpacity style={styles.actionButton} onPress={() => handleEditMember(member)}>
+									<Edit2 size={20} color={colors.primary} />
+								</TouchableOpacity>
+								<TouchableOpacity
+									style={styles.actionButton}
+									onPress={() => handleDeleteMember(member.id, `${member.first_name} ${member.last_name}`)}
+								>
+									<Trash2 size={20} color={colors.danger} />
+								</TouchableOpacity>
+							</View>
 						</View>
 					))}
 				</View>
@@ -216,6 +304,15 @@ export default function EditActivity() {
 					setSelectedMember(null);
 				}}
 				onSave={handleUpdateMember}
+			/>
+
+			<ConfirmationModal
+				visible={deleteMemberModalVisible}
+				type="danger"
+				title="Usuń uczestnika"
+				message={`Czy na pewno chcesz usunąć uczestnika ${memberToDelete?.name || ""}? Ta operacja jest nieodwracalna.`}
+				onConfirm={confirmDeleteMember}
+				onCancel={cancelDeleteMember}
 			/>
 		</View>
 	);
@@ -306,6 +403,12 @@ const makeStyles = (colors: ThemePallete) =>
 			color: colors.text,
 			flex: 1,
 		},
+		membersHeader: {
+			flexDirection: "row",
+			justifyContent: "space-between",
+			alignItems: "center",
+			marginBottom: 12,
+		},
 		memberItem: {
 			flexDirection: "row",
 			alignItems: "center",
@@ -330,7 +433,11 @@ const makeStyles = (colors: ThemePallete) =>
 			fontSize: 14,
 			color: colors.textSecondary,
 		},
-		editMemberButton: {
+		memberActions: {
+			flexDirection: "row",
+			gap: 8,
+		},
+		actionButton: {
 			padding: 8,
 		},
 	});
