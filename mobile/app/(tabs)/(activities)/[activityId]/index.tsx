@@ -1,6 +1,5 @@
-import ConfirmationModal from "@/components/modals/confirmation-modal";
 import { useTheme } from "@/theme/theme-provider";
-import { deleteActivity, getActivity } from "@shared/api/services/activity-service";
+import { getActivity } from "@shared/api/services/activity-service";
 import { Activity } from "@shared/api/types/activities";
 import { Member } from "@shared/api/types/members";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -20,7 +19,6 @@ export default function ActivityDetails() {
 	const [members, setMembers] = useState<Member[]>([]);
 	const [loading, setLoading] = useState(true);
 
-	const [deleteModalVisible, setDeleteModalVisible] = useState(false);
 
 	const fetchData = async () => {
 		try {
@@ -56,25 +54,6 @@ export default function ActivityDetails() {
 		});
 	};
 
-	const handleDeleteActivity = async () => {
-		try {
-			await deleteActivity(String(activityId));
-			Toast.show({
-				type: "success",
-				text1: "Sukces",
-				text2: "Aktywność została usunięta",
-			});
-			setDeleteModalVisible(false);
-			router.back();
-		} catch (error) {
-			console.error("Error deleting activity:", error);
-			Toast.show({
-				type: "error",
-				text1: "Błąd",
-				text2: "Nie udało się usunąć aktywności",
-			});
-		}
-	};
 
 	const handleEdit = () => {
 		router.push(`/(tabs)/(activities)/${activityId}/edit`);
@@ -123,10 +102,6 @@ export default function ActivityDetails() {
 				<TouchableOpacity onPress={handleEdit} style={styles.editButton}>
 					<Text style={styles.editButtonText}>Edytuj</Text>
 				</TouchableOpacity>
-				<View style={{ width: 24 }} />
-				<TouchableOpacity onPress={() => setDeleteModalVisible(true)} style={styles.headerDeleteButton}>
-					<Text style={styles.headerDeleteButtonText}>Usuń</Text>
-				</TouchableOpacity>
 			</View>
 
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
@@ -168,14 +143,6 @@ export default function ActivityDetails() {
 					)}
 				</View>
 			</ScrollView>
-			<ConfirmationModal
-				visible={deleteModalVisible}
-				type="danger"
-				title="Usuń aktywność"
-				message="Czy na pewno chcesz usunąć tę aktywność? Zostaną usunięte również wszystkie powiązane paragony. Ta operacja jest nieodwracalna."
-				onConfirm={handleDeleteActivity}
-				onCancel={() => setDeleteModalVisible(false)}
-			/>
 		</View>
 	);
 }
@@ -314,16 +281,6 @@ const makeStyles = (colors: any) =>
 			borderRadius: 8,
 		},
 		editButtonText: {
-			fontSize: 16,
-			fontWeight: "600",
-			color: colors.onPrimary,
-		},
-		headerDeleteButton: {
-			backgroundColor: colors.danger,
-			padding: 8,
-			borderRadius: 8,
-		},
-		headerDeleteButtonText: {
 			fontSize: 16,
 			fontWeight: "600",
 			color: colors.onPrimary,

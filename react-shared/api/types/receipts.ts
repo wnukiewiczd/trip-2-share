@@ -8,6 +8,7 @@ export interface Receipt {
 	date: string;
 	total: number;
 	products: Product[];
+    is_divided: boolean;
 }
 
 export interface Product {
@@ -28,4 +29,5 @@ export interface ReceiptRequest {
 	date: string;
 	total: number;
 	products: Product[];
+    is_divided: boolean;
 }

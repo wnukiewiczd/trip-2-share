@@ -1,7 +1,7 @@
 import ProductSplitModal, { MemberSplit } from "@/components/modals/product-split-modal";
 import { useTheme } from "@/theme/theme-provider";
 import { getActivity } from "@shared/api/services/activity-service";
-import { getReceipt } from "@shared/api/services/receipt-service";
+import {getReceipt, updateReceipt} from "@shared/api/services/receipt-service";
 import { Member } from "@shared/api/types/members";
 import { Product, Receipt } from "@shared/api/types/receipts";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -21,7 +21,7 @@ interface SplitData {
 
 export default function SplitCosts() {
 	const router = useRouter();
-	const { activityId, receiptId } = useLocalSearchParams();
+	const { activityId, receiptId, logged_as_member } = useLocalSearchParams();
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
 
@@ -114,13 +114,54 @@ export default function SplitCosts() {
 		saveAndNavigate();
 	};
 
-	const saveAndNavigate = () => {
-		// TODO: Tutaj będzie wywołanie API do zapisania podziału kosztów
+    const saveAndNavigate = async () => {
+        try {
+            if (!receipt || !activityId) {
+                Toast.show({
+                    type: 'error',
+                    text1: 'Błąd',
+                    text2: 'Brak wymaganych danych',
+                });
+                return;
+            }
 
-		Alert.alert("Sukces", "Podział kosztów został zapisany", [{ text: "OK", onPress: () => router.back() }]);
-	};
+            const updatedData = {
+                activity_id: String(activityId),
+                title: receipt.title || '',
+                business_name: receipt.business_name || '',
+                date: receipt.date || new Date().toISOString(),
+                payer_id: receipt.payer_id || '',
+                total: receipt.total || 0,
+                products: receipt.products || [],
+                is_divided: true,
+            };
 
-	const renderProduct = ({ item }: { item: Product }) => {
+            await updateReceipt(String(receiptId), updatedData);
+
+            Toast.show({
+                type: 'success',
+                text1: 'Sukces',
+                text2: 'Podział kosztów został zapisany',
+            });
+
+            router.push({
+                pathname: "/(tabs)/(activities)/[activityId]/receipts",
+                params: {
+                    activityId: String(activityId),
+                    logged_as_member: String(logged_as_member),
+                },
+            });
+        } catch (error) {
+            Toast.show({
+                type: 'error',
+                text1: 'Błąd',
+                text2: 'Nie udało się zapisać podziału',
+            });
+        }
+    };
+
+
+    const renderProduct = ({ item }: { item: Product }) => {
 		const isSplit = isProductFullySplit(item.id);
 		const assigned = getAssignedQuantity(item.id);
 
