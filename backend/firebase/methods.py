@@ -1,7 +1,8 @@
 from rest_framework.response import Response
 from rest_framework import status
+from .admin_sdk import refreshIdToken, revokeAllTokens
 from backend.models import Users
-from .auth import auth
+from .config import auth
 
 
 def fbError(e):
@@ -143,3 +144,26 @@ def signInUser(request):
             },
             status=status.HTTP_400_BAD_REQUEST
         )
+
+
+def refreshToken(request):
+    refresh_token = request.data.get("refreshToken")
+    if not refresh_token:
+        return Response({"message": "refreshToken required"}, status=status.HTTP_400_BAD_REQUEST)
+    try:
+        data = refreshIdToken(refresh_token)
+        return Response({"status": status.HTTP_200_OK, "message": "Success", "data": data}, status=status.HTTP_200_OK)
+    except Exception as e:
+        return Response({"status": status.HTTP_401_UNAUTHORIZED, "message": str(e), "data": None}, status=status.HTTP_401_UNAUTHORIZED)
+    
+    
+def logoutUser(request):
+    user = request.user
+    uid = getattr(user, "uid", None)
+    if not user or not uid:
+        return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+    try:
+        revokeAllTokens(uid)
+    except Exception as e:
+        return Response({"message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    return Response({"message": "Logged out."}, status=status.HTTP_200_OK)
