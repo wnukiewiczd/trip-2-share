@@ -1,7 +1,10 @@
 from pathlib import Path
+from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+load_dotenv(BASE_DIR / ".env")
 
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = 'django-insecure-2c=zf@rmqep#4tsbjfl$onmmf37m)123#c=)pcfxrp&t0%yi5w'
@@ -36,7 +39,13 @@ TEMPLATES = [
 ]
 
 REST_FRAMEWORK = {
-    'UNAUTHENTICATED_USER': None, #w przyszlosci bedzie trzeba dodac autoryzacje przez firebase id token
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        "firebase.auth.FirebaseAuthentication",
+    ],
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticated'
+    ],
+    'UNAUTHENTICATED_USER': None,
 }
 
 # Application definition
