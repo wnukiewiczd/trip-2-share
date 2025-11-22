@@ -15,7 +15,10 @@ def signUp(request):
 @permission_classes([AllowAny])
 @authentication_classes([])
 def signIn(request):
-    return signInUser(request)
+    print("REQUEST DATA:", request.data)
+    response = signInUser(request)
+    print("RESPONSE:", response.data if hasattr(response, 'data') else response)
+    return response
 
 
 @api_view(["POST"])
@@ -31,7 +34,7 @@ def firebaseLogout(request):
 
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
-def auth_ping(request):
+def authPing(request):
     return Response({
         "uid": getattr(request.user, "uid", None),
         "email": getattr(request.user, "email", None),

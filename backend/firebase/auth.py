@@ -25,7 +25,7 @@ class FirebaseAuthentication(BaseAuthentication):
         parts = get_authorization_header(request).split()
         if not parts:
             return None
-        if parts[0].lower() != self.keyword:
+        if parts[0].decode("utf-8").lower() != "bearer":
             return None
         if len(parts) == 1:
             raise exceptions.AuthenticationFailed("Bearer token missing")

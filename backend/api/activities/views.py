@@ -1,8 +1,10 @@
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from .methods import getActivities, createActivity, getActivity, deleteActivity, updateActivity
 
 
 @api_view(['GET', 'POST'])
+@permission_classes([IsAuthenticated])
 def activities(request):
     if request.method == 'GET':
         return getActivities()
@@ -12,6 +14,7 @@ def activities(request):
     
 
 @api_view(['GET', 'PUT', 'DELETE'])
+@permission_classes([IsAuthenticated])
 def activity(request, activity_id):
     if request.method == 'GET':
         return getActivity(activity_id)
