@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, RefreshControl } from "react-native";
 import { useRouter, useFocusEffect } from "expo-router";
-import { Plus, Users, Calendar, ChevronRight, Trash2 } from "lucide-react-native";
+import { Plus, Users, Calendar, ChevronRight } from "lucide-react-native";
 import Toast from "react-native-toast-message";
 import { useTheme } from "@/theme/theme-provider";
-import { deleteActivity, getActivities } from "@shared/api/services/activity-service";
+import { getActivities } from "@shared/api/services/activity-service";
 import { Activity } from "@shared/api/types/activities";
-import ConfirmationModal from "@/components/modals/confirmation-modal";
+
 
 export default function Activities() {
 	const router = useRouter();
@@ -16,8 +16,6 @@ export default function Activities() {
 	const [activities, setActivities] = useState<Activity[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [refreshing, setRefreshing] = useState(false);
-	const [deleteModalVisible, setDeleteModalVisible] = useState(false);
-	const [activityToDelete, setActivityToDelete] = useState<string | null>(null);
 
 	const fetchActivities = async (isRefreshing = false) => {
 		try {
@@ -49,40 +47,6 @@ export default function Activities() {
 		fetchActivities(true);
 	};
 
-	const handleDeletePress = (activityId: string, e: any) => {
-		e.stopPropagation();
-		setActivityToDelete(activityId);
-		setDeleteModalVisible(true);
-	};
-
-	const handleDeleteConfirm = async () => {
-		if (!activityToDelete) return;
-
-		try {
-			await deleteActivity(activityToDelete);
-			Toast.show({
-				type: "success",
-				text1: "Sukces",
-				text2: "Aktywność została usunięta",
-			});
-			setDeleteModalVisible(false);
-			setActivityToDelete(null);
-			fetchActivities();
-		} catch (error) {
-			console.error("Error deleting activity:", error);
-			Toast.show({
-				type: "error",
-				text1: "Błąd",
-				text2: "Nie udało się usunąć aktywności",
-			});
-		}
-	};
-
-	const handleDeleteCancel = () => {
-		setDeleteModalVisible(false);
-		setActivityToDelete(null);
-	};
-
 	const formatDate = (dateString: string) => {
 		const date = new Date(dateString);
 		return date.toLocaleDateString("pl-PL", {
@@ -102,9 +66,6 @@ export default function Activities() {
 		>
 			<View style={styles.activityHeader}>
 				<Text style={styles.activityName}>{item.title}</Text>
-				<TouchableOpacity onPress={(e) => handleDeletePress(item.id, e)} style={styles.deleteIcon} activeOpacity={0.7}>
-					<Trash2 size={20} color={colors.danger} />
-				</TouchableOpacity>
 				<ChevronRight color={colors.primary} size={20} />
 			</View>
 
@@ -170,15 +131,6 @@ export default function Activities() {
 			<TouchableOpacity style={styles.fab} onPress={() => router.push("/(tabs)/(activities)/create")} activeOpacity={0.8}>
 				<Plus color={colors.onPrimary} size={24} />
 			</TouchableOpacity>
-
-			<ConfirmationModal
-				visible={deleteModalVisible}
-				type="danger"
-				title="Usuń aktywność"
-				message="Czy na pewno chcesz usunąć tę aktywność? Zostaną usunięte również wszystkie powiązane paragony. Ta operacja jest nieodwracalna."
-				onConfirm={handleDeleteConfirm}
-				onCancel={handleDeleteCancel}
-			/>
 		</View>
 	);
 }
@@ -238,10 +190,6 @@ const makeStyles = (colors: any) =>
 			fontWeight: "600",
 			color: colors.text,
 			flex: 1,
-		},
-		deleteIcon: {
-			padding: 4,
-			marginLeft: 8,
 		},
 		activityInfo: {
 			gap: 8,

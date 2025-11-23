@@ -53,6 +53,7 @@ class Receipt(models.Model):
     date = models.DateTimeField(null=True, blank=True)
     total = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     products = models.JSONField(default=list)
+    is_divided = models.BooleanField(default=False)
 
     class Meta:
         db_table = 'receipts'
