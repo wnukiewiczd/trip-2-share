@@ -1,7 +1,11 @@
+import AddMemberButton from "@/components/buttons/add-member-button";
 import ProductSplitModal, { MemberSplit } from "@/components/modals/product-split-modal";
+import ReceiptPercentageSplitView from "@/components/views/receipt-percentage-split-view";
 import { useTheme } from "@/theme/theme-provider";
-import { getActivity } from "@shared/api/services/activity-service";
-import { getReceipt, updateReceipt } from "@shared/api/services/receipt-service";
+import { handleNumericInput, parseNumberToDB } from "@/utils/helpers/form-helper-methods";
+import { getActivity, updateActivity } from "@shared/api/services/activity-service";
+import { createMember } from "@shared/api/services/member-service";
+import { getReceipt } from "@shared/api/services/receipt-service";
 import { Member } from "@shared/api/types/members";
 import { Product, Receipt } from "@shared/api/types/receipts";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -11,12 +15,16 @@ import { ActivityIndicator, Alert, FlatList, ScrollView, StyleSheet, Text, Touch
 import Toast from "react-native-toast-message";
 
 enum SplitMode {
-	Equal = "equal",
 	Custom = "custom",
+	Percentage = "percentage",
 }
 
 interface SplitData {
 	[productId: string]: MemberSplit;
+}
+
+interface PercentageSplitData {
+	[memberId: string]: number;
 }
 
 export default function SplitCosts() {
@@ -32,6 +40,7 @@ export default function SplitCosts() {
 
 	const [splitMode, setSplitMode] = useState<SplitMode>(SplitMode.Custom);
 	const [splitData, setSplitData] = useState<SplitData>({});
+	const [percentageSplitData, setPercentageSplitData] = useState<PercentageSplitData>({});
 
 	const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 	const [modalVisible, setModalVisible] = useState(false);
@@ -44,6 +53,22 @@ export default function SplitCosts() {
 			setReceipt(fetchedReceipt);
 			setMembers(fetchedActivity.members || []);
 			setProducts(fetchedReceipt.products);
+
+			if (Object.keys(percentageSplitData).length === 0) {
+				const equalPercentage = parseNumberToDB(100 / (fetchedActivity.members?.length || 1));
+				const initialPercentageSplit: PercentageSplitData = {};
+
+				fetchedActivity.members?.forEach((member, index) => {
+					if (index === (fetchedActivity.members?.length || 0) - 1) {
+						const assignedPercentage = equalPercentage * ((fetchedActivity.members?.length || 1) - 1);
+						initialPercentageSplit[member.id] = parseNumberToDB(100 - assignedPercentage);
+					} else {
+						initialPercentageSplit[member.id] = equalPercentage;
+					}
+				});
+
+				setPercentageSplitData(initialPercentageSplit);
+			}
 		} catch (error) {
 			Toast.show({
 				type: "error",
@@ -62,10 +87,52 @@ export default function SplitCosts() {
 		}, [receiptId, activityId])
 	);
 
+	const handleAddMember = async (firstName: string, lastName: string, nickname: string) => {
+		if (!activityId || typeof activityId !== "string") return;
+
+		try {
+			const newMember = await createMember({
+				first_name: firstName || undefined,
+				last_name: lastName || undefined,
+				nickname,
+			});
+
+			const updatedMemberIds = [...members.map((m) => m.id), newMember.id];
+
+			await updateActivity(String(activityId), {
+				title: receipt!.title,
+				date: receipt!.date,
+				members_ids: updatedMemberIds,
+			});
+
+			Toast.show({
+				type: "success",
+				text1: "Sukces",
+				text2: "Uczestnik został dodany",
+			});
+
+			const [fetchedReceipt, fetchedActivity] = await Promise.all([getReceipt(String(receiptId)), getActivity(String(activityId))]);
+
+			setReceipt(fetchedReceipt);
+			setMembers(fetchedActivity.members || []);
+			setProducts(fetchedReceipt.products);
+		} catch (error) {
+			console.error("Error adding member:", error);
+			Toast.show({
+				type: "error",
+				text1: "Błąd",
+				text2: "Nie udało się dodać uczestnika",
+			});
+		}
+	};
+
 	const calculateMemberTotal = (memberId: string): number => {
-		if (splitMode === SplitMode.Equal) {
-			const total = (receipt?.total || 0) / members.length;
-			return Math.round(total * 100) / 100;
+		if (splitMode === SplitMode.Percentage) {
+			const totalReceiptCost = receipt?.total || 0;
+			const memberPercentage = percentageSplitData[memberId] || 0;
+			const memberCost = (memberPercentage / 100) * totalReceiptCost;
+
+			return parseNumberToDB(memberCost);
 		}
 
 		const total = products.reduce((total, product) => {
@@ -77,7 +144,7 @@ export default function SplitCosts() {
 			return total;
 		}, 0);
 
-		return Math.round(total * 100) / 100;
+		return parseNumberToDB(total);
 	};
 
 	const isProductFullySplit = (productId: string): boolean => {
@@ -85,7 +152,7 @@ export default function SplitCosts() {
 		if (!product) return false;
 
 		const assignedQuantity = getAssignedQuantity(productId);
-		return Math.round(assignedQuantity * 100) === Math.round(product.quantity * 100);
+		return parseNumberToDB(assignedQuantity) === parseNumberToDB(product.quantity);
 	};
 
 	const getAssignedQuantity = (productId: string): number => {
@@ -110,8 +177,13 @@ export default function SplitCosts() {
 		closeSplitModal();
 	};
 
-	const handleSaveEqual = () => {
-		saveAndNavigate();
+	const handleApplyPercentageSplit = (newPercentageSplit: PercentageSplitData) => {
+		setPercentageSplitData(newPercentageSplit);
+		Toast.show({
+			type: "success",
+			text1: "Sukces",
+			text2: "Podział procentowy został zastosowany",
+		});
 	};
 
 	const saveAndNavigate = async () => {
@@ -173,25 +245,12 @@ export default function SplitCosts() {
 
 				<View style={styles.productDetails}>
 					<Text style={styles.productQuantity}>
-						{assigned.toLocaleString("pl-PL", {
-							minimumFractionDigits: 2,
-							maximumFractionDigits: 2,
-						})}{" "}
-						/{" "}
-						{item.quantity.toLocaleString("pl-PL", {
-							minimumFractionDigits: 2,
-							maximumFractionDigits: 2,
-						})}{" "}
+						{handleNumericInput(parseNumberToDB(assigned).toFixed(2))} / {handleNumericInput(parseNumberToDB(item.quantity).toFixed(2))}{" "}
 						szt.
 					</Text>
 					<View style={styles.summaryAmountContainer}>
 						<Text style={styles.summaryAmountLabel}>Suma</Text>
-						<Text style={styles.productPrice}>
-							{item.total.toLocaleString("pl-PL", {
-								minimumFractionDigits: 2,
-								maximumFractionDigits: 2,
-							})}
-						</Text>
+						<Text style={styles.productPrice}>{handleNumericInput(parseNumberToDB(item.total).toFixed(2))} zł</Text>
 					</View>
 				</View>
 
@@ -210,6 +269,7 @@ export default function SplitCosts() {
 
 	const renderMemberSummary = ({ item }: { item: Member }) => {
 		const total = calculateMemberTotal(item.id);
+		const percentage = percentageSplitData[item.id] || 0;
 
 		return (
 			<View style={styles.summaryItem}>
@@ -221,15 +281,13 @@ export default function SplitCosts() {
 						{item.first_name} {item.last_name}
 					</Text>
 					<Text style={styles.memberNickname}>@{item.nickname}</Text>
+					{splitMode === SplitMode.Percentage && (
+						<Text style={styles.memberPercentage}>{handleNumericInput(parseNumberToDB(percentage).toFixed(2))}%</Text>
+					)}
 				</View>
 				<View style={styles.summaryAmountContainer}>
 					<Text style={styles.summaryAmountLabel}>Do zapłaty</Text>
-					<Text style={styles.summaryAmount}>
-						{total.toLocaleString("pl-PL", {
-							minimumFractionDigits: 2,
-							maximumFractionDigits: 2,
-						})}
-					</Text>
+					<Text style={styles.summaryAmount}>{handleNumericInput(parseNumberToDB(total).toFixed(2))} zł</Text>
 				</View>
 			</View>
 		);
@@ -266,6 +324,7 @@ export default function SplitCosts() {
 				<View style={styles.section}>
 					<Text style={styles.sectionTitle}>Podsumowanie uczestników</Text>
 					<FlatList data={members} renderItem={renderMemberSummary} keyExtractor={(item) => item.id} scrollEnabled={false} />
+					<AddMemberButton onMemberAdd={handleAddMember} />
 				</View>
 
 				<View style={styles.section}>
@@ -280,43 +339,51 @@ export default function SplitCosts() {
 						</TouchableOpacity>
 
 						<TouchableOpacity
-							style={[styles.splitModeOption, splitMode === SplitMode.Equal && styles.splitModeOptionActive]}
-							onPress={() => setSplitMode(SplitMode.Equal)}
+							style={[styles.splitModeOption, splitMode === SplitMode.Percentage && styles.splitModeOptionActive]}
+							onPress={() => setSplitMode(SplitMode.Percentage)}
 							activeOpacity={0.7}
 						>
-							<Text style={[styles.splitModeText, splitMode === SplitMode.Equal && styles.splitModeTextActive]}>Równy podział</Text>
+							<Text style={[styles.splitModeText, splitMode === SplitMode.Percentage && styles.splitModeTextActive]}>
+								Podział procentowy
+							</Text>
 						</TouchableOpacity>
 					</View>
 				</View>
 
 				{splitMode === SplitMode.Custom && (
+					<>
+						<View style={styles.section}>
+							<Text style={styles.sectionTitle}>Produkty do podziału</Text>
+							{products.length > 0 ? (
+								<FlatList data={products} renderItem={renderProduct} keyExtractor={(item) => item.id} scrollEnabled={false} />
+							) : (
+								<View style={styles.emptyState}>
+									<Text style={styles.emptyText}>Brak produktów do podziału</Text>
+								</View>
+							)}
+						</View>
+						<ProductSplitModal
+							visible={modalVisible}
+							product={selectedProduct}
+							members={members}
+							initialSplit={selectedProduct ? splitData[selectedProduct.id] || {} : {}}
+							onClose={closeSplitModal}
+							onSave={handleSaveSplit}
+						/>
+					</>
+				)}
+
+				{splitMode === SplitMode.Percentage && (
 					<View style={styles.section}>
-						<Text style={styles.sectionTitle}>Produkty do podziału</Text>
-						{products.length > 0 ? (
-							<FlatList data={products} renderItem={renderProduct} keyExtractor={(item) => item.id} scrollEnabled={false} />
-						) : (
-							<View style={styles.emptyState}>
-								<Text style={styles.emptyText}>Brak produktów do podziału</Text>
-							</View>
-						)}
+						<ReceiptPercentageSplitView
+							members={members}
+							totalAmount={receipt?.total || 0}
+							initialPercentages={percentageSplitData}
+							onApply={handleApplyPercentageSplit}
+						/>
 					</View>
 				)}
-
-				{splitMode === SplitMode.Equal && (
-					<TouchableOpacity style={styles.saveButton} onPress={handleSaveEqual}>
-						<Text style={styles.saveButtonText}>Zastosuj równy podział</Text>
-					</TouchableOpacity>
-				)}
 			</ScrollView>
-
-			<ProductSplitModal
-				visible={modalVisible}
-				product={selectedProduct}
-				members={members}
-				initialSplit={selectedProduct ? splitData[selectedProduct.id] || {} : {}}
-				onClose={closeSplitModal}
-				onSave={handleSaveSplit}
-			/>
 		</View>
 	);
 }
@@ -354,6 +421,8 @@ const makeStyles = (colors: any) =>
 			fontSize: 18,
 			fontWeight: "600",
 			color: colors.primary,
+			flex: 1,
+			textAlign: "center",
 		},
 		content: {
 			flex: 1,
@@ -393,6 +462,7 @@ const makeStyles = (colors: any) =>
 			fontSize: 16,
 			fontWeight: "600",
 			color: colors.text,
+			textAlign: "center",
 		},
 		splitModeTextActive: {
 			color: colors.onPrimary,
@@ -502,6 +572,12 @@ const makeStyles = (colors: any) =>
 			fontSize: 14,
 			color: colors.textSecondary,
 		},
+		memberPercentage: {
+			fontSize: 12,
+			fontWeight: "600",
+			color: colors.primary,
+			marginTop: 2,
+		},
 		summaryAmountContainer: {
 			alignItems: "flex-end",
 		},
@@ -523,18 +599,5 @@ const makeStyles = (colors: any) =>
 			fontSize: 14,
 			color: colors.textSecondary,
 			textAlign: "center",
-		},
-		saveButton: {
-			height: 56,
-			backgroundColor: colors.primary,
-			borderRadius: 12,
-			justifyContent: "center",
-			alignItems: "center",
-			marginBottom: 24,
-		},
-		saveButtonText: {
-			fontSize: 16,
-			fontWeight: "600",
-			color: "#FFFFFF",
 		},
 	});
