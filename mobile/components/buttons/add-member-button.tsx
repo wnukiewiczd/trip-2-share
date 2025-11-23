@@ -22,7 +22,7 @@ export default function AddMemberButton({ onMemberAdd }: AddMemberButtonProps) {
 		<>
 			<TouchableOpacity style={styles.addButton} onPress={() => setModalVisible(true)}>
 				<UserPlus color={colors.onPrimary} size={16} />
-				<Text style={styles.addButtonText}>Dodaj</Text>
+				<Text style={styles.addButtonText}>Dodaj uczestnika do aktywności</Text>
 			</TouchableOpacity>
 
 			<MemberModal visible={modalVisible} onClose={() => setModalVisible(false)} onSave={handleSave} title="Dodaj uczestnika" />
