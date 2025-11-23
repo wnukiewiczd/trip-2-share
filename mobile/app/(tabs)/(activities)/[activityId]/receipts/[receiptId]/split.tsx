@@ -318,16 +318,26 @@ export default function SplitCosts() {
 				</View>
 
 				{splitMode === SplitMode.Custom && (
-					<View style={styles.section}>
-						<Text style={styles.sectionTitle}>Produkty do podziału</Text>
-						{products.length > 0 ? (
-							<FlatList data={products} renderItem={renderProduct} keyExtractor={(item) => item.id} scrollEnabled={false} />
-						) : (
-							<View style={styles.emptyState}>
-								<Text style={styles.emptyText}>Brak produktów do podziału</Text>
-							</View>
-						)}
-					</View>
+					<>
+						<View style={styles.section}>
+							<Text style={styles.sectionTitle}>Produkty do podziału</Text>
+							{products.length > 0 ? (
+								<FlatList data={products} renderItem={renderProduct} keyExtractor={(item) => item.id} scrollEnabled={false} />
+							) : (
+								<View style={styles.emptyState}>
+									<Text style={styles.emptyText}>Brak produktów do podziału</Text>
+								</View>
+							)}
+						</View>
+						<ProductSplitModal
+							visible={modalVisible}
+							product={selectedProduct}
+							members={members}
+							initialSplit={selectedProduct ? splitData[selectedProduct.id] || {} : {}}
+							onClose={closeSplitModal}
+							onSave={handleSaveSplit}
+						/>
+					</>
 				)}
 
 				{splitMode === SplitMode.Percentage && (
@@ -341,15 +351,6 @@ export default function SplitCosts() {
 					</View>
 				)}
 			</ScrollView>
-
-			<ProductSplitModal
-				visible={modalVisible}
-				product={selectedProduct}
-				members={members}
-				initialSplit={selectedProduct ? splitData[selectedProduct.id] || {} : {}}
-				onClose={closeSplitModal}
-				onSave={handleSaveSplit}
-			/>
 		</View>
 	);
 }
@@ -428,6 +429,7 @@ const makeStyles = (colors: any) =>
 			fontSize: 16,
 			fontWeight: "600",
 			color: colors.text,
+			textAlign: "center",
 		},
 		splitModeTextActive: {
 			color: colors.onPrimary,

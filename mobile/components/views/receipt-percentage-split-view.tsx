@@ -3,7 +3,7 @@ import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
 import { handleNumericInput, parseNumberToDB } from "@/utils/helpers/form-helper-methods";
 import { Member } from "@shared/api/types/members";
-import { Users, X } from "lucide-react-native";
+import { Users, Eraser } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 
@@ -109,41 +109,43 @@ export default function ReceiptPercentageSplitView({ members, totalAmount, initi
 				const editingValue = editingValues[member.id] || "0,00";
 
 				return (
-					<View key={member.id} style={styles.memberRow}>
-						<View style={styles.memberInfo}>
-							<Text style={styles.memberName}>
-								{member.first_name} {member.last_name}
-							</Text>
-							<Text style={styles.memberNickname}>@{member.nickname}</Text>
-							<View style={styles.amountContainer}>
-								<Text style={styles.amountLabel}>Do zapłaty: </Text>
-								<Text style={styles.memberAmount}>{handleNumericInput(parseNumberToDB(amount).toFixed(2))} zł</Text>
+					<View key={member.id} style={styles.memberContainer}>
+						<View style={styles.memberRow}>
+							<View style={styles.memberInfo}>
+								<Text style={styles.memberName}>
+									{member.first_name} {member.last_name}
+								</Text>
+								<Text style={styles.memberNickname}>@{member.nickname}</Text>
+							</View>
+							<View style={styles.inputContainer}>
+								{editingValue !== "" && editingValue !== "0,00" && (
+									<TouchableOpacity style={styles.clearButton} onPress={() => handleClearInput(member.id)}>
+										<Eraser color={colors.primary} size={16} />
+									</TouchableOpacity>
+								)}
+
+								<View style={styles.inputGroup}>
+									<TextInput
+										style={styles.input}
+										value={editingValue}
+										onChangeText={(value) => handlePercentageChange(member.id, value)}
+										onBlur={() => {
+											setEditingValues({
+												...editingValues,
+												[member.id]: handleNumericInput(parseNumberToDB(percentage).toFixed(2)),
+											});
+										}}
+										keyboardType="decimal-pad"
+										placeholder="0,00"
+										placeholderTextColor={colors.placeholder}
+									/>
+									<Text style={styles.inputUnit}>%</Text>
+								</View>
 							</View>
 						</View>
-
-						<View style={styles.inputContainer}>
-							<View style={styles.inputGroup}>
-								<TextInput
-									style={styles.input}
-									value={editingValue}
-									onChangeText={(value) => handlePercentageChange(member.id, value)}
-									onBlur={() => {
-										setEditingValues({
-											...editingValues,
-											[member.id]: handleNumericInput(parseNumberToDB(percentage).toFixed(2)),
-										});
-									}}
-									keyboardType="decimal-pad"
-									placeholder="0,00"
-									placeholderTextColor={colors.placeholder}
-								/>
-								<Text style={styles.inputUnit}>%</Text>
-							</View>
-							{editingValue !== "" && editingValue !== "0,00" && (
-								<TouchableOpacity style={styles.clearButton} onPress={() => handleClearInput(member.id)}>
-									<X color={colors.textSecondary} size={16} />
-								</TouchableOpacity>
-							)}
+						<View style={styles.amountContainer}>
+							<Text style={styles.amountLabel}>Do zapłaty: </Text>
+							<Text style={styles.memberAmount}>{handleNumericInput(parseNumberToDB(amount).toFixed(2))}</Text>
 						</View>
 					</View>
 				);
@@ -187,14 +189,18 @@ const makeStyles = (colors: ThemePallete) =>
 			color: colors.textSecondary,
 			marginBottom: 16,
 		},
-		memberRow: {
-			flexDirection: "row",
-			justifyContent: "space-between",
-			alignItems: "center",
+		memberContainer: {
+			flexDirection: "column",
+			gap: 4,
 			marginBottom: 16,
 			paddingBottom: 16,
 			borderBottomWidth: 1,
 			borderBottomColor: colors.border,
+		},
+		memberRow: {
+			flexDirection: "row",
+			justifyContent: "space-between",
+			alignItems: "center",
 		},
 		memberInfo: {
 			flex: 1,
@@ -214,6 +220,7 @@ const makeStyles = (colors: ThemePallete) =>
 		amountContainer: {
 			flexDirection: "row",
 			alignItems: "center",
+			alignSelf: "flex-end",
 		},
 		amountLabel: {
 			fontSize: 12,
@@ -236,16 +243,15 @@ const makeStyles = (colors: ThemePallete) =>
 			borderColor: colors.primary,
 			borderRadius: 8,
 			backgroundColor: colors.background,
-			paddingRight: 12,
-			minWidth: 120,
+			paddingHorizontal: 6,
 		},
 		input: {
 			flex: 1,
-			height: 44,
-			paddingHorizontal: 12,
+			height: 40,
+			width: 70,
+			paddingLeft: 6,
 			fontSize: 16,
 			color: colors.text,
-			minWidth: 60,
 		},
 		inputUnit: {
 			fontSize: 16,
@@ -258,7 +264,8 @@ const makeStyles = (colors: ThemePallete) =>
 			width: 32,
 			height: 32,
 			borderRadius: 16,
-			backgroundColor: colors.border,
+			borderWidth: 1,
+			borderColor: colors.primary,
 			justifyContent: "center",
 			alignItems: "center",
 		},

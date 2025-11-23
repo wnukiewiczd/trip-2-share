@@ -4,7 +4,7 @@ import { ThemePallete } from "@/theme/types";
 import { handleNumericInput, parseNumberToDB } from "@/utils/helpers/form-helper-methods";
 import { Member } from "@shared/api/types/members";
 import { Product } from "@shared/api/types/receipts";
-import { Check, RotateCcw, Users, X } from "lucide-react-native";
+import { Check, RotateCcw, Users, Eraser } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
 import { Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 
@@ -316,6 +316,18 @@ export default function ProductSplitModal({ visible, product, members, initialSp
 		return parseNumberToDB(total);
 	};
 
+	const getAmountToPay = (memberId: string = "") => {
+		if (!product || !tempSplit[memberId]) return 0;
+
+		const memberData = tempSplit[memberId];
+
+		if (splitMethod === SplitMethod.QUANTITY) {
+			return memberData.quantity * product.price;
+		} else if (splitMethod === SplitMethod.PERCENTAGE) {
+			return (memberData.percentage / 100) * product.total;
+		}
+	};
+
 	const totalPercentage = getTotalPercentage();
 	const totalQuantity = getTotalQuantity();
 	const isValidPercentage = Math.abs(totalPercentage - 100) < 0.01;
@@ -352,7 +364,7 @@ export default function ProductSplitModal({ visible, product, members, initialSp
 							style={[styles.switchOption, splitMethod === SplitMethod.QUANTITY && styles.switchOptionActive]}
 							onPress={() => setSplitMethod(SplitMethod.QUANTITY)}
 						>
-							<Text style={[styles.switchText, splitMethod === SplitMethod.QUANTITY && styles.switchTextActive]}>Sztuki</Text>
+							<Text style={[styles.switchText, splitMethod === SplitMethod.QUANTITY && styles.switchTextActive]}>Na sztuki</Text>
 						</TouchableOpacity>
 					</View>
 
@@ -368,106 +380,116 @@ export default function ProductSplitModal({ visible, product, members, initialSp
 							};
 
 							return (
-								<View key={member.id} style={styles.memberRow}>
-									<TouchableOpacity style={styles.memberCheckbox} onPress={() => toggleMember(member.id)}>
-										<View style={[styles.checkbox, isSelected && styles.checkboxChecked]}>
-											{isSelected && <Check color="#FFFFFF" size={16} />}
-										</View>
-										<View style={styles.memberTextInfo}>
-											<Text style={styles.memberName}>
-												{member.first_name} {member.last_name}
-											</Text>
-											<Text style={styles.memberNickname}>@{member.nickname}</Text>
-										</View>
-									</TouchableOpacity>
+								<View key={member.id} style={styles.memberContainer}>
+									<View style={styles.memberRow}>
+										<TouchableOpacity style={styles.memberCheckbox} onPress={() => toggleMember(member.id)}>
+											<View style={[styles.checkbox, isSelected && styles.checkboxChecked]}>
+												{isSelected && <Check color="#FFFFFF" size={16} />}
+											</View>
+											<View style={styles.memberTextInfo}>
+												<Text style={styles.memberName}>
+													{member.first_name} {member.last_name}
+												</Text>
+												<Text style={styles.memberNickname}>@{member.nickname}</Text>
+											</View>
+										</TouchableOpacity>
 
+										{isSelected && (
+											<View style={styles.inputContainer}>
+												{splitMethod === SplitMethod.PERCENTAGE ? (
+													<View style={styles.inputWrapper}>
+														{editingData.percentageText !== "" && editingData.percentageText !== "0,00" && (
+															<TouchableOpacity
+																style={styles.clearButton}
+																onPress={() => {
+																	const newSplit = { ...tempSplit };
+																	newSplit[member.id] = { percentage: 0, quantity: 0 };
+																	setTempSplit(newSplit);
+																	setEditingValues({
+																		...editingValues,
+																		[member.id]: {
+																			percentageText: "",
+																			quantityText: handleNumericInput("0"),
+																		},
+																	});
+																}}
+															>
+																<Eraser color={colors.primary} size={16} />
+															</TouchableOpacity>
+														)}
+														<View style={styles.inputGroup}>
+															<TextInput
+																style={styles.input}
+																value={editingData.percentageText}
+																onChangeText={(value) => handlePercentageChange(member.id, value)}
+																onBlur={() => {
+																	setEditingValues({
+																		...editingValues,
+																		[member.id]: {
+																			...editingValues[member.id],
+																			percentageText: handleNumericInput(parseNumberToDB(data.percentage).toFixed(2)),
+																		},
+																	});
+																}}
+																keyboardType="decimal-pad"
+																placeholder="0,00"
+																placeholderTextColor={colors.placeholder}
+															/>
+															<Text style={styles.inputUnit}>%</Text>
+														</View>
+													</View>
+												) : (
+													<View style={styles.inputWrapper}>
+														{editingData.quantityText !== "" && editingData.quantityText !== "0,00" && (
+															<TouchableOpacity
+																style={styles.clearButton}
+																onPress={() => {
+																	const newSplit = { ...tempSplit };
+																	newSplit[member.id] = { percentage: 0, quantity: 0 };
+																	setTempSplit(newSplit);
+																	setEditingValues({
+																		...editingValues,
+																		[member.id]: {
+																			percentageText: handleNumericInput("0"),
+																			quantityText: "",
+																		},
+																	});
+																}}
+															>
+																<Eraser color={colors.primary} size={16} />
+															</TouchableOpacity>
+														)}
+														<View style={styles.inputGroup}>
+															<TextInput
+																style={styles.input}
+																value={editingData.quantityText}
+																onChangeText={(value) => handleQuantityChange(member.id, value)}
+																onBlur={() => {
+																	setEditingValues({
+																		...editingValues,
+																		[member.id]: {
+																			...editingValues[member.id],
+																			quantityText: handleNumericInput(parseNumberToDB(data.quantity).toFixed(2)),
+																		},
+																	});
+																}}
+																keyboardType="decimal-pad"
+																placeholder="0,00"
+																placeholderTextColor={colors.placeholder}
+															/>
+															<Text style={styles.inputUnit}>szt.</Text>
+														</View>
+													</View>
+												)}
+											</View>
+										)}
+									</View>
 									{isSelected && (
-										<View style={styles.inputContainer}>
-											{splitMethod === SplitMethod.PERCENTAGE ? (
-												<View style={styles.inputWrapper}>
-													<View style={styles.inputGroup}>
-														<TextInput
-															style={styles.input}
-															value={editingData.percentageText}
-															onChangeText={(value) => handlePercentageChange(member.id, value)}
-															onBlur={() => {
-																setEditingValues({
-																	...editingValues,
-																	[member.id]: {
-																		...editingValues[member.id],
-																		percentageText: handleNumericInput(parseNumberToDB(data.percentage).toFixed(2)),
-																	},
-																});
-															}}
-															keyboardType="decimal-pad"
-															placeholder="0,00"
-															placeholderTextColor={colors.placeholder}
-														/>
-														<Text style={styles.inputUnit}>%</Text>
-													</View>
-													{editingData.percentageText !== "" && editingData.percentageText !== "0,00" && (
-														<TouchableOpacity
-															style={styles.clearButton}
-															onPress={() => {
-																const newSplit = { ...tempSplit };
-																newSplit[member.id] = { percentage: 0, quantity: 0 };
-																setTempSplit(newSplit);
-																setEditingValues({
-																	...editingValues,
-																	[member.id]: {
-																		percentageText: "",
-																		quantityText: handleNumericInput("0"),
-																	},
-																});
-															}}
-														>
-															<X color={colors.textSecondary} size={16} />
-														</TouchableOpacity>
-													)}
-												</View>
-											) : (
-												<View style={styles.inputWrapper}>
-													<View style={styles.inputGroup}>
-														<TextInput
-															style={styles.input}
-															value={editingData.quantityText}
-															onChangeText={(value) => handleQuantityChange(member.id, value)}
-															onBlur={() => {
-																setEditingValues({
-																	...editingValues,
-																	[member.id]: {
-																		...editingValues[member.id],
-																		quantityText: handleNumericInput(parseNumberToDB(data.quantity).toFixed(2)),
-																	},
-																});
-															}}
-															keyboardType="decimal-pad"
-															placeholder="0,00"
-															placeholderTextColor={colors.placeholder}
-														/>
-														<Text style={styles.inputUnit}>szt.</Text>
-													</View>
-													{editingData.quantityText !== "" && editingData.quantityText !== "0,00" && (
-														<TouchableOpacity
-															style={styles.clearButton}
-															onPress={() => {
-																const newSplit = { ...tempSplit };
-																newSplit[member.id] = { percentage: 0, quantity: 0 };
-																setTempSplit(newSplit);
-																setEditingValues({
-																	...editingValues,
-																	[member.id]: {
-																		percentageText: handleNumericInput("0"),
-																		quantityText: "",
-																	},
-																});
-															}}
-														>
-															<X color={colors.textSecondary} size={16} />
-														</TouchableOpacity>
-													)}
-												</View>
-											)}
+										<View style={styles.amountContainer}>
+											<Text style={styles.amountLabel}>Do zapłaty: </Text>
+											<Text style={styles.memberAmount}>
+												{handleNumericInput(parseNumberToDB(getAmountToPay(member.id) || 0).toFixed(2))}
+											</Text>
 										</View>
 									)}
 								</View>
@@ -586,8 +608,15 @@ const makeStyles = (colors: ThemePallete) =>
 			color: colors.textSecondary,
 			marginBottom: 16,
 		},
-		memberRow: {
+		memberContainer: {
 			marginBottom: 16,
+			flexDirection: "column",
+			gap: 4,
+		},
+		memberRow: {
+			flexDirection: "row",
+			justifyContent: "space-between",
+			alignItems: "center",
 		},
 		memberCheckbox: {
 			flexDirection: "row",
@@ -602,7 +631,6 @@ const makeStyles = (colors: ThemePallete) =>
 			borderColor: colors.border,
 			justifyContent: "center",
 			alignItems: "center",
-			marginRight: 12,
 		},
 		checkboxChecked: {
 			backgroundColor: colors.primary,
@@ -613,7 +641,9 @@ const makeStyles = (colors: ThemePallete) =>
 			color: colors.text,
 		},
 		inputContainer: {
-			marginLeft: 36,
+			flexDirection: "row",
+			alignItems: "center",
+			gap: 8,
 		},
 		inputGroup: {
 			flexDirection: "row",
@@ -622,21 +652,22 @@ const makeStyles = (colors: ThemePallete) =>
 			borderColor: colors.primary,
 			borderRadius: 8,
 			backgroundColor: colors.background,
-			paddingRight: 12,
+			paddingHorizontal: 6,
 		},
 		input: {
 			flex: 1,
-			height: 44,
-			paddingHorizontal: 12,
+			height: 40,
+			width: 70,
+			paddingLeft: 6,
 			fontSize: 16,
 			color: colors.text,
 		},
 		inputUnit: {
 			fontSize: 16,
 			fontWeight: "600",
-			color: colors.textSecondary,
-			minWidth: 40,
-			textAlign: "right",
+			color: colors.text,
+			width: 30,
+			textAlign: "center",
 		},
 		modalSummary: {
 			backgroundColor: colors.background,
@@ -763,7 +794,8 @@ const makeStyles = (colors: ThemePallete) =>
 			width: 32,
 			height: 32,
 			borderRadius: 16,
-			backgroundColor: colors.border,
+			borderWidth: 1,
+			borderColor: colors.primary,
 			justifyContent: "center",
 			alignItems: "center",
 		},
@@ -774,5 +806,20 @@ const makeStyles = (colors: ThemePallete) =>
 			fontSize: 12,
 			color: colors.textSecondary,
 			marginTop: 2,
+		},
+		amountContainer: {
+			flexDirection: "row",
+			alignItems: "center",
+			alignSelf: "flex-end",
+			marginRight: 6,
+		},
+		amountLabel: {
+			fontSize: 12,
+			color: colors.textSecondary,
+		},
+		memberAmount: {
+			fontSize: 14,
+			color: colors.success,
+			fontWeight: "500",
 		},
 	});

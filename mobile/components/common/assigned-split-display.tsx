@@ -36,18 +36,18 @@ export default function AssignedSplitDisplay({ assignedValue, maxValue, unit, va
 
 	const getMessage = () => {
 		if (isOverLimit) {
-			return `Przekroczono limit o ${(assignedValue - maxValue).toLocaleString("pl-PL", {
+			return `Suma musi wynosić dokładnie 100${unit}.\nPrzekroczono limit o ${(assignedValue - maxValue).toLocaleString("pl-PL", {
 				minimumFractionDigits: 2,
 				maximumFractionDigits: 2,
-			})} ${unit}`;
+			})}${unit}.`;
 		}
 		if (isComplete) {
 			return "Podział kompletny";
 		}
-		return `Pozostało do przypisania: ${(maxValue - assignedValue).toLocaleString("pl-PL", {
+		return `Suma musi wynosić dokładnie 100${unit}.\nPozostało jeszcze ${(maxValue - assignedValue).toLocaleString("pl-PL", {
 			minimumFractionDigits: 2,
 			maximumFractionDigits: 2,
-		})} ${unit}`;
+		})}${unit} do przypisania.`;
 	};
 
 	return (
@@ -74,7 +74,7 @@ export default function AssignedSplitDisplay({ assignedValue, maxValue, unit, va
 						minimumFractionDigits: 2,
 						maximumFractionDigits: 2,
 					})}
-					{unit}
+					{" " + unit}
 				</Text>
 			</View>
 			<Text
@@ -101,7 +101,8 @@ const makeStyles = (colors: any) =>
 		},
 		row: {
 			flexDirection: "row",
-			justifyContent: "space-between",
+			gap: 8,
+			justifyContent: "center",
 			alignItems: "center",
 		},
 		label: {
@@ -117,5 +118,6 @@ const makeStyles = (colors: any) =>
 			fontSize: 12,
 			marginTop: 8,
 			fontWeight: "500",
+			textAlign: "center",
 		},
 	});
