@@ -7,16 +7,17 @@ import { Picker } from "@react-native-picker/picker";
 import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
 import AddProductModal from "@/components/modals/add-product-modal";
-import { getReceipt, updateReceipt } from "@shared/api/services/receipt-service";
+import { deleteReceipt, getReceipt, updateReceipt } from "@shared/api/services/receipt-service";
 import { getActivity } from "@shared/api/services/activity-service";
 import { Receipt, Product } from "@shared/api/types/receipts";
 import { Member } from "@shared/api/types/members";
 import Toast from "react-native-toast-message";
 import { handleNumericInput, handleIntegerInput, parseNumberToDB } from "@/utils/helpers/form-helper-methods";
+import ConfirmationModal from "@components/modals/confirmation-modal";
 
 export default function EditReceipt() {
 	const router = useRouter();
-	const { activityId, receiptId } = useLocalSearchParams();
+	const { activityId, receiptId, logged_as_member } = useLocalSearchParams();
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
 
@@ -34,6 +35,8 @@ export default function EditReceipt() {
 
 	const [products, setProducts] = useState<Product[]>([]);
 	const [addingProduct, setAddingProduct] = useState(false);
+
+	const [deleteModalVisible, setDeleteModalVisible] = useState(false);
 
 	const fetchData = async () => {
 		try {
@@ -77,6 +80,31 @@ export default function EditReceipt() {
 			fetchData();
 		}, [receiptId, activityId])
 	);
+
+	const handleDeleteReceipt = async () => {
+		try {
+			await deleteReceipt(String(receiptId));
+			Toast.show({
+				type: "success",
+				text1: "Sukces",
+				text2: "Paragon został usunięty",
+			});
+			setDeleteModalVisible(false);
+			router.replace({
+				pathname: "/(tabs)/(activities)/[activityId]/receipts",
+				params: {
+					activityId: String(activityId),
+					logged_as_member: String(logged_as_member),
+				},
+			});
+		} catch (error) {
+			Toast.show({
+				type: "error",
+				text1: "Błąd",
+				text2: "Nie udało się usunąć paragonu",
+			});
+		}
+	};
 
 	const updateProduct = (id: string, field: keyof Product, value: string | number) => {
 		setProducts(
@@ -146,6 +174,7 @@ export default function EditReceipt() {
 				payer_id: paidBy || undefined,
 				total: parseNumberToDB(totalAmount),
 				products,
+				is_divided: receipt?.is_divided ?? false,
 			};
 
 			await updateReceipt(String(receiptId), updatedData);
@@ -201,13 +230,26 @@ export default function EditReceipt() {
 	return (
 		<View style={styles.container}>
 			<View style={styles.header}>
-				<TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-					<ArrowLeft color={colors.primary} size={24} />
-				</TouchableOpacity>
-				<Text style={styles.headerTitle}>Edytuj paragon</Text>
-				<TouchableOpacity style={styles.saveButton} onPress={handleSave} disabled={saving}>
-					{saving ? <ActivityIndicator size="small" color={colors.onPrimary} /> : <Text style={styles.saveButtonText}>Zapisz</Text>}
-				</TouchableOpacity>
+				<View style={styles.headerTitleContainer}>
+					<TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+						<ArrowLeft color={colors.primary} size={24} />
+					</TouchableOpacity>
+					<Text style={styles.headerTitle}>Edycja paragonu</Text>
+				</View>
+
+				<View style={styles.headerButtonsContainer}>
+					<TouchableOpacity onPress={() => setDeleteModalVisible(true)} style={styles.headerDeleteButton}>
+						<Text style={styles.headerDeleteButtonText}>Usuń paragon</Text>
+					</TouchableOpacity>
+					<View style={{ width: 6 }} />
+					<TouchableOpacity style={styles.saveButton} onPress={handleSave} disabled={saving}>
+						{saving ? (
+							<ActivityIndicator size="small" color={colors.onPrimary} />
+						) : (
+							<Text style={styles.saveButtonText}>Zapisz zmiany</Text>
+						)}
+					</TouchableOpacity>
+				</View>
 			</View>
 
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
@@ -371,6 +413,14 @@ export default function EditReceipt() {
 				</View>
 			</ScrollView>
 			<AddProductModal visible={addingProduct} onClose={() => setAddingProduct(false)} onAdd={addProduct} />
+			<ConfirmationModal
+				visible={deleteModalVisible}
+				type="danger"
+				title="Usuń paragon"
+				message="Czy na pewno chcesz usunąć ten paragon? Wszystkie przypisane produkty i podziały również zostaną usunięte. Ta operacja jest nieodwracalna."
+				onConfirm={handleDeleteReceipt}
+				onCancel={() => setDeleteModalVisible(false)}
+			/>
 		</View>
 	);
 }
@@ -391,15 +441,17 @@ const makeStyles = (colors: ThemePallete) =>
 			color: colors.textSecondary,
 		},
 		header: {
-			flexDirection: "row",
-			alignItems: "center",
-			justifyContent: "space-between",
-			paddingHorizontal: 16,
-			paddingTop: 60,
-			paddingBottom: 16,
-			backgroundColor: colors.background,
+			flexDirection: "column",
 			borderBottomWidth: 1,
 			borderBottomColor: colors.border,
+			paddingBottom: 8,
+		},
+		headerTitleContainer: {
+			flexDirection: "row",
+			alignItems: "center",
+			paddingHorizontal: 16,
+			paddingTop: 60,
+			backgroundColor: colors.background,
 		},
 		backButton: {
 			padding: 4,
@@ -408,6 +460,26 @@ const makeStyles = (colors: ThemePallete) =>
 			fontSize: 18,
 			fontWeight: "600",
 			color: colors.primary,
+			flexGrow: 1,
+			textAlign: "center",
+			marginRight: 32,
+		},
+		headerButtonsContainer: {
+			flexDirection: "row",
+			alignItems: "center",
+			justifyContent: "center",
+			padding: 8,
+			gap: 8,
+		},
+		headerDeleteButton: {
+			backgroundColor: colors.danger,
+			padding: 8,
+			borderRadius: 8,
+		},
+		headerDeleteButtonText: {
+			fontSize: 16,
+			fontWeight: "600",
+			color: colors.onPrimary,
 		},
 		content: {
 			flex: 1,

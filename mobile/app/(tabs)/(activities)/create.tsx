@@ -240,12 +240,6 @@ export default function CreateActivity() {
 					)}
 				</View>
 
-				{!isFormValid && (
-					<View style={styles.validationMessage}>
-						<Text style={styles.validationText}>Wypełnij wszystkie pola i dodaj co najmniej jednego uczestnika</Text>
-					</View>
-				)}
-
 				<TouchableOpacity
 					style={[styles.saveButton, (!isFormValid || isCreating) && styles.saveButtonDisabled]}
 					onPress={handleCreate}

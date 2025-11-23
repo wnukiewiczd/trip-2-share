@@ -157,6 +157,7 @@ export default function CreateReceipt() {
 			payer_id: paidBy,
 			total: parseNumberToDB(totalAmount),
 			products,
+            is_divided: false,
 		};
 
 		await createReceipt(receiptData);

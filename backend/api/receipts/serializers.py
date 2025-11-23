@@ -35,5 +35,6 @@ class ReceiptSerializer(serializers.ModelSerializer):
             'activity_id',
             'uploader_id',
             'payer_id',
+            'is_divided',
         ]
         read_only_fields = ("id",)

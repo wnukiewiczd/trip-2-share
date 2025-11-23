@@ -1,8 +1,7 @@
-import ConfirmationModal from "@/components/modals/confirmation-modal";
 import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
 import { getActivity } from "@shared/api/services/activity-service";
-import { deleteReceipt, getReceipt } from "@shared/api/services/receipt-service";
+import { getReceipt } from "@shared/api/services/receipt-service";
 import { Member } from "@shared/api/types/members";
 import { Product, Receipt } from "@shared/api/types/receipts";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -21,7 +20,6 @@ export default function ReceiptDetails() {
 	const [members, setMembers] = useState<Member[]>([]);
 	const [loading, setLoading] = useState(true);
 
-	const [deleteModalVisible, setDeleteModalVisible] = useState(false);
 
 	const fetchData = async () => {
 		try {
@@ -92,25 +90,6 @@ export default function ReceiptDetails() {
 		});
 	};
 
-	const handleDeleteReceipt = async () => {
-		try {
-			await deleteReceipt(String(receiptId));
-			Toast.show({
-				type: "success",
-				text1: "Sukces",
-				text2: "Paragon został usunięty",
-			});
-			setDeleteModalVisible(false);
-			router.back();
-		} catch (error) {
-			Toast.show({
-				type: "error",
-				text1: "Błąd",
-				text2: "Nie udało się usunąć paragonu",
-			});
-		}
-	};
-
 	const getPayerName = () => {
 		if (!receipt?.payer_id) return "Nie wybrano";
 		const payer = members.find((m) => m.id === receipt.payer_id);
@@ -172,14 +151,9 @@ export default function ReceiptDetails() {
 					<ArrowLeft color={colors.primary} size={24} />
 				</TouchableOpacity>
 				<Text style={styles.headerTitle}>Szczegóły paragonu</Text>
-				<View style={styles.headerButtonsContainer}>
-					<TouchableOpacity onPress={() => setDeleteModalVisible(true)} style={styles.headerDeleteButton}>
-						<Text style={styles.headerDeleteButtonText}>Usuń</Text>
-					</TouchableOpacity>
-					<TouchableOpacity onPress={handleEdit} style={styles.editButton}>
-						<Text style={styles.editButtonText}>Edytuj</Text>
-					</TouchableOpacity>
-				</View>
+                <TouchableOpacity onPress={handleEdit} style={styles.editButton}>
+                    <Text style={styles.editButtonText}>Edytuj</Text>
+                </TouchableOpacity>
 			</View>
 
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
@@ -256,14 +230,6 @@ export default function ReceiptDetails() {
 					</View>
 				</View>
 			</ScrollView>
-			<ConfirmationModal
-				visible={deleteModalVisible}
-				type="danger"
-				title="Usuń paragon"
-				message="Czy na pewno chcesz usunąć ten paragon? Wszystkie przypisane produkty i podziały również zostaną usunięte. Ta operacja jest nieodwracalna."
-				onConfirm={handleDeleteReceipt}
-				onCancel={() => setDeleteModalVisible(false)}
-			/>
 		</View>
 	);
 }
@@ -303,21 +269,6 @@ const makeStyles = (colors: ThemePallete) =>
 			borderRadius: 8,
 		},
 		editButtonText: {
-			fontSize: 16,
-			fontWeight: "600",
-			color: colors.onPrimary,
-		},
-		headerButtonsContainer: {
-			flexDirection: "row",
-			alignItems: "center",
-			gap: 8,
-		},
-		headerDeleteButton: {
-			backgroundColor: colors.danger,
-			padding: 8,
-			borderRadius: 8,
-		},
-		headerDeleteButtonText: {
 			fontSize: 16,
 			fontWeight: "600",
 			color: colors.onPrimary,

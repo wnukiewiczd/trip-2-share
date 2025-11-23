@@ -29,7 +29,7 @@ interface PercentageSplitData {
 
 export default function SplitCosts() {
 	const router = useRouter();
-	const { activityId, receiptId } = useLocalSearchParams();
+	const { activityId, receiptId, logged_as_member } = useLocalSearchParams();
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
 
@@ -186,9 +186,42 @@ export default function SplitCosts() {
 		});
 	};
 
-	const saveAndNavigate = () => {
-		// TODO: Tutaj będzie wywołanie API do zapisania podziału kosztów
-		Alert.alert("Sukces", "Podział kosztów został zapisany", [{ text: "OK", onPress: () => router.back() }]);
+	const saveAndNavigate = async () => {
+		try {
+			if (!receipt || !activityId) {
+				Toast.show({
+					type: "error",
+					text1: "Błąd",
+					text2: "Brak wymaganych danych",
+				});
+				return;
+			}
+
+			const updatedData = {
+				activity_id: String(activityId),
+				title: receipt.title || "",
+				business_name: receipt.business_name || "",
+				date: receipt.date || new Date().toISOString(),
+				payer_id: receipt.payer_id || "",
+				total: receipt.total || 0,
+				products: receipt.products || [],
+				is_divided: true,
+			};
+
+			await updateReceipt(String(receiptId), updatedData);
+
+			Toast.show({
+				type: "success",
+				text1: "Sukces",
+				text2: "Podział kosztów został zapisany",
+			});
+		} catch (error) {
+			Toast.show({
+				type: "error",
+				text1: "Błąd",
+				text2: "Nie udało się zapisać podziału",
+			});
+		}
 	};
 
 	const renderProduct = ({ item }: { item: Product }) => {
