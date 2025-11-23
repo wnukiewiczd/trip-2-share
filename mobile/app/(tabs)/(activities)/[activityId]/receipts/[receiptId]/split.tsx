@@ -1,14 +1,15 @@
-import MemberModal from "@/components/modals/member-modal";
-import PercentageSplitModal from "@/components/modals/percentage-split-modal";
+import AddMemberButton from "@/components/buttons/add-member-button";
 import ProductSplitModal, { MemberSplit } from "@/components/modals/product-split-modal";
+import ReceiptPercentageSplitView from "@/components/views/receipt-percentage-split-view";
 import { useTheme } from "@/theme/theme-provider";
+import { handleNumericInput, parseNumberToDB } from "@/utils/helpers/form-helper-methods";
 import { getActivity, updateActivity } from "@shared/api/services/activity-service";
 import { createMember } from "@shared/api/services/member-service";
 import { getReceipt } from "@shared/api/services/receipt-service";
 import { Member } from "@shared/api/types/members";
 import { Product, Receipt } from "@shared/api/types/receipts";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, Check, UserPlus } from "lucide-react-native";
+import { ArrowLeft, Check } from "lucide-react-native";
 import React, { useState } from "react";
 import { ActivityIndicator, Alert, FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
@@ -43,8 +44,6 @@ export default function SplitCosts() {
 
 	const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 	const [modalVisible, setModalVisible] = useState(false);
-	const [percentageModalVisible, setPercentageModalVisible] = useState(false);
-	const [addMemberModalVisible, setAddMemberModalVisible] = useState(false);
 
 	const fetchData = async () => {
 		try {
@@ -55,19 +54,21 @@ export default function SplitCosts() {
 			setMembers(fetchedActivity.members || []);
 			setProducts(fetchedReceipt.products);
 
-			const equalPercentage = Math.round((100 / (fetchedActivity.members?.length || 1)) * 100) / 100;
-			const initialPercentageSplit: PercentageSplitData = {};
+			if (Object.keys(percentageSplitData).length === 0) {
+				const equalPercentage = parseNumberToDB(100 / (fetchedActivity.members?.length || 1));
+				const initialPercentageSplit: PercentageSplitData = {};
 
-			fetchedActivity.members?.forEach((member, index) => {
-				if (index === (fetchedActivity.members?.length || 0) - 1) {
-					const assignedPercentage = equalPercentage * ((fetchedActivity.members?.length || 1) - 1);
-					initialPercentageSplit[member.id] = Math.round((100 - assignedPercentage) * 100) / 100;
-				} else {
-					initialPercentageSplit[member.id] = equalPercentage;
-				}
-			});
+				fetchedActivity.members?.forEach((member, index) => {
+					if (index === (fetchedActivity.members?.length || 0) - 1) {
+						const assignedPercentage = equalPercentage * ((fetchedActivity.members?.length || 1) - 1);
+						initialPercentageSplit[member.id] = parseNumberToDB(100 - assignedPercentage);
+					} else {
+						initialPercentageSplit[member.id] = equalPercentage;
+					}
+				});
 
-			setPercentageSplitData(initialPercentageSplit);
+				setPercentageSplitData(initialPercentageSplit);
+			}
 		} catch (error) {
 			Toast.show({
 				type: "error",
@@ -110,7 +111,11 @@ export default function SplitCosts() {
 				text2: "Uczestnik został dodany",
 			});
 
-			fetchData();
+			const [fetchedReceipt, fetchedActivity] = await Promise.all([getReceipt(String(receiptId)), getActivity(String(activityId))]);
+
+			setReceipt(fetchedReceipt);
+			setMembers(fetchedActivity.members || []);
+			setProducts(fetchedReceipt.products);
 		} catch (error) {
 			console.error("Error adding member:", error);
 			Toast.show({
@@ -127,7 +132,7 @@ export default function SplitCosts() {
 			const memberPercentage = percentageSplitData[memberId] || 0;
 			const memberCost = (memberPercentage / 100) * totalReceiptCost;
 
-			return Math.round(memberCost * 100) / 100;
+			return parseNumberToDB(memberCost);
 		}
 
 		const total = products.reduce((total, product) => {
@@ -139,7 +144,7 @@ export default function SplitCosts() {
 			return total;
 		}, 0);
 
-		return Math.round(total * 100) / 100;
+		return parseNumberToDB(total);
 	};
 
 	const isProductFullySplit = (productId: string): boolean => {
@@ -147,7 +152,7 @@ export default function SplitCosts() {
 		if (!product) return false;
 
 		const assignedQuantity = getAssignedQuantity(productId);
-		return Math.round(assignedQuantity * 100) === Math.round(product.quantity * 100);
+		return parseNumberToDB(assignedQuantity) === parseNumberToDB(product.quantity);
 	};
 
 	const getAssignedQuantity = (productId: string): number => {
@@ -172,22 +177,17 @@ export default function SplitCosts() {
 		closeSplitModal();
 	};
 
-	const openPercentageModal = () => {
-		setPercentageModalVisible(true);
-	};
-
-	const closePercentageModal = () => {
-		setPercentageModalVisible(false);
-	};
-
-	const handleSavePercentageSplit = (newPercentageSplit: PercentageSplitData) => {
+	const handleApplyPercentageSplit = (newPercentageSplit: PercentageSplitData) => {
 		setPercentageSplitData(newPercentageSplit);
-		closePercentageModal();
+		Toast.show({
+			type: "success",
+			text1: "Sukces",
+			text2: "Podział procentowy został zastosowany",
+		});
 	};
 
 	const saveAndNavigate = () => {
 		// TODO: Tutaj będzie wywołanie API do zapisania podziału kosztów
-
 		Alert.alert("Sukces", "Podział kosztów został zapisany", [{ text: "OK", onPress: () => router.back() }]);
 	};
 
@@ -212,25 +212,12 @@ export default function SplitCosts() {
 
 				<View style={styles.productDetails}>
 					<Text style={styles.productQuantity}>
-						{assigned.toLocaleString("pl-PL", {
-							minimumFractionDigits: 2,
-							maximumFractionDigits: 2,
-						})}{" "}
-						/{" "}
-						{item.quantity.toLocaleString("pl-PL", {
-							minimumFractionDigits: 2,
-							maximumFractionDigits: 2,
-						})}{" "}
+						{handleNumericInput(parseNumberToDB(assigned).toFixed(2))} / {handleNumericInput(parseNumberToDB(item.quantity).toFixed(2))}{" "}
 						szt.
 					</Text>
 					<View style={styles.summaryAmountContainer}>
 						<Text style={styles.summaryAmountLabel}>Suma</Text>
-						<Text style={styles.productPrice}>
-							{item.total.toLocaleString("pl-PL", {
-								minimumFractionDigits: 2,
-								maximumFractionDigits: 2,
-							})}
-						</Text>
+						<Text style={styles.productPrice}>{handleNumericInput(parseNumberToDB(item.total).toFixed(2))} zł</Text>
 					</View>
 				</View>
 
@@ -262,24 +249,12 @@ export default function SplitCosts() {
 					</Text>
 					<Text style={styles.memberNickname}>@{item.nickname}</Text>
 					{splitMode === SplitMode.Percentage && (
-						<Text style={styles.memberPercentage}>
-							{percentage.toLocaleString("pl-PL", {
-								minimumFractionDigits: 2,
-								maximumFractionDigits: 2,
-							})}
-							%
-						</Text>
+						<Text style={styles.memberPercentage}>{handleNumericInput(parseNumberToDB(percentage).toFixed(2))}%</Text>
 					)}
 				</View>
 				<View style={styles.summaryAmountContainer}>
 					<Text style={styles.summaryAmountLabel}>Do zapłaty</Text>
-					<Text style={styles.summaryAmount}>
-						{total.toLocaleString("pl-PL", {
-							minimumFractionDigits: 2,
-							maximumFractionDigits: 2,
-						})}{" "}
-						zł
-					</Text>
+					<Text style={styles.summaryAmount}>{handleNumericInput(parseNumberToDB(total).toFixed(2))} zł</Text>
 				</View>
 			</View>
 		);
@@ -309,16 +284,14 @@ export default function SplitCosts() {
 					<ArrowLeft color={colors.primary} size={24} />
 				</TouchableOpacity>
 				<Text style={styles.headerTitle}>Podział kosztów</Text>
-				<TouchableOpacity onPress={() => setAddMemberModalVisible(true)} style={styles.addButton}>
-					<UserPlus color={colors.onPrimary} size={20} />
-					<Text style={styles.addButtonText}>Dodaj</Text>
-				</TouchableOpacity>
+				<View style={{ width: 24 }} />
 			</View>
 
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
 				<View style={styles.section}>
 					<Text style={styles.sectionTitle}>Podsumowanie uczestników</Text>
 					<FlatList data={members} renderItem={renderMemberSummary} keyExtractor={(item) => item.id} scrollEnabled={false} />
+					<AddMemberButton onMemberAdd={handleAddMember} />
 				</View>
 
 				<View style={styles.section}>
@@ -358,9 +331,14 @@ export default function SplitCosts() {
 				)}
 
 				{splitMode === SplitMode.Percentage && (
-					<TouchableOpacity style={styles.saveButton} onPress={openPercentageModal}>
-						<Text style={styles.saveButtonText}>Dostosuj procenty</Text>
-					</TouchableOpacity>
+					<View style={styles.section}>
+						<ReceiptPercentageSplitView
+							members={members}
+							totalAmount={receipt?.total || 0}
+							initialPercentages={percentageSplitData}
+							onApply={handleApplyPercentageSplit}
+						/>
+					</View>
 				)}
 			</ScrollView>
 
@@ -371,22 +349,6 @@ export default function SplitCosts() {
 				initialSplit={selectedProduct ? splitData[selectedProduct.id] || {} : {}}
 				onClose={closeSplitModal}
 				onSave={handleSaveSplit}
-			/>
-
-			<PercentageSplitModal
-				visible={percentageModalVisible}
-				members={members}
-				totalAmount={receipt?.total || 0}
-				initialPercentages={percentageSplitData}
-				onClose={closePercentageModal}
-				onSave={handleSavePercentageSplit}
-			/>
-
-			<MemberModal
-				visible={addMemberModalVisible}
-				title="Dodaj uczestnika"
-				onClose={() => setAddMemberModalVisible(false)}
-				onSave={handleAddMember}
 			/>
 		</View>
 	);
@@ -427,20 +389,6 @@ const makeStyles = (colors: any) =>
 			color: colors.primary,
 			flex: 1,
 			textAlign: "center",
-		},
-		addButton: {
-			flexDirection: "row",
-			alignItems: "center",
-			gap: 6,
-			backgroundColor: colors.primary,
-			paddingVertical: 8,
-			paddingHorizontal: 12,
-			borderRadius: 8,
-		},
-		addButtonText: {
-			fontSize: 14,
-			fontWeight: "600",
-			color: colors.onPrimary,
 		},
 		content: {
 			flex: 1,
@@ -616,18 +564,5 @@ const makeStyles = (colors: any) =>
 			fontSize: 14,
 			color: colors.textSecondary,
 			textAlign: "center",
-		},
-		saveButton: {
-			height: 56,
-			backgroundColor: colors.primary,
-			borderRadius: 12,
-			justifyContent: "center",
-			alignItems: "center",
-			marginBottom: 24,
-		},
-		saveButtonText: {
-			fontSize: 16,
-			fontWeight: "600",
-			color: "#FFFFFF",
 		},
 	});
