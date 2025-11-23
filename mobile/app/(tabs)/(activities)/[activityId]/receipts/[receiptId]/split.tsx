@@ -5,7 +5,7 @@ import { useTheme } from "@/theme/theme-provider";
 import { handleNumericInput, parseNumberToDB } from "@/utils/helpers/form-helper-methods";
 import { getActivity, updateActivity } from "@shared/api/services/activity-service";
 import { createMember } from "@shared/api/services/member-service";
-import { getReceipt } from "@shared/api/services/receipt-service";
+import { getReceipt, updateReceipt } from "@shared/api/services/receipt-service";
 import { Member } from "@shared/api/types/members";
 import { Product, Receipt } from "@shared/api/types/receipts";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
