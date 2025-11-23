@@ -4,7 +4,7 @@ import MemberModal from "@/components/modals/member-modal";
 import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import {deleteActivity, getActivity, updateActivity} from "@shared/api/services/activity-service";
+import { deleteActivity, getActivity, updateActivity } from "@shared/api/services/activity-service";
 import { createMember, deleteMember, updateMember } from "@shared/api/services/member-service";
 import { Activity, ActivityRequest } from "@shared/api/types/activities";
 import { Member } from "@shared/api/types/members";
@@ -32,7 +32,7 @@ export default function EditActivity() {
 
 	const [deleteMemberModalVisible, setDeleteMemberModalVisible] = useState(false);
 	const [memberToDelete, setMemberToDelete] = useState<{ id: string; name: string } | null>(null);
-    const [deleteAcivityModalVisible, setDeleteActivityModalVisible] = useState(false);
+	const [deleteAcivityModalVisible, setDeleteActivityModalVisible] = useState(false);
 
 	useFocusEffect(
 		React.useCallback(() => {
@@ -61,25 +61,25 @@ export default function EditActivity() {
 		}
 	};
 
-    const handleDeleteActivity = async () => {
-        try {
-            await deleteActivity(String(activityId));
-            Toast.show({
-                type: "success",
-                text1: "Sukces",
-                text2: "Aktywność została usunięta",
-            });
-            setDeleteActivityModalVisible(false);
-            router.replace(`/(tabs)/(activities)`);
-        } catch (error) {
-            console.error("Error deleting activity:", error);
-            Toast.show({
-                type: "error",
-                text1: "Błąd",
-                text2: "Nie udało się usunąć aktywności",
-            });
-        }
-    };
+	const handleDeleteActivity = async () => {
+		try {
+			await deleteActivity(String(activityId));
+			Toast.show({
+				type: "success",
+				text1: "Sukces",
+				text2: "Aktywność została usunięta",
+			});
+			setDeleteActivityModalVisible(false);
+			router.replace(`/(tabs)/(activities)`);
+		} catch (error) {
+			console.error("Error deleting activity:", error);
+			Toast.show({
+				type: "error",
+				text1: "Błąd",
+				text2: "Nie udało się usunąć aktywności",
+			});
+		}
+	};
 
 	const handleSave = async () => {
 		if (!title.trim()) {
@@ -248,29 +248,35 @@ export default function EditActivity() {
 	}
 
 	if (!activity) {
-        return (
-            <View style={[styles.container, styles.centered]}>
-                <Text style={styles.loadingText}>Nie znaleziono aktywności</Text>
-            </View>
-        );
+		return (
+			<View style={[styles.container, styles.centered]}>
+				<Text style={styles.loadingText}>Nie znaleziono aktywności</Text>
+			</View>
+		);
 	}
 
 	return (
 		<View style={styles.container}>
 			<View style={styles.header}>
-				<TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-					<ArrowLeft size={24} color={colors.primary} />
-				</TouchableOpacity>
-				<Text style={styles.headerTitle}>Edytuj aktywność</Text>
-                <View style={styles.headerButtonsContainer}>
-                    <TouchableOpacity onPress={() => setDeleteActivityModalVisible(true)} style={styles.headerDeleteButton}>
-                        <Text style={styles.headerDeleteButtonText}>Usuń</Text>
-                    </TouchableOpacity>
-                    <View style={{ width: 6 }} />
-                    <TouchableOpacity onPress={handleSave} style={styles.saveButton} disabled={isSaving}>
-                        {isSaving ? <ActivityIndicator size="small" color={colors.onPrimary} /> : <Text style={styles.saveButtonText}>Zapisz</Text>}
-                    </TouchableOpacity>
-                </View>
+				<View style={styles.headerTitleContainer}>
+					<TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+						<ArrowLeft size={24} color={colors.primary} />
+					</TouchableOpacity>
+					<Text style={styles.headerTitle}>Edycja aktywności</Text>
+				</View>
+				<View style={styles.headerButtonsContainer}>
+					<TouchableOpacity onPress={() => setDeleteActivityModalVisible(true)} style={styles.headerDeleteButton}>
+						<Text style={styles.headerDeleteButtonText}>Usuń aktywność</Text>
+					</TouchableOpacity>
+					<View style={{ width: 6 }} />
+					<TouchableOpacity onPress={handleSave} style={styles.saveButton} disabled={isSaving}>
+						{isSaving ? (
+							<ActivityIndicator size="small" color={colors.onPrimary} />
+						) : (
+							<Text style={styles.saveButtonText}>Zapisz zmiany</Text>
+						)}
+					</TouchableOpacity>
+				</View>
 			</View>
 
 			<ScrollView style={styles.content}>
@@ -346,14 +352,14 @@ export default function EditActivity() {
 				onCancel={cancelDeleteMember}
 			/>
 
-            <ConfirmationModal
-                visible={deleteAcivityModalVisible}
-                type="danger"
-                title="Usuń aktywność"
-                message="Czy na pewno chcesz usunąć tę aktywność? Zostaną usunięte również wszystkie powiązane paragony. Ta operacja jest nieodwracalna."
-                onConfirm={handleDeleteActivity}
-                onCancel={() => setDeleteActivityModalVisible(false)}
-            />
+			<ConfirmationModal
+				visible={deleteAcivityModalVisible}
+				type="danger"
+				title="Usuń aktywność"
+				message="Czy na pewno chcesz usunąć tę aktywność? Zostaną usunięte również wszystkie powiązane paragony. Ta operacja jest nieodwracalna."
+				onConfirm={handleDeleteActivity}
+				onCancel={() => setDeleteActivityModalVisible(false)}
+			/>
 		</View>
 	);
 }
@@ -364,20 +370,15 @@ const makeStyles = (colors: ThemePallete) =>
 			flex: 1,
 			backgroundColor: colors.background,
 		},
-        centered: {
-            justifyContent: "center",
-            alignItems: "center",
-        },
-        loadingText: {
-            marginTop: 12,
-            fontSize: 14,
-            color: colors.textSecondary,
-        },
-        headerButtonsContainer: {
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 8,
-        },
+		centered: {
+			justifyContent: "center",
+			alignItems: "center",
+		},
+		loadingText: {
+			marginTop: 12,
+			fontSize: 14,
+			color: colors.textSecondary,
+		},
 		loadingContainer: {
 			flex: 1,
 			justifyContent: "center",
@@ -385,25 +386,45 @@ const makeStyles = (colors: ThemePallete) =>
 			backgroundColor: colors.background,
 		},
 		header: {
-			flexDirection: "row",
-			alignItems: "center",
-			justifyContent: "space-between",
-			paddingHorizontal: 16,
-			paddingVertical: 12,
+			flexDirection: "column",
 			borderBottomWidth: 1,
 			borderBottomColor: colors.border,
+			paddingBottom: 8,
+		},
+		headerTitleContainer: {
+			flexDirection: "row",
+			alignItems: "center",
+			paddingHorizontal: 16,
+			paddingTop: 60,
 			backgroundColor: colors.background,
 		},
 		backButton: {
-			padding: 8,
+			padding: 4,
 		},
 		headerTitle: {
 			fontSize: 18,
 			fontWeight: "600",
-			color: colors.text,
-			flex: 1,
+			color: colors.primary,
+			flexGrow: 1,
 			textAlign: "center",
-			marginHorizontal: 16,
+			marginRight: 32,
+		},
+		headerButtonsContainer: {
+			flexDirection: "row",
+			alignItems: "center",
+			justifyContent: "center",
+			padding: 8,
+			gap: 8,
+		},
+		headerDeleteButton: {
+			backgroundColor: colors.danger,
+			padding: 8,
+			borderRadius: 8,
+		},
+		headerDeleteButtonText: {
+			fontSize: 16,
+			fontWeight: "600",
+			color: colors.onPrimary,
 		},
 		saveButton: {
 			flexDirection: "row",
@@ -494,14 +515,4 @@ const makeStyles = (colors: ThemePallete) =>
 		actionButton: {
 			padding: 8,
 		},
-        headerDeleteButton: {
-            backgroundColor: colors.danger,
-            padding: 8,
-            borderRadius: 8,
-        },
-        headerDeleteButtonText: {
-            fontSize: 16,
-            fontWeight: "600",
-            color: colors.onPrimary,
-        },
 	});
