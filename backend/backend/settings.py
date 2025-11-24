@@ -9,8 +9,12 @@ load_dotenv(BASE_DIR / ".env")
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = 'django-insecure-2c=zf@rmqep#4tsbjfl$onmmf37m)123#c=)pcfxrp&t0%yi5w'
 
-ALLOWED_HOSTS = []
-CORS_ALLOW_ALL_ORIGINS = True  #mozna ograniczyc potem np do. ['http://localhost:4000']
+ALLOWED_HOSTS = [
+    'localhost',
+    #Ip lokalne twojego komputera: ''
+]
+CORS_ALLOW_ALL_ORIGINS = True # TRZEBA PAMIETAĆ ŻEBY NA PRODUKCJI WYŁĄCZYĆ
+
 ROOT_URLCONF = 'backend.urls'
 DEBUG = True # WAŻNE: Na produkcji musi być False
 WSGI_APPLICATION = 'backend.wsgi.application'
@@ -65,10 +69,6 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-]
-
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:8081",
 ]
 
 CORS_ALLOW_CREDENTIALS = True
