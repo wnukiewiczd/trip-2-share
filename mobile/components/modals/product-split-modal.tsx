@@ -4,14 +4,10 @@ import { ThemePallete } from "@/theme/types";
 import { handleNumericInput, parseNumberToDB } from "@/utils/helpers/form-helper-methods";
 import { Member } from "@shared/api/types/members";
 import { Product } from "@shared/api/types/receipts";
+import { SplitMethod } from "@shared/api/types/splits";
 import { Check, RotateCcw, Users, Eraser } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
 import { Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
-
-enum SplitMethod {
-	PERCENTAGE = "percentage",
-	QUANTITY = "quantity",
-}
 
 export interface MemberSplit {
 	[memberId: string]: {
@@ -24,19 +20,29 @@ interface ProductSplitModalProps {
 	visible: boolean;
 	product: Product | null;
 	members: Member[];
+	initialSplitMethod: SplitMethod;
 	initialSplit: MemberSplit;
 	onClose: () => void;
-	onSave: (splitData: MemberSplit) => void;
+	onSave: (splitMethod: SplitMethod, splitData: MemberSplit) => void;
 }
 
-export default function ProductSplitModal({ visible, product, members, initialSplit, onClose, onSave }: ProductSplitModalProps) {
+export default function ProductSplitModal({
+	visible,
+	product,
+	members,
+	initialSplitMethod,
+	initialSplit,
+	onClose,
+	onSave,
+}: ProductSplitModalProps) {
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
 
-	const [splitMethod, setSplitMethod] = useState<SplitMethod>(SplitMethod.PERCENTAGE);
 	const [tempSplit, setTempSplit] = useState<MemberSplit>({});
+	const [splitMethod, setSplitMethod] = useState<SplitMethod>(SplitMethod.PERCENTAGE);
 
 	const [wasManuallyEdited, setWasManuallyEdited] = useState(false);
+	const [changesMade, setChangesMade] = useState(false);
 
 	const [editingValues, setEditingValues] = useState<{
 		[memberId: string]: { percentageText: string; quantityText: string };
@@ -45,9 +51,10 @@ export default function ProductSplitModal({ visible, product, members, initialSp
 	useEffect(() => {
 		if (visible && product) {
 			setTempSplit(initialSplit);
+			setSplitMethod(initialSplitMethod || SplitMethod.PERCENTAGE);
+			setWasManuallyEdited(false);
+			setChangesMade(false);
 
-			const hasInitialData = Object.keys(initialSplit).length > 0;
-			setWasManuallyEdited(hasInitialData);
 			const newEditingValues: any = {};
 			Object.keys(initialSplit).forEach((id) => {
 				newEditingValues[id] = {
@@ -58,6 +65,38 @@ export default function ProductSplitModal({ visible, product, members, initialSp
 			setEditingValues(newEditingValues);
 		}
 	}, [visible, product]);
+
+	const checkIfSplitsDiffer = (splitA: MemberSplit, splitB: MemberSplit) => {
+		const membersA = Object.keys(splitA);
+		const membersB = Object.keys(splitB);
+		if (membersA.length !== membersB.length) {
+			return true;
+		}
+
+		if (splitMethod !== initialSplitMethod) {
+			return true;
+		}
+
+		for (const memberId of membersA) {
+			if (
+				!membersB.includes(memberId) ||
+				splitA[memberId].percentage !== splitB[memberId].percentage ||
+				splitA[memberId].quantity !== splitB[memberId].quantity
+			) {
+				return true;
+			}
+		}
+
+		return false;
+	};
+
+	useEffect(() => {
+		if (checkIfSplitsDiffer(tempSplit, initialSplit)) {
+			setChangesMade(true);
+		} else {
+			setChangesMade(false);
+		}
+	}, [tempSplit, splitMethod]);
 
 	const handlePercentageChange = (memberId: string, value: string) => {
 		setWasManuallyEdited(true);
@@ -302,7 +341,7 @@ export default function ProductSplitModal({ visible, product, members, initialSp
 	};
 
 	const handleSave = () => {
-		onSave(tempSplit);
+		onSave(splitMethod, tempSplit);
 		onClose();
 	};
 
@@ -370,6 +409,11 @@ export default function ProductSplitModal({ visible, product, members, initialSp
 
 					<ScrollView style={styles.modalContent}>
 						<Text style={styles.modalSectionTitle}>Wybierz uczestników i określ podział:</Text>
+
+						<TouchableOpacity style={styles.splitEquallyButton} onPress={handleSplitEqually}>
+							<Users color={colors.primary} size={18} />
+							<Text style={styles.splitEquallyButtonText}>Podziel równo między wszystkich</Text>
+						</TouchableOpacity>
 
 						{members.map((member) => {
 							const isSelected = tempSplit[member.id] !== undefined;
@@ -502,14 +546,9 @@ export default function ProductSplitModal({ visible, product, members, initialSp
 							<AssignedSplitDisplay assignedValue={totalQuantity} maxValue={product.quantity} unit="szt." />
 						)}
 
-						<TouchableOpacity style={styles.splitEquallyButton} onPress={handleSplitEqually}>
-							<Users color={colors.primary} size={18} />
-							<Text style={styles.splitEquallyButtonText}>Podziel równo między wszystkich</Text>
-						</TouchableOpacity>
-
 						<TouchableOpacity style={styles.resetButton} onPress={handleReset}>
 							<RotateCcw color={colors.error} size={18} />
-							<Text style={styles.resetButtonText}>Resetuj podział</Text>
+							<Text style={styles.resetButtonText}>Wyczyść podział</Text>
 						</TouchableOpacity>
 					</ScrollView>
 
@@ -519,11 +558,11 @@ export default function ProductSplitModal({ visible, product, members, initialSp
 						</TouchableOpacity>
 
 						<TouchableOpacity
-							style={[styles.modalSaveButton, !isValid && styles.modalSaveButtonDisabled]}
+							style={[styles.modalSaveButton, (!isValid || !changesMade) && styles.modalSaveButtonDisabled]}
 							onPress={handleSave}
-							disabled={!isValid}
+							disabled={!isValid || !changesMade}
 						>
-							<Text style={[styles.modalSaveText, !isValid && styles.modalSaveTextDisabled]}>Zapisz</Text>
+							<Text style={[styles.modalSaveText, (!isValid || !changesMade) && styles.modalSaveTextDisabled]}>Zastosuj podział</Text>
 						</TouchableOpacity>
 					</View>
 				</View>
@@ -697,7 +736,7 @@ const makeStyles = (colors: ThemePallete) =>
 			alignItems: "center",
 			justifyContent: "center",
 			gap: 8,
-			marginTop: 0,
+			marginTop: 24,
 			marginBottom: 24,
 			paddingVertical: 12,
 			paddingHorizontal: 16,
@@ -751,8 +790,7 @@ const makeStyles = (colors: ThemePallete) =>
 			alignItems: "center",
 			justifyContent: "center",
 			gap: 8,
-			marginTop: 24,
-			marginBottom: 12,
+			marginBottom: 16,
 			paddingVertical: 12,
 			paddingHorizontal: 16,
 			borderRadius: 8,
