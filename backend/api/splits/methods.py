@@ -71,10 +71,14 @@ def upsertSplits(data):
             }, status=status.HTTP_400_BAD_REQUEST)
 
     if product_id := data.get('product_id', None):
-        Split.objects.filter(receipt_id=receipt_id, product_id=product_id).delete()
+        splits = Split.objects.filter(receipt_id=receipt_id, product_id=product_id)
     else:
-        Split.objects.filter(receipt_id=receipt_id).delete()
+        splits = Split.objects.filter(receipt_id=receipt_id)
 
+    if splits.exists():
+        splits.delete()
+
+    
     split_data = members_split_data.copy()
 
     for record in split_data:
