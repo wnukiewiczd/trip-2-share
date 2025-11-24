@@ -3,5 +3,5 @@ from . import views
 
 urlpatterns = [
     path('', views.splits),
-    path('<int:split_id>', views.split),
+    path('<str:receipt_id>', views.split),
 ]
