@@ -30,13 +30,21 @@ def extractReceiptDataFromImageUsingGeminiAI(request):
     image = request.data.get('receipt_image')
     if image is None:
         return Response({
-                'message': 'File "receipt_image" is required.',
+                'message': 'Obraz jest wymagany do przetwarzania.',
                 'data': {},
                 'status': status.HTTP_400_BAD_REQUEST
             }, status=status.HTTP_400_BAD_REQUEST) 
     
     try:
         receiptData = getReceiptDataUsingGemini(request)
+        
+        if 'error' in receiptData and receiptData['error'] == 'receipt_not_recognised':
+            return Response({
+                'message': 'Załączone zdjęcie nie zawiera paragonu.',
+                'data': receiptData,
+                'status': status.HTTP_422_UNPROCESSABLE_ENTITY
+            }, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
+        
         return Response({
                 'message': 'Data extracted successfully.',
                 'data': receiptData,
@@ -44,7 +52,7 @@ def extractReceiptDataFromImageUsingGeminiAI(request):
             }, status=status.HTTP_200_OK)
     except Exception as e:
         return Response({
-                'message': 'Error while extracting data from image.',
+                'message': 'Wystąpił problem podczas przetwarzania obrazu.',
                 'data': e,
                 'status': status.HTTP_500_INTERNAL_SERVER_ERROR
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
