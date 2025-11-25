@@ -1,11 +1,13 @@
 import axios, { AxiosRequestConfig, AxiosError, AxiosResponse } from "axios";
 import { Result } from "../types/result";
 import { storage } from "../../storage";
+import { ApiEndpoints } from "../types/endpoints";
 
 // Do Expo GO należy wpisać swój lokalny adres IP zamiast localhost w baseURL
+const BASE_URL = "http://localhost:8000/api";
 
 const axiosInstance = axios.create({
-	baseURL: "http://localhost:8000/api",
+	baseURL: BASE_URL,
 	timeout: 50000,
 });
 
@@ -24,7 +26,7 @@ axiosInstance.interceptors.request.use(
 axiosInstance.interceptors.response.use(
 	async (res: AxiosResponse<Result<any>>) => {
 		const { data } = res.data;
-		if (res.config.url?.includes("firebase/signin")) {
+		if (res.config.url?.includes(ApiEndpoints.FirebaseSignIn)) {
 			if (data?.idToken) {
 				await storage.setItem("idToken", data.idToken);
 			}
@@ -41,7 +43,7 @@ axiosInstance.interceptors.response.use(
 			try {
 				const refreshToken = await storage.getItem("refreshToken");
 				if (!refreshToken) throw new Error("Brak refresh tokena");
-				const response = await axios.post("http://localhost:8000/api/firebase/refresh/", { refreshToken });
+				const response = await axios.post(`${BASE_URL}${ApiEndpoints.FirebaseSignIn}`, { refreshToken });
 				const { idToken, refreshToken: newRefreshToken } = response.data.data;
 				await storage.setItem("idToken", idToken);
 				await storage.setItem("refreshToken", newRefreshToken);
