@@ -55,6 +55,7 @@ axiosInstance.interceptors.response.use(
 			} catch (refreshError) {
 				await storage.removeItem("idToken");
 				await storage.removeItem("refreshToken");
+				console.error("Nie udało się odświeżyć tokena.");
 			}
 		}
 		return Promise.reject(error);
