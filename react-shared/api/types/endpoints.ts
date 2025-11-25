@@ -4,4 +4,5 @@ export enum ApiEndpoints {
 	Receipts = "/receipts/",
 	Splits = "/splits/",
 	OcrExtractReceipt = "/ocrReader/extractReceiptData",
+	FirebaseSignIn = "/firebase/signin",
 }
