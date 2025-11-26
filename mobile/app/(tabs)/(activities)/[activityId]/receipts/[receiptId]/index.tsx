@@ -5,7 +5,7 @@ import { getReceipt } from "@shared/api/services/receipt-service";
 import { Member } from "@shared/api/types/members";
 import { Product, Receipt } from "@shared/api/types/receipts";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, Calendar, Split, User, Store } from "lucide-react-native";
+import { ArrowLeft, Calendar, Split, Store, User } from "lucide-react-native";
 import React, { useState } from "react";
 import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
@@ -19,7 +19,6 @@ export default function ReceiptDetails() {
 	const [receipt, setReceipt] = useState<Receipt | null>(null);
 	const [members, setMembers] = useState<Member[]>([]);
 	const [loading, setLoading] = useState(true);
-
 
 	const fetchData = async () => {
 		try {
@@ -80,6 +79,14 @@ export default function ReceiptDetails() {
 	};
 
 	const handleEdit = () => {
+		if (receipt?.is_divided) {
+			Toast.show({
+				type: "error",
+				text1: "Edycja zablokowana",
+				text2: "Aby edytować paragon, najpierw wyczyść podział paragonu",
+			});
+			return;
+		}
 		router.push({
 			pathname: `/(tabs)/(activities)/[activityId]/receipts/[receiptId]/edit`,
 			params: {
@@ -144,6 +151,8 @@ export default function ReceiptDetails() {
 		);
 	}
 
+	const isDivided = receipt?.is_divided ?? false;
+
 	return (
 		<View style={styles.container}>
 			<View style={styles.header}>
@@ -151,9 +160,9 @@ export default function ReceiptDetails() {
 					<ArrowLeft color={colors.primary} size={24} />
 				</TouchableOpacity>
 				<Text style={styles.headerTitle}>Szczegóły paragonu</Text>
-                <TouchableOpacity onPress={handleEdit} style={styles.editButton}>
-                    <Text style={styles.editButtonText}>Edytuj</Text>
-                </TouchableOpacity>
+				<TouchableOpacity onPress={handleEdit} style={[styles.editButton, isDivided && styles.editButtonDisabled]} activeOpacity={0.7}>
+					<Text style={[styles.editButtonText, isDivided && styles.editButtonTextDisabled]}>Edytuj</Text>
+				</TouchableOpacity>
 			</View>
 
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
@@ -268,10 +277,17 @@ const makeStyles = (colors: ThemePallete) =>
 			padding: 8,
 			borderRadius: 8,
 		},
+		editButtonDisabled: {
+			backgroundColor: colors.textSecondary,
+			opacity: 0.5,
+		},
 		editButtonText: {
 			fontSize: 16,
 			fontWeight: "600",
 			color: colors.onPrimary,
+		},
+		editButtonTextDisabled: {
+			color: colors.background,
 		},
 		backButton: {
 			padding: 4,
