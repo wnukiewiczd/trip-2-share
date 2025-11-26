@@ -1,3 +1,4 @@
+import MemberNameDisplay from "@/components/common/member-name-display";
 import { useTheme } from "@/theme/theme-provider";
 import { getActivity } from "@shared/api/services/activity-service";
 import { Activity } from "@shared/api/types/activities";
@@ -18,7 +19,6 @@ export default function ActivityDetails() {
 	const [activity, setActivity] = useState<Activity | null>(null);
 	const [members, setMembers] = useState<Member[]>([]);
 	const [loading, setLoading] = useState(true);
-
 
 	const fetchData = async () => {
 		try {
@@ -54,7 +54,6 @@ export default function ActivityDetails() {
 		});
 	};
 
-
 	const handleEdit = () => {
 		router.push(`/(tabs)/(activities)/${activityId}/edit`);
 	};
@@ -65,12 +64,7 @@ export default function ActivityDetails() {
 				<View style={styles.avatar}>
 					<Text style={styles.avatarText}>{item.first_name?.charAt(0).toUpperCase() || item.nickname.charAt(0).toUpperCase()}</Text>
 				</View>
-				<View style={styles.memberTextInfo}>
-					<Text style={styles.memberName}>
-						{item.first_name} {item.last_name}
-					</Text>
-					<Text style={styles.memberNickname}>@{item.nickname}</Text>
-				</View>
+				<MemberNameDisplay member={item} />
 			</View>
 		</View>
 	);

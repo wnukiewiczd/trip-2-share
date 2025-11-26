@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from "react";
-import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform } from "react-native";
-import { X } from "lucide-react-native";
 import { useTheme } from "@/theme/theme-provider";
+import { X } from "lucide-react-native";
+import React, { useEffect, useState } from "react";
+import { KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 
 interface MemberModalProps {
 	visible: boolean;
@@ -31,9 +31,9 @@ export default function MemberModal({
 
 	useEffect(() => {
 		if (visible) {
-			setFirstName(initialFirstName);
-			setLastName(initialLastName);
-			setNickname(initialNickname);
+			setFirstName(initialFirstName ?? "");
+			setLastName(initialLastName ?? "");
+			setNickname(initialNickname ?? "");
 		}
 	}, [visible, initialFirstName, initialLastName, initialNickname]);
 

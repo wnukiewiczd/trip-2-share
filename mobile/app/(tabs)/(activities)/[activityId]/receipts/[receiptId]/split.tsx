@@ -1,4 +1,5 @@
 import AddMemberButton from "@/components/buttons/add-member-button";
+import MemberNameDisplay from "@/components/common/member-name-display";
 import ConfirmationModal from "@/components/modals/confirmation-modal";
 import ProductSplitModal, { MemberSplit } from "@/components/modals/product-split-modal";
 import ReceiptPercentageSplitView from "@/components/views/receipt-percentage-split-view";
@@ -377,9 +378,8 @@ export default function SplitCosts() {
 				</View>
 				<View style={styles.summaryInfo}>
 					<Text style={styles.summaryName}>
-						{item.first_name} {item.last_name}
+						<MemberNameDisplay member={item} />
 					</Text>
-					<Text style={styles.memberNickname}>@{item.nickname}</Text>
 					{parseNumberToDB(percentage) > 0 && (
 						<Text style={styles.memberPercentage}>{handleNumericInput(parseNumberToDB(percentage).toFixed(2))}%</Text>
 					)}

@@ -1,15 +1,16 @@
-import React, { useState, useEffect } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from "react-native";
-import { useRouter, useLocalSearchParams } from "expo-router";
-import { ArrowLeft } from "lucide-react-native";
-import Toast from "react-native-toast-message";
-import { useTheme } from "@/theme/theme-provider";
 import AddMemberButton from "@/components/buttons/add-member-button";
+import { useTheme } from "@/theme/theme-provider";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { ArrowLeft } from "lucide-react-native";
+import React, { useEffect, useState } from "react";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import Toast from "react-native-toast-message";
 
+import MemberNameDisplay from "@/components/common/member-name-display";
 import { getActivity, updateActivity } from "@shared/api/services/activity-service";
 import { createMember } from "@shared/api/services/member-service";
-import { type Member } from "@shared/api/types/members";
 import { type Activity } from "@shared/api/types/activities";
+import { type Member } from "@shared/api/types/members";
 
 export default function WhoAreYou() {
 	const router = useRouter();
@@ -139,10 +140,7 @@ export default function WhoAreYou() {
 								<View style={styles.memberAvatar}>
 									<Text style={styles.memberAvatarText}>{member.nickname.charAt(0).toUpperCase()}</Text>
 								</View>
-								<Text style={styles.memberCardName}>
-									{member.first_name} {member.last_name}
-								</Text>
-								<Text style={styles.memberNickname}>@{member.nickname}</Text>
+								<MemberNameDisplay member={member} />
 							</TouchableOpacity>
 						))}
 					</View>

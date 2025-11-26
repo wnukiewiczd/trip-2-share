@@ -1,3 +1,4 @@
+import MemberNameDisplay from "@/components/common/member-name-display";
 import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
 import { getActivity } from "@shared/api/services/activity-service";
@@ -5,7 +6,7 @@ import { getReceipt } from "@shared/api/services/receipt-service";
 import { Member } from "@shared/api/types/members";
 import { Product, Receipt } from "@shared/api/types/receipts";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, Calendar, Split, User, Store } from "lucide-react-native";
+import { ArrowLeft, Calendar, Split, Store, User } from "lucide-react-native";
 import React, { useState } from "react";
 import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
@@ -19,7 +20,6 @@ export default function ReceiptDetails() {
 	const [receipt, setReceipt] = useState<Receipt | null>(null);
 	const [members, setMembers] = useState<Member[]>([]);
 	const [loading, setLoading] = useState(true);
-
 
 	const fetchData = async () => {
 		try {
@@ -90,12 +90,6 @@ export default function ReceiptDetails() {
 		});
 	};
 
-	const getPayerName = () => {
-		if (!receipt?.payer_id) return "Nie wybrano";
-		const payer = members.find((m) => m.id === receipt.payer_id);
-		return payer ? `${payer.first_name} ${payer.last_name}` : "Nie wybrano";
-	};
-
 	const renderProduct = ({ item }: { item: Product }) => (
 		<View style={styles.productItem}>
 			<View style={styles.productInfo}>
@@ -151,9 +145,9 @@ export default function ReceiptDetails() {
 					<ArrowLeft color={colors.primary} size={24} />
 				</TouchableOpacity>
 				<Text style={styles.headerTitle}>Szczegóły paragonu</Text>
-                <TouchableOpacity onPress={handleEdit} style={styles.editButton}>
-                    <Text style={styles.editButtonText}>Edytuj</Text>
-                </TouchableOpacity>
+				<TouchableOpacity onPress={handleEdit} style={styles.editButton}>
+					<Text style={styles.editButtonText}>Edytuj</Text>
+				</TouchableOpacity>
 			</View>
 
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
@@ -190,7 +184,14 @@ export default function ReceiptDetails() {
 								<User color={colors.textSecondary} size={16} />
 								<Text style={styles.detailLabelText}>Zapłacił</Text>
 							</View>
-							<Text style={styles.detailValue}>{getPayerName()}</Text>
+							{receipt?.payer_id ? (
+								(() => {
+									const payer = members.find((m) => m.id === receipt.payer_id);
+									return payer ? <MemberNameDisplay member={payer} /> : <Text style={styles.detailValue}>Nie wybrano</Text>;
+								})()
+							) : (
+								<Text style={styles.detailValue}>Nie wybrano</Text>
+							)}
 						</View>
 					</View>
 				</View>
