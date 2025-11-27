@@ -5,6 +5,7 @@ import { ArrowLeft, Camera, Upload as UploadIcon, Image as ImageIcon, Pencil as 
 import * as ImagePicker from "expo-image-picker";
 import { useTheme } from "@/theme/theme-provider";
 import { extractReceiptData } from "@shared/api/services/receipt-service";
+import { Toast } from "react-native-toast-message/lib/src/Toast";
 
 export default function UploadReceipt() {
 	const router = useRouter();
@@ -89,8 +90,19 @@ export default function UploadReceipt() {
 					logged_as_member,
 				},
 			});
-		} catch (error) {
+
+			Toast.show({
+				type: "success",
+				text1: "Sukces",
+				text2: "Paragon został odczytany!",
+			});
+		} catch (error: any) {
 			console.error("Błąd podczas przetwarzania obrazu:", error);
+			Toast.show({
+				type: "error",
+				text1: "Błąd",
+				text2: error?.response?.data?.message,
+			});
 		} finally {
 			setIsProcessing(false);
 		}
