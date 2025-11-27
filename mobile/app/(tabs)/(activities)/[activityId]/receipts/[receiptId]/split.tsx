@@ -1,5 +1,6 @@
 import AddMemberButton from "@/components/buttons/add-member-button";
 import ConfirmationModal from "@/components/modals/confirmation-modal";
+import DividedConfirmationModal from "@/components/modals/divided-confirmationa-modal";
 import ProductSplitModal, { MemberSplit } from "@/components/modals/product-split-modal";
 import ReceiptPercentageSplitView from "@/components/views/receipt-percentage-split-view";
 import { useTheme } from "@/theme/theme-provider";
@@ -7,7 +8,12 @@ import { handleNumericInput, parseNumberToDB } from "@/utils/helpers/form-helper
 import { getActivity, updateActivity } from "@shared/api/services/activity-service";
 import { createMember } from "@shared/api/services/member-service";
 import { getReceipt, updateReceipt } from "@shared/api/services/receipt-service";
-import { deleteReceiptSplits, getReceiptSplits, upsertReceiptSplits } from "@shared/api/services/split-service";
+import {
+	deleteReceiptSplitByProduct,
+	deleteReceiptSplits,
+	getReceiptSplits,
+	upsertReceiptSplits,
+} from "@shared/api/services/split-service";
 import { Member } from "@shared/api/types/members";
 import { Product, Receipt } from "@shared/api/types/receipts";
 import { Split, SplitMethod } from "@shared/api/types/splits";
@@ -53,6 +59,10 @@ export default function SplitCosts() {
 	const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 	const [modalVisible, setModalVisible] = useState(false);
 	const [resetConfirmationModalVisible, setResetConfirmationModalVisible] = useState(false);
+
+	const [dividedConfirmationVisible, setDividedConfirmationVisible] = useState(false);
+	const [pendingAction, setPendingAction] = useState<(() => Promise<void>) | null>(null);
+
 	const fetchData = async () => {
 		try {
 			setLoading(true);
@@ -113,43 +123,78 @@ export default function SplitCosts() {
 		}, [receiptId, activityId])
 	);
 
+	const refreshReceiptData = async () => {
+		try {
+			const freshReceipt = await getReceipt(String(receiptId));
+			setReceipt(freshReceipt);
+		} catch (error) {
+			console.error("Error refreshing receipt data:", error);
+		}
+	};
+
+	const executeWithDividedCheck = async (action: () => Promise<void>) => {
+		if (receipt?.is_divided) {
+			setPendingAction(() => action);
+			setDividedConfirmationVisible(true);
+		} else {
+			await action();
+		}
+	};
+	const handleDividedConfirmation = async () => {
+		if (pendingAction) {
+			await pendingAction();
+			setPendingAction(null);
+		}
+		setDividedConfirmationVisible(false);
+	};
+	const handleDividedCancel = () => {
+		setPendingAction(null);
+		setDividedConfirmationVisible(false);
+	};
+
 	const handleAddMember = async (firstName: string, lastName: string, nickname: string) => {
 		if (!activityId || typeof activityId !== "string") return;
 
-		try {
-			const newMember = await createMember({
-				first_name: firstName || undefined,
-				last_name: lastName || undefined,
-				nickname,
-			});
+		const performAddMember = async () => {
+			try {
+				const newMember = await createMember({
+					first_name: firstName || undefined,
+					last_name: lastName || undefined,
+					nickname,
+				});
 
-			const updatedMemberIds = [...members.map((m) => m.id), newMember.id];
+				const updatedMemberIds = [...members.map((m) => m.id), newMember.id];
 
-			await updateActivity(String(activityId), {
-				title: receipt!.title,
-				date: receipt!.date,
-				members_ids: updatedMemberIds,
-			});
+				await updateActivity(String(activityId), {
+					title: receipt!.title,
+					date: receipt!.date,
+					members_ids: updatedMemberIds,
+				});
 
-			Toast.show({
-				type: "success",
-				text1: "Sukces",
-				text2: "Uczestnik został dodany",
-			});
+				Toast.show({
+					type: "success",
+					text1: "Sukces",
+					text2: "Uczestnik został dodany",
+				});
 
-			const [fetchedReceipt, fetchedActivity] = await Promise.all([getReceipt(String(receiptId)), getActivity(String(activityId))]);
+				const [fetchedReceipt, fetchedActivity] = await Promise.all([getReceipt(String(receiptId)), getActivity(String(activityId))]);
 
-			setReceipt(fetchedReceipt);
-			setMembers(fetchedActivity.members || []);
-			setProducts(fetchedReceipt.products);
-		} catch (error) {
-			console.error("Error adding member:", error);
-			Toast.show({
-				type: "error",
-				text1: "Błąd",
-				text2: "Nie udało się dodać uczestnika",
-			});
-		}
+				setReceipt(fetchedReceipt);
+				setMembers(fetchedActivity.members || []);
+				setProducts(fetchedReceipt.products);
+
+				await refreshReceiptData();
+			} catch (error) {
+				console.error("Error adding member:", error);
+				Toast.show({
+					type: "error",
+					text1: "Błąd",
+					text2: "Nie udało się dodać uczestnika",
+				});
+			}
+		};
+
+		await executeWithDividedCheck(performAddMember);
 	};
 
 	const calculateMemberTotal = (memberId: string): number => {
@@ -199,51 +244,99 @@ export default function SplitCosts() {
 	const handleSaveSplit = async (splitMethod: SplitMethod, productSplitData: MemberSplit) => {
 		if (!selectedProduct) return;
 
-		if (!receipt) {
-			Toast.show({
-				type: "error",
-				text1: "Błąd",
-				text2: "Błąd podczas stosowania ręcznego podziału paragonu",
+		const performSaveSplit = async () => {
+			if (!receipt) {
+				Toast.show({
+					type: "error",
+					text1: "Błąd",
+					text2: "Błąd podczas stosowania ręcznego podziału paragonu",
+				});
+				return;
+			}
+
+			if (Object.keys(productSplitData).length === 0) {
+				try {
+					await deleteReceiptSplitByProduct(String(receiptId), selectedProduct.id);
+
+					const newSplitData = { ...splitData };
+					delete newSplitData[selectedProduct.id];
+					setSplitData(newSplitData);
+
+					closeSplitModal();
+
+					const updatedData = {
+						activity_id: String(activityId),
+						title: receipt.title || "",
+						business_name: receipt.business_name || "",
+						date: receipt.date || new Date().toISOString(),
+						payer_id: receipt.payer_id || "",
+						total: receipt.total || 0,
+						products: receipt.products || [],
+						is_divided: false,
+					};
+
+					await updateReceipt(String(receiptId), updatedData);
+
+					Toast.show({
+						type: "success",
+						text1: "Sukces",
+						text2: "Podział dla pozycji został usunięty",
+					});
+
+					await refreshReceiptData();
+					return;
+				} catch (error) {
+					console.error("Error deleting product split:", error);
+					Toast.show({
+						type: "error",
+						text1: "Błąd",
+						text2: "Nie udało się usunąć podziału dla pozycji",
+					});
+					return;
+				}
+			}
+
+			const membersSplitData = Object.entries(productSplitData).map(([memberId, assignedSplitValues]) => {
+				return {
+					member_id: memberId,
+					coverage_percentage: parseNumberToDB(assignedSplitValues.percentage / 100),
+				};
 			});
-			return;
-		}
 
-		const membersSplitData = Object.entries(productSplitData).map(([memberId, assignedSplitValues]) => {
-			return {
-				member_id: memberId,
-				coverage_percentage: parseNumberToDB(assignedSplitValues.percentage / 100),
+			await upsertReceiptSplits(splitMethod, String(receiptId), membersSplitData, selectedProduct.id);
+
+			const newSplitData = { ...splitData, [selectedProduct.id]: { split_method: splitMethod, member_splits: productSplitData } };
+			setSplitData(newSplitData);
+
+			const updatedData = {
+				activity_id: String(activityId),
+				title: receipt.title || "",
+				business_name: receipt.business_name || "",
+				date: receipt.date || new Date().toISOString(),
+				payer_id: receipt.payer_id || "",
+				total: receipt.total || 0,
+				products: receipt.products || [],
+				is_divided: false,
 			};
-		});
 
-		await upsertReceiptSplits(splitMethod, String(receiptId), membersSplitData, selectedProduct.id);
+			if (Object.keys(newSplitData).length === products.length) {
+				updatedData.is_divided = true;
+			}
 
-		const newSplitData = { ...splitData, [selectedProduct.id]: { split_method: splitMethod, member_splits: productSplitData } };
-		setSplitData(newSplitData);
+			await updateReceipt(String(receiptId), updatedData);
 
-		const updatedData = {
-			activity_id: String(activityId),
-			title: receipt.title || "",
-			business_name: receipt.business_name || "",
-			date: receipt.date || new Date().toISOString(),
-			payer_id: receipt.payer_id || "",
-			total: receipt.total || 0,
-			products: receipt.products || [],
-			is_divided: false,
+			closeSplitModal();
+
+			Toast.show({
+				type: "success",
+				text1: "Sukces",
+				text2: "Podział dla pozycji został zastosowany",
+			});
+
+			await refreshReceiptData();
 		};
 
-		if (Object.keys(newSplitData).length === products.length) {
-			updatedData.is_divided = true;
-		}
-
-		await updateReceipt(String(receiptId), updatedData);
-
-		closeSplitModal();
-
-		Toast.show({
-			type: "success",
-			text1: "Sukces",
-			text2: "Podział dla pozycji został zastosowany",
-		});
+		await executeWithDividedCheck(performSaveSplit);
 	};
 
 	const handleReset = async () => {
@@ -280,47 +373,54 @@ export default function SplitCosts() {
 			text1: "Sukces",
 			text2: "Podział paragonu został wyczyszczony",
 		});
+
+		await refreshReceiptData();
 	};
 
 	const handleApplyPercentageSplit = async (newPercentageSplit: PercentageSplitData) => {
-		if (!receipt) {
-			Toast.show({
-				type: "error",
-				text1: "Błąd",
-				text2: "Błąd podczas stosowania procentowego podziału paragonu",
+		const performApplyPercentageSplit = async () => {
+			if (!receipt) {
+				Toast.show({
+					type: "error",
+					text1: "Błąd",
+					text2: "Błąd podczas stosowania procentowego podziału paragonu",
+				});
+				return;
+			}
+
+			setPercentageSplitData(newPercentageSplit);
+
+			const membersSplitData = Object.entries(newPercentageSplit).map(([memberId, assignedPercentage]) => {
+				return {
+					member_id: memberId,
+					coverage_percentage: parseNumberToDB(assignedPercentage / 100),
+				};
 			});
-			return;
-		}
 
-		setPercentageSplitData(newPercentageSplit);
+			await upsertReceiptSplits(SplitMethod.PERCENTAGE, String(receiptId), membersSplitData);
 
-		const membersSplitData = Object.entries(newPercentageSplit).map(([memberId, assignedPercentage]) => {
-			return {
-				member_id: memberId,
-				coverage_percentage: parseNumberToDB(assignedPercentage / 100),
+			const updatedData = {
+				activity_id: String(activityId),
+				title: receipt.title || "",
+				business_name: receipt.business_name || "",
+				date: receipt.date || new Date().toISOString(),
+				payer_id: receipt.payer_id || "",
+				total: receipt.total || 0,
+				products: receipt.products || [],
+				is_divided: true,
 			};
-		});
 
-		await upsertReceiptSplits(SplitMethod.PERCENTAGE, String(receiptId), membersSplitData);
+			await updateReceipt(String(receiptId), updatedData);
 
-		const updatedData = {
-			activity_id: String(activityId),
-			title: receipt.title || "",
-			business_name: receipt.business_name || "",
-			date: receipt.date || new Date().toISOString(),
-			payer_id: receipt.payer_id || "",
-			total: receipt.total || 0,
-			products: receipt.products || [],
-			is_divided: true,
+			Toast.show({
+				type: "success",
+				text1: "Sukces",
+				text2: "Podział procentowy dla paragonu został zastosowany",
+			});
+			await refreshReceiptData();
 		};
 
-		await updateReceipt(String(receiptId), updatedData);
-
-		Toast.show({
-			type: "success",
-			text1: "Sukces",
-			text2: "Podział procentowy dla paragonu został zastosowany",
-		});
+		await executeWithDividedCheck(performApplyPercentageSplit);
 	};
 
 	const renderProduct = ({ item }: { item: Product }) => {
@@ -519,6 +619,17 @@ export default function SplitCosts() {
 				confirmText="Wyczyść"
 				onConfirm={handleReset}
 				onCancel={() => setResetConfirmationModalVisible(false)}
+			/>
+
+			<DividedConfirmationModal
+				visible={dividedConfirmationVisible}
+				type="warning"
+				title="Paragon został już podzielony"
+				message="Zmiana może spowodować niezgodności. Chcesz kontynuować?"
+				confirmText="Zatwierdź"
+				cancelText="Anuluj"
+				onConfirm={handleDividedConfirmation}
+				onCancel={handleDividedCancel}
 			/>
 		</View>
 	);

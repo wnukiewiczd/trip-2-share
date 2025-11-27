@@ -5,7 +5,7 @@ import { handleNumericInput, parseNumberToDB } from "@/utils/helpers/form-helper
 import { Member } from "@shared/api/types/members";
 import { Product } from "@shared/api/types/receipts";
 import { SplitMethod } from "@shared/api/types/splits";
-import { Check, RotateCcw, Users, Eraser } from "lucide-react-native";
+import { Check, Eraser, RotateCcw, Users } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
 import { Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 
@@ -338,6 +338,9 @@ export default function ProductSplitModal({
 		setTempSplit({});
 		setEditingValues({});
 		setWasManuallyEdited(false);
+		if (Object.keys(initialSplit).length > 0) {
+			setChangesMade(true);
+		}
 	};
 
 	const handleSave = () => {
@@ -365,6 +368,24 @@ export default function ProductSplitModal({
 		} else if (splitMethod === SplitMethod.PERCENTAGE) {
 			return (memberData.percentage / 100) * product.total;
 		}
+	};
+
+	const isButtonDisabled = () => {
+		const tempSplitEmpty = Object.keys(tempSplit).length === 0;
+		const initialSplitEmpty = Object.keys(initialSplit).length === 0;
+		if (tempSplitEmpty && initialSplitEmpty) {
+			return true;
+		}
+
+		if (!tempSplitEmpty) {
+			return !isValid;
+		}
+
+		if (tempSplitEmpty && !initialSplitEmpty) {
+			return false;
+		}
+
+		return !changesMade;
 	};
 
 	const totalPercentage = getTotalPercentage();
@@ -558,11 +579,11 @@ export default function ProductSplitModal({
 						</TouchableOpacity>
 
 						<TouchableOpacity
-							style={[styles.modalSaveButton, (!isValid || !changesMade) && styles.modalSaveButtonDisabled]}
+							style={[styles.modalSaveButton, isButtonDisabled() && styles.modalSaveButtonDisabled]}
 							onPress={handleSave}
-							disabled={!isValid || !changesMade}
+							disabled={isButtonDisabled()}
 						>
-							<Text style={[styles.modalSaveText, (!isValid || !changesMade) && styles.modalSaveTextDisabled]}>Zastosuj podział</Text>
+							<Text style={[styles.modalSaveText, isButtonDisabled() && styles.modalSaveTextDisabled]}>Zastosuj podział</Text>
 						</TouchableOpacity>
 					</View>
 				</View>
