@@ -8,7 +8,7 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import { deleteActivity, getActivity, updateActivity } from "@shared/api/services/activity-service";
 import { createMember, deleteMember, updateMember } from "@shared/api/services/member-service";
 import { Activity, ActivityRequest } from "@shared/api/types/activities";
-import { Member } from "@shared/api/types/members";
+import { Member, MemberRequest } from "@shared/api/types/members";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, Calendar as CalendarIcon, Edit2, Trash2 } from "lucide-react-native";
 import React, { useState } from "react";
@@ -164,17 +164,14 @@ export default function EditActivity() {
 		setEditMemberModalVisible(true);
 	};
 
-	const handleUpdateMember = async (firstName: string | null | undefined, lastName: string | null | undefined, nickname: string) => {
+	const handleUpdateMember = async (firstName: string = "", lastName: string = "", nickname: string) => {
 		try {
-			const payload: {
-				first_name: string | null;
-				last_name: string | null;
-				nickname: string;
-			} = {
+			const payload: MemberRequest = {
 				nickname: nickname.trim(),
-				first_name: firstName?.trim() ? firstName.trim() : null,
-				last_name: lastName?.trim() ? lastName.trim() : null,
 			};
+
+			if (firstName.trim()) payload.first_name = firstName.trim();
+			if (lastName.trim()) payload.last_name = lastName.trim();
 
 			await updateMember(String(selectedMember?.id), payload);
 			Toast.show({

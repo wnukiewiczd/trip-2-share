@@ -29,16 +29,11 @@ export default function CreateActivity() {
 	const [deleteMemberModalVisible, setDeleteMemberModalVisible] = useState(false);
 	const [memberToDelete, setMemberToDelete] = useState<{ id: string; name: string } | null>(null);
 
-	const sanitizeName = (name: string | null | undefined): string | null => {
-		const trimmed = name?.trim();
-		return trimmed && trimmed.length > 0 ? trimmed : null;
-	};
-
 	const handleAddMember = (firstName: string, lastName: string, nickname: string) => {
 		const newMember: Member = {
 			id: Date.now().toString(),
-			first_name: sanitizeName(firstName),
-			last_name: sanitizeName(lastName),
+			first_name: firstName.trim() || undefined,
+			last_name: lastName.trim() || undefined,
 			nickname: nickname.trim(),
 		};
 		setMembers([...members, newMember]);
@@ -49,7 +44,12 @@ export default function CreateActivity() {
 			setMembers(
 				members.map((m) =>
 					m.id === editingMember.id
-						? { ...m, first_name: sanitizeName(firstName), last_name: sanitizeName(lastName), nickname: nickname.trim() }
+						? {
+								...m,
+								first_name: firstName.trim() || undefined,
+								last_name: lastName.trim() || undefined,
+								nickname: nickname.trim(),
+						  }
 						: m
 				)
 			);

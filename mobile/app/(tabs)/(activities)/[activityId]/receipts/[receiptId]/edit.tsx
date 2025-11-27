@@ -3,6 +3,7 @@ import AddProductModal from "@/components/modals/add-product-modal";
 import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
 import { handleIntegerInput, handleNumericInput, parseNumberToDB } from "@/utils/helpers/form-helper-methods";
+import { getMemberNameLabel } from "@/utils/helpers/members-helper-methods";
 import ConfirmationModal from "@components/modals/confirmation-modal";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Picker } from "@react-native-picker/picker";
@@ -310,14 +311,7 @@ export default function EditReceipt() {
 							>
 								<Picker.Item label="Wybierz płatnika" value="" />
 								{members.map((member) => (
-									<Picker.Item
-										key={member.id}
-										label={
-											member.nickname +
-											(member.first_name || member.last_name ? ` @${[member.first_name, member.last_name].filter(Boolean).join(" ")}` : "")
-										}
-										value={member.id}
-									/>
+									<Picker.Item key={member.id} label={getMemberNameLabel(member)} value={member.id} />
 								))}
 							</Picker>
 						)}

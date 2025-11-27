@@ -1,12 +1,12 @@
 export interface Member {
 	id: string;
-	first_name: string | null;
-	last_name: string | null;
+	first_name?: string;
+	last_name?: string;
 	nickname: string;
 }
 
 export interface MemberRequest {
-	first_name?: string | null;
-	last_name?: string | null;
+	first_name?: string;
+	last_name?: string;
 	nickname: string;
 }

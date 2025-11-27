@@ -31,9 +31,9 @@ export default function MemberModal({
 
 	useEffect(() => {
 		if (visible) {
-			setFirstName(initialFirstName ?? "");
-			setLastName(initialLastName ?? "");
-			setNickname(initialNickname ?? "");
+			setFirstName(initialFirstName);
+			setLastName(initialLastName);
+			setNickname(initialNickname);
 		}
 	}, [visible, initialFirstName, initialLastName, initialNickname]);
 

@@ -3,11 +3,7 @@ import { Member } from "@shared/api/types/members";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-interface MemberNameDisplayProps {
-	member: Pick<Member, "first_name" | "last_name" | "nickname">;
-}
-
-export default function MemberNameDisplay({ member }: MemberNameDisplayProps) {
+export default function MemberNameDisplay({ member }: { member: Member }) {
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
 
