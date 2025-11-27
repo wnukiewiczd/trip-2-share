@@ -1,5 +1,6 @@
 import AddMemberButton from "@/components/buttons/add-member-button";
 import ConfirmationModal from "@/components/modals/confirmation-modal";
+import MemberSummarizeModal from "@/components/modals/member-summarize-modal";
 import ProductSplitModal, { MemberSplit } from "@/components/modals/product-split-modal";
 import ReceiptPercentageSplitView from "@/components/views/receipt-percentage-split-view";
 import { useTheme } from "@/theme/theme-provider";
@@ -53,6 +54,11 @@ export default function SplitCosts() {
 	const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 	const [modalVisible, setModalVisible] = useState(false);
 	const [resetConfirmationModalVisible, setResetConfirmationModalVisible] = useState(false);
+
+	const [memberSummarizeModalVisible, setMemberSummarizeModalVisible] = useState(false);
+	const [selectedMemberForSummary, setSelectedMemberForSummary] = useState<Member | null>(null);
+	const [receiptSplits, setReceiptSplits] = useState<Split[]>([]);
+
 	const fetchData = async () => {
 		try {
 			setLoading(true);
@@ -61,6 +67,8 @@ export default function SplitCosts() {
 				getActivity(String(activityId)),
 				getReceiptSplits(String(receiptId)),
 			]);
+
+			setReceiptSplits(fetchedReceiptSplits);
 
 			if (fetchedReceiptSplits.length > 0) {
 				if (fetchedReceiptSplits.every((split) => split.product_id)) {
@@ -237,6 +245,9 @@ export default function SplitCosts() {
 
 		await updateReceipt(String(receiptId), updatedData);
 
+		const updatedSplits = await getReceiptSplits(String(receiptId));
+		setReceiptSplits(updatedSplits);
+
 		closeSplitModal();
 
 		Toast.show({
@@ -274,6 +285,9 @@ export default function SplitCosts() {
 		};
 
 		await updateReceipt(String(receiptId), updatedData);
+
+		const updatedSplits = await getReceiptSplits(String(receiptId));
+		setReceiptSplits(updatedSplits);
 
 		Toast.show({
 			type: "success",
@@ -315,6 +329,9 @@ export default function SplitCosts() {
 		};
 
 		await updateReceipt(String(receiptId), updatedData);
+
+		const updatedSplits = await getReceiptSplits(String(receiptId));
+		setReceiptSplits(updatedSplits);
 
 		Toast.show({
 			type: "success",
@@ -371,7 +388,14 @@ export default function SplitCosts() {
 		const percentage = percentageSplitData[item.id] || 0;
 
 		return (
-			<View style={styles.summaryItem}>
+			<TouchableOpacity
+				style={styles.summaryItem}
+				onPress={() => {
+					setSelectedMemberForSummary(item);
+					setMemberSummarizeModalVisible(true);
+				}}
+				activeOpacity={0.7}
+			>
 				<View style={styles.summaryAvatar}>
 					<Text style={styles.summaryAvatarText}>{item.first_name?.charAt(0).toUpperCase() || item.nickname.charAt(0).toUpperCase()}</Text>
 				</View>
@@ -388,7 +412,7 @@ export default function SplitCosts() {
 					<Text style={styles.summaryAmountLabel}>Do zapłaty</Text>
 					<Text style={styles.summaryAmount}>{handleNumericInput(parseNumberToDB(total).toFixed(2))} zł</Text>
 				</View>
-			</View>
+			</TouchableOpacity>
 		);
 	};
 
@@ -519,6 +543,17 @@ export default function SplitCosts() {
 				confirmText="Wyczyść"
 				onConfirm={handleReset}
 				onCancel={() => setResetConfirmationModalVisible(false)}
+			/>
+
+			<MemberSummarizeModal
+				visible={memberSummarizeModalVisible}
+				member={selectedMemberForSummary}
+				receipt={receipt}
+				splits={receiptSplits}
+				onClose={() => {
+					setMemberSummarizeModalVisible(false);
+					setSelectedMemberForSummary(null);
+				}}
 			/>
 		</View>
 	);
