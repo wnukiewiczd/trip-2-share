@@ -1,3 +1,4 @@
+import MemberNameDisplay from "@/components/common/member-name-display";
 import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
 import { getActivity } from "@shared/api/services/activity-service";
@@ -97,12 +98,6 @@ export default function ReceiptDetails() {
 		});
 	};
 
-	const getPayerName = () => {
-		if (!receipt?.payer_id) return "Nie wybrano";
-		const payer = members.find((m) => m.id === receipt.payer_id);
-		return payer ? `${payer.first_name} ${payer.last_name}` : "Nie wybrano";
-	};
-
 	const renderProduct = ({ item }: { item: Product }) => (
 		<View style={styles.productItem}>
 			<View style={styles.productInfo}>
@@ -199,7 +194,14 @@ export default function ReceiptDetails() {
 								<User color={colors.textSecondary} size={16} />
 								<Text style={styles.detailLabelText}>Zapłacił</Text>
 							</View>
-							<Text style={styles.detailValue}>{getPayerName()}</Text>
+							{receipt?.payer_id ? (
+								(() => {
+									const payer = members.find((m) => m.id === receipt.payer_id);
+									return payer ? <MemberNameDisplay member={payer} /> : <Text style={styles.detailValue}>Nie wybrano</Text>;
+								})()
+							) : (
+								<Text style={styles.detailValue}>Nie wybrano</Text>
+							)}
 						</View>
 					</View>
 				</View>
