@@ -1,7 +1,7 @@
-import axios, { AxiosRequestConfig, AxiosError, AxiosResponse } from "axios";
-import { Result } from "../types/result";
+import axios, { AxiosError, AxiosRequestConfig } from "axios";
 import { storage } from "../../storage";
 import { ApiEndpoints } from "../types/endpoints";
+import { Result } from "../types/result";
 
 // Do Expo GO należy wpisać swój lokalny adres IP zamiast localhost w baseURL
 const BASE_URL = "http://localhost:8000/api";
@@ -24,9 +24,11 @@ axiosInstance.interceptors.request.use(
 );
 
 axiosInstance.interceptors.response.use(
-	async (res: AxiosResponse<Result<any>>) => {
+	async (res) => {
 		const { data } = res.data;
-		if (res.config.url?.includes(ApiEndpoints.FirebaseSignIn)) {
+		const url = res.config.url;
+
+		if (url?.includes(ApiEndpoints.FirebaseSignIn) || url?.includes(ApiEndpoints.FirebaseGoogleCallback)) {
 			if (data?.idToken) {
 				await storage.setItem("idToken", data.idToken);
 			}
@@ -55,7 +57,6 @@ axiosInstance.interceptors.response.use(
 			} catch (refreshError) {
 				await storage.removeItem("idToken");
 				await storage.removeItem("refreshToken");
-				console.error("Nie udało się odświeżyć tokena.");
 			}
 		}
 		return Promise.reject(error);

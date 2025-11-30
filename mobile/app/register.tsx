@@ -1,21 +1,21 @@
+import { useTheme } from "@/theme/theme-provider";
+import { signUp } from "@shared/api/services/firebase-service";
+import { useRouter } from "expo-router";
+import { ArrowLeft, Eye, EyeOff } from "lucide-react-native";
 import React, { useState } from "react";
 import {
-	View,
-	Text,
-	TextInput,
-	TouchableOpacity,
-	StyleSheet,
+	ActivityIndicator,
+	Image,
 	KeyboardAvoidingView,
 	Platform,
 	ScrollView,
-	ActivityIndicator,
-	Image,
+	StyleSheet,
+	Text,
+	TextInput,
+	TouchableOpacity,
+	View,
 } from "react-native";
-import { Eye, EyeOff, ArrowLeft } from "lucide-react-native";
-import { useRouter } from "expo-router";
-import { useTheme } from "@/theme/theme-provider";
 import Toast from "react-native-toast-message";
-import { signUp } from "@shared/api/services/firebase-service";
 
 export default function Register() {
 	const router = useRouter();
@@ -67,21 +67,63 @@ export default function Register() {
 			Toast.show({
 				type: "success",
 				text1: "Sukces",
-				text2: "Konto zostało utworzone!",
+				text2: "Sprawdź swoją skrzynkę email, aby zweryfikować konto.",
 			});
 
 			setTimeout(() => {
-				router.push("/login");
+				router.push({
+					pathname: "/verify-email-prompt",
+					params: { email: email.trim() },
+				});
 			}, 1000);
-		} catch (error) {
-			const errorMessage = error instanceof Error ? error.message : "Nie udało się utworzyć konta";
+		} catch (error: unknown) {
+			if (error && typeof error === "object" && "response" in error && "config" in error) {
+				const axiosError = error as any;
+				const message = axiosError.response?.data?.message || "";
 
-			Toast.show({
-				type: "error",
-				text1: "Błąd rejestracji",
-				text2: errorMessage,
-			});
-			console.error("Registration error:", error);
+				if (message === "INVALID_EMAIL") {
+					Toast.show({
+						type: "error",
+						text1: "Niepoprawny adres email",
+						text2: "Wpisz prawidłowy adres email",
+						visibilityTime: 4000,
+					});
+				} else if (message === "EMAIL_EXISTS" || axiosError.response?.status === 409) {
+					Toast.show({
+						type: "error",
+						text1: "Email już istnieje",
+						text2: "Użyj innego adresu email lub przejdź do logowania",
+						visibilityTime: 4000,
+					});
+				} else if (message === "WEAK_PASSWORD") {
+					Toast.show({
+						type: "error",
+						text1: "Słabe hasło",
+						text2: "Hasło jest za słabe. Spróbuj innego",
+						visibilityTime: 4000,
+					});
+				} else {
+					const errorMessage = message || "Błąd rejestracji";
+					Toast.show({
+						type: "error",
+						text1: "Błąd rejestracji",
+						text2: errorMessage,
+						visibilityTime: 4000,
+					});
+				}
+			} else if (error instanceof Error) {
+				Toast.show({
+					type: "error",
+					text1: "Błąd rejestracji",
+					text2: error.message,
+				});
+			} else {
+				Toast.show({
+					type: "error",
+					text1: "Błąd",
+					text2: "Nieznany błąd",
+				});
+			}
 		} finally {
 			setIsLoading(false);
 		}

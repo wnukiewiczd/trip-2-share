@@ -1,23 +1,24 @@
+import AppleButton from "@/components/buttons/apple-button";
+import GoogleButton from "@/components/buttons/google-button";
+import { useTheme } from "@/theme/theme-provider";
+import { signIn } from "@shared/api/services/firebase-service";
+import { useGoogleAuth } from "@shared/api/services/google-auth-service";
+import { useRouter } from "expo-router";
+import { Eye, EyeOff } from "lucide-react-native";
 import React, { useState } from "react";
 import {
-	View,
-	Text,
-	TextInput,
-	TouchableOpacity,
-	StyleSheet,
+	ActivityIndicator,
+	Image,
 	KeyboardAvoidingView,
 	Platform,
 	ScrollView,
-	ActivityIndicator,
-	Image,
+	StyleSheet,
+	Text,
+	TextInput,
+	TouchableOpacity,
+	View,
 } from "react-native";
-import { Eye, EyeOff } from "lucide-react-native";
-import { useRouter } from "expo-router";
-import { useTheme } from "@/theme/theme-provider";
 import Toast from "react-native-toast-message";
-import GoogleButton from "@/components/buttons/google-button";
-import AppleButton from "@/components/buttons/apple-button";
-import { signIn } from "@shared/api/services/firebase-service";
 
 export default function Login() {
 	const router = useRouter();
@@ -28,6 +29,7 @@ export default function Login() {
 	const [password, setPassword] = useState("");
 	const [showPassword, setShowPassword] = useState(false);
 	const [isLoading, setIsLoading] = useState(false);
+	const { handleGoogleSignIn: googleSignIn, loading: googleLoading } = useGoogleAuth();
 
 	const handleLogin = async () => {
 		if (!email || !password) {
@@ -55,24 +57,85 @@ export default function Login() {
 			setTimeout(() => {
 				router.push("/(tabs)");
 			}, 500);
-		} catch (error) {
-			Toast.show({
-				type: "error",
-				text1: "Błąd logowania",
-				text2: "Nieprawidłowy email lub hasło",
-			});
-			console.error("Login error:", error);
+		} catch (error: unknown) {
+			if (error && typeof error === "object" && "response" in error && "config" in error) {
+				const axiosError = error as any;
+				const status = axiosError.response?.status;
+				const message = axiosError.response?.data?.message || "";
+				const data = axiosError.response?.data?.data;
+
+				if (status === 403 && data?.requiresVerification) {
+					Toast.show({
+						type: "error",
+						text1: "Email nie zweryfikowany",
+						text2: "Sprawdź swoją skrzynkę email i kliknij na link weryfikacyjny",
+						visibilityTime: 5000,
+					});
+
+					setTimeout(() => {
+						router.push({
+							pathname: "/verify-email-prompt",
+							params: { email: data?.email || email },
+						});
+					}, 1500);
+				} else if (status === 401 || message === "INVALID_LOGIN_CREDENTIALS") {
+					Toast.show({
+						type: "error",
+						text1: "Błąd logowania",
+						text2: "Nieprawidłowy email lub hasło",
+						visibilityTime: 4000,
+					});
+				} else if (message === "INVALID_EMAIL") {
+					Toast.show({
+						type: "error",
+						text1: "Błędny email",
+						text2: "Wpisz prawidłowy adres email",
+						visibilityTime: 4000,
+					});
+				} else {
+					Toast.show({
+						type: "error",
+						text1: "Błąd logowania",
+						text2: message || "Nie udało się zalogować",
+						visibilityTime: 4000,
+					});
+				}
+			} else if (error instanceof Error) {
+				Toast.show({
+					type: "error",
+					text1: "Błąd logowania",
+					text2: error.message,
+				});
+			} else {
+				Toast.show({
+					type: "error",
+					text1: "Błąd",
+					text2: "Nieznany błąd",
+				});
+			}
 		} finally {
 			setIsLoading(false);
 		}
 	};
 
-	const handleGoogleSignIn = () => {
-		console.log("Google Sign In clicked");
+	const handleGoogleClick = async () => {
+		try {
+			await googleSignIn();
+		} catch (error) {
+			Toast.show({
+				type: "error",
+				text1: "Błąd",
+				text2: "Logowanie z Google nie powiodło się",
+			});
+		}
 	};
 
 	const handleAppleSignIn = () => {
-		console.log("Apple Sign In clicked");
+		Toast.show({
+			type: "info",
+			text1: "Wkrótce dostępne",
+			text2: "Logowanie przez Apple jest aktualnie wdrażane",
+		});
 	};
 
 	return (
@@ -96,7 +159,7 @@ export default function Login() {
 							keyboardType="email-address"
 							autoCapitalize="none"
 							autoCorrect={false}
-							editable={!isLoading}
+							editable={!isLoading && !googleLoading}
 						/>
 					</View>
 
@@ -112,22 +175,32 @@ export default function Login() {
 								secureTextEntry={!showPassword}
 								autoCapitalize="none"
 								autoCorrect={false}
-								editable={!isLoading}
+								editable={!isLoading && !googleLoading}
 							/>
-							<TouchableOpacity style={styles.eyeIcon} onPress={() => setShowPassword(!showPassword)} disabled={isLoading}>
+							<TouchableOpacity style={styles.eyeIcon} onPress={() => setShowPassword(!showPassword)} disabled={isLoading || googleLoading}>
 								{showPassword ? <EyeOff color={colors.textSecondary} size={20} /> : <Eye color={colors.textSecondary} size={20} />}
 							</TouchableOpacity>
 						</View>
 					</View>
 
-					<TouchableOpacity style={[styles.primaryButton, isLoading && styles.buttonDisabled]} onPress={handleLogin} disabled={isLoading}>
+					<TouchableOpacity
+						style={[styles.primaryButton, (isLoading || googleLoading) && styles.buttonDisabled]}
+						onPress={handleLogin}
+						disabled={isLoading || googleLoading}
+					>
 						{isLoading ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.primaryButtonText}>Zaloguj się</Text>}
 					</TouchableOpacity>
 
-					<View style={styles.registerContainer}>
-						<Text style={styles.registerText}>Nie masz konta? </Text>
-						<TouchableOpacity onPress={() => router.push("/register")} disabled={isLoading}>
-							<Text style={styles.registerLink}>Zarejestruj się</Text>
+					<View style={styles.linksContainer}>
+						<TouchableOpacity onPress={() => router.push("/forgot-password")} disabled={isLoading || googleLoading}>
+							<Text style={styles.forgotPasswordLink}>Zapomniałeś hasła?</Text>
+						</TouchableOpacity>
+					</View>
+
+					<View style={styles.signupContainer}>
+						<Text style={styles.signupText}>Nie masz konta? </Text>
+						<TouchableOpacity onPress={() => router.push("/register")} disabled={isLoading || googleLoading}>
+							<Text style={styles.signupLink}>Zarejestruj się</Text>
 						</TouchableOpacity>
 					</View>
 
@@ -137,8 +210,8 @@ export default function Login() {
 						<View style={styles.dividerLine} />
 					</View>
 
-					<GoogleButton text="Zaloguj się przez Google" onClick={handleGoogleSignIn} disabled={isLoading} />
-					<AppleButton text="Zaloguj się przez Apple" onClick={handleAppleSignIn} disabled={isLoading} />
+					<GoogleButton text="Zaloguj się przez Google" onClick={handleGoogleClick} disabled={googleLoading || isLoading} />
+					<AppleButton text="Zaloguj się przez Apple" onClick={handleAppleSignIn} disabled={isLoading || googleLoading} />
 				</View>
 			</ScrollView>
 		</KeyboardAvoidingView>
@@ -237,16 +310,16 @@ const makeStyles = (colors: any) =>
 		buttonDisabled: {
 			opacity: 0.6,
 		},
-		registerContainer: {
+		signupContainer: {
 			flexDirection: "row",
 			justifyContent: "center",
 			marginTop: 16,
 		},
-		registerText: {
+		signupText: {
 			fontSize: 14,
 			color: colors.text,
 		},
-		registerLink: {
+		signupLink: {
 			fontSize: 14,
 			color: colors.primary,
 			fontWeight: "600",
@@ -266,5 +339,16 @@ const makeStyles = (colors: any) =>
 			fontSize: 14,
 			color: colors.text,
 			opacity: 0.6,
+		},
+		linksContainer: {
+			alignItems: "center",
+			marginTop: 12,
+			marginBottom: 16,
+		},
+		forgotPasswordLink: {
+			fontSize: 14,
+			color: colors.primary,
+			fontWeight: "500",
+			textDecorationLine: "underline",
 		},
 	});
