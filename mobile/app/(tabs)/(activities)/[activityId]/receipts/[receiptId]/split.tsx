@@ -1,6 +1,5 @@
 import AddMemberButton from "@/components/buttons/add-member-button";
 import ConfirmationModal from "@/components/modals/confirmation-modal";
-import DividedConfirmationModal from "@/components/modals/divided-confirmationa-modal";
 import ProductSplitModal, { MemberSplit } from "@/components/modals/product-split-modal";
 import ReceiptPercentageSplitView from "@/components/views/receipt-percentage-split-view";
 import { useTheme } from "@/theme/theme-provider";
@@ -8,12 +7,7 @@ import { handleNumericInput, parseNumberToDB } from "@/utils/helpers/form-helper
 import { getActivity, updateActivity } from "@shared/api/services/activity-service";
 import { createMember } from "@shared/api/services/member-service";
 import { getReceipt, updateReceipt } from "@shared/api/services/receipt-service";
-import {
-	deleteReceiptSplitByProduct,
-	deleteReceiptSplits,
-	getReceiptSplits,
-	upsertReceiptSplits,
-} from "@shared/api/services/split-service";
+import { deleteReceiptSplits, getReceiptSplits, upsertReceiptSplits } from "@shared/api/services/split-service";
 import { Member } from "@shared/api/types/members";
 import { Product, Receipt } from "@shared/api/types/receipts";
 import { Split, SplitMethod } from "@shared/api/types/splits";
@@ -123,15 +117,6 @@ export default function SplitCosts() {
 		}, [receiptId, activityId])
 	);
 
-	const refreshReceiptData = async () => {
-		try {
-			const freshReceipt = await getReceipt(String(receiptId));
-			setReceipt(freshReceipt);
-		} catch (error) {
-			console.error("Error refreshing receipt data:", error);
-		}
-	};
-
 	const executeWithDividedCheck = async (action: () => Promise<void>) => {
 		if (receipt?.is_divided) {
 			setPendingAction(() => action);
@@ -140,6 +125,7 @@ export default function SplitCosts() {
 			await action();
 		}
 	};
+
 	const handleDividedConfirmation = async () => {
 		if (pendingAction) {
 			await pendingAction();
@@ -147,6 +133,7 @@ export default function SplitCosts() {
 		}
 		setDividedConfirmationVisible(false);
 	};
+
 	const handleDividedCancel = () => {
 		setPendingAction(null);
 		setDividedConfirmationVisible(false);
@@ -183,7 +170,7 @@ export default function SplitCosts() {
 				setMembers(fetchedActivity.members || []);
 				setProducts(fetchedReceipt.products);
 
-				await refreshReceiptData();
+				await fetchData();
 			} catch (error) {
 				console.error("Error adding member:", error);
 				Toast.show({
@@ -256,7 +243,7 @@ export default function SplitCosts() {
 
 			if (Object.keys(productSplitData).length === 0) {
 				try {
-					await deleteReceiptSplitByProduct(String(receiptId), selectedProduct.id);
+					await deleteReceiptSplits(String(receiptId), selectedProduct.id);
 
 					const newSplitData = { ...splitData };
 					delete newSplitData[selectedProduct.id];
@@ -283,7 +270,7 @@ export default function SplitCosts() {
 						text2: "Podział dla pozycji został usunięty",
 					});
 
-					await refreshReceiptData();
+					await fetchData();
 					return;
 				} catch (error) {
 					console.error("Error deleting product split:", error);
@@ -299,7 +286,7 @@ export default function SplitCosts() {
 			const membersSplitData = Object.entries(productSplitData).map(([memberId, assignedSplitValues]) => {
 				return {
 					member_id: memberId,
-					coverage_percentage: parseNumberToDB(assignedSplitValues.percentage / 100),
+					allocated_quantity: assignedSplitValues.quantity,
 				};
 			});
 
@@ -333,7 +320,7 @@ export default function SplitCosts() {
 				text2: "Podział dla pozycji został zastosowany",
 			});
 
-			await refreshReceiptData();
+			await fetchData();
 		};
 
 		await executeWithDividedCheck(performSaveSplit);
@@ -374,7 +361,7 @@ export default function SplitCosts() {
 			text2: "Podział paragonu został wyczyszczony",
 		});
 
-		await refreshReceiptData();
+		await fetchData();
 	};
 
 	const handleApplyPercentageSplit = async (newPercentageSplit: PercentageSplitData) => {
@@ -417,7 +404,7 @@ export default function SplitCosts() {
 				text1: "Sukces",
 				text2: "Podział procentowy dla paragonu został zastosowany",
 			});
-			await refreshReceiptData();
+			await fetchData();
 		};
 
 		await executeWithDividedCheck(performApplyPercentageSplit);
@@ -621,11 +608,11 @@ export default function SplitCosts() {
 				onCancel={() => setResetConfirmationModalVisible(false)}
 			/>
 
-			<DividedConfirmationModal
+			<ConfirmationModal
 				visible={dividedConfirmationVisible}
 				type="warning"
-				title="Paragon został już podzielony"
-				message="Zmiana może spowodować niezgodności. Chcesz kontynuować?"
+				title="Zmiana podziału paragonu"
+				message="Dla tego paragonu został zastosowany już podział. Twoja operacja go nadpisze. Chcesz kontynuować?"
 				confirmText="Zatwierdź"
 				cancelText="Anuluj"
 				onConfirm={handleDividedConfirmation}

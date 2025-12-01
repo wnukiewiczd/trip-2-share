@@ -338,9 +338,6 @@ export default function ProductSplitModal({
 		setTempSplit({});
 		setEditingValues({});
 		setWasManuallyEdited(false);
-		if (Object.keys(initialSplit).length > 0) {
-			setChangesMade(true);
-		}
 	};
 
 	const handleSave = () => {
@@ -370,22 +367,23 @@ export default function ProductSplitModal({
 		}
 	};
 
-	const isButtonDisabled = () => {
+	const isSaveButtonAvailable = () => {
 		const tempSplitEmpty = Object.keys(tempSplit).length === 0;
 		const initialSplitEmpty = Object.keys(initialSplit).length === 0;
+
 		if (tempSplitEmpty && initialSplitEmpty) {
-			return true;
-		}
-
-		if (!tempSplitEmpty) {
-			return !isValid;
-		}
-
-		if (tempSplitEmpty && !initialSplitEmpty) {
 			return false;
 		}
 
-		return !changesMade;
+		if (!tempSplitEmpty) {
+			return isValid;
+		}
+
+		if (tempSplitEmpty && !initialSplitEmpty) {
+			return true;
+		}
+
+		return changesMade;
 	};
 
 	const totalPercentage = getTotalPercentage();
@@ -579,11 +577,11 @@ export default function ProductSplitModal({
 						</TouchableOpacity>
 
 						<TouchableOpacity
-							style={[styles.modalSaveButton, isButtonDisabled() && styles.modalSaveButtonDisabled]}
+							style={[styles.modalSaveButton, !isSaveButtonAvailable() && styles.modalSaveButtonDisabled]}
 							onPress={handleSave}
-							disabled={isButtonDisabled()}
+							disabled={!isSaveButtonAvailable()}
 						>
-							<Text style={[styles.modalSaveText, isButtonDisabled() && styles.modalSaveTextDisabled]}>Zastosuj podział</Text>
+							<Text style={[styles.modalSaveText, !isSaveButtonAvailable() && styles.modalSaveTextDisabled]}>Zastosuj podział</Text>
 						</TouchableOpacity>
 					</View>
 				</View>

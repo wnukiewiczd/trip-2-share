@@ -39,45 +39,28 @@ def getSplits(request):
                 'status': status.HTTP_400_BAD_REQUEST
             }, status=status.HTTP_400_BAD_REQUEST) 
 
-def deleteReceiptSplit(receipt_id):
+def deleteReceiptSplit(request, receipt_id):
     try:
-        splits = Split.objects.filter(receipt_id=receipt_id)
+        product_id = request.data.get("product_id")
+        
+        if product_id:
+            splits = Split.objects.filter(receipt_id=receipt_id, product_id=product_id)
+        else:
+            splits = Split.objects.filter(receipt_id=receipt_id)
+        
         splits.delete()
         return Response({
                 'message': 'Splits deleted successfully.',
                 'status': status.HTTP_204_NO_CONTENT
             }, status=status.HTTP_204_NO_CONTENT)
-    except Split.DoesNotExist:
-        return Response({
-                'message': 'Splits for that receipt are not found.',
-                'status': status.HTTP_404_NOT_FOUND
-            }, status=status.HTTP_404_NOT_FOUND)
-
-
-def deleteReceiptSplitByProduct(receipt_id, product_id):
-    try:
-        splits = Split.objects.filter(receipt_id=receipt_id, product_id=product_id)
-        
-        if not splits.exists():
-            return Response({
-                'message': f'Splits for product {product_id} in receipt {receipt_id} not found.',
-                'status': 404
-            }, status=status.HTTP_404_NOT_FOUND)
-        
-        splits.delete()
-        return Response({
-            'message': 'Split deleted successfully.',
-            'status': status.HTTP_204_NO_CONTENT
-        }, status=status.HTTP_204_NO_CONTENT)
-    
     except Exception as e:
         return Response({
-            'message': 'Error while deleting Split.',
-            'data': str(e),
-            'status': status.HTTP_400_BAD_REQUEST
-        }, status=status.HTTP_400_BAD_REQUEST)
-
-    
+                'message': 'Error while deleting Splits.',
+                'data': str(e),
+                'status': status.HTTP_400_BAD_REQUEST
+            }, status=status.HTTP_400_BAD_REQUEST)
+            
+            
 def upsertSplits(data):
     receipt_id = data.get('receipt_id', None)
 

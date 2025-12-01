@@ -31,14 +31,11 @@ export async function upsertReceiptSplits(
 	});
 }
 
-export async function deleteReceiptSplits(receiptId: string) {
-	return BackendClient.delete<Split>({
-		url: ApiEndpoints.Splits + receiptId,
-	});
-}
+export async function deleteReceiptSplits(receiptId: string, productId?: string) {
+	const data = productId ? { product_id: productId } : undefined;
 
-export async function deleteReceiptSplitByProduct(receiptId: string, productId: string) {
 	return BackendClient.delete<Split>({
-		url: `${ApiEndpoints.Splits}${receiptId}/${productId}`,
+		url: ApiEndpoints.Splits + receiptId + "/",
+		data,
 	});
 }
