@@ -1,6 +1,6 @@
 import AddMemberButton from "@/components/buttons/add-member-button";
 import ConfirmationModal from "@/components/modals/confirmation-modal";
-import MemberSummarizeModal from "@/components/modals/member-summarize-modal";
+import MemberSplitSummarizeModal from "@/components/modals/member-split-summarize-modal";
 import ProductSplitModal, { MemberSplit } from "@/components/modals/product-split-modal";
 import ReceiptPercentageSplitView from "@/components/views/receipt-percentage-split-view";
 import { useTheme } from "@/theme/theme-provider";
@@ -57,7 +57,6 @@ export default function SplitCosts() {
 
 	const [memberSummarizeModalVisible, setMemberSummarizeModalVisible] = useState(false);
 	const [selectedMemberForSummary, setSelectedMemberForSummary] = useState<Member | null>(null);
-	const [receiptSplits, setReceiptSplits] = useState<Split[]>([]);
 
 	const fetchData = async () => {
 		try {
@@ -67,8 +66,6 @@ export default function SplitCosts() {
 				getActivity(String(activityId)),
 				getReceiptSplits(String(receiptId)),
 			]);
-
-			setReceiptSplits(fetchedReceiptSplits);
 
 			if (fetchedReceiptSplits.length > 0) {
 				if (fetchedReceiptSplits.every((split) => split.product_id)) {
@@ -245,8 +242,7 @@ export default function SplitCosts() {
 
 		await updateReceipt(String(receiptId), updatedData);
 
-		const updatedSplits = await getReceiptSplits(String(receiptId));
-		setReceiptSplits(updatedSplits);
+		await fetchData();
 
 		closeSplitModal();
 
@@ -286,9 +282,7 @@ export default function SplitCosts() {
 
 		await updateReceipt(String(receiptId), updatedData);
 
-		const updatedSplits = await getReceiptSplits(String(receiptId));
-		setReceiptSplits(updatedSplits);
-
+		await fetchData();
 		Toast.show({
 			type: "success",
 			text1: "Sukces",
@@ -330,8 +324,7 @@ export default function SplitCosts() {
 
 		await updateReceipt(String(receiptId), updatedData);
 
-		const updatedSplits = await getReceiptSplits(String(receiptId));
-		setReceiptSplits(updatedSplits);
+		await fetchData();
 
 		Toast.show({
 			type: "success",
@@ -545,11 +538,12 @@ export default function SplitCosts() {
 				onCancel={() => setResetConfirmationModalVisible(false)}
 			/>
 
-			<MemberSummarizeModal
+			<MemberSplitSummarizeModal
 				visible={memberSummarizeModalVisible}
 				member={selectedMemberForSummary}
 				receipt={receipt}
-				splits={receiptSplits}
+				splitData={splitData}
+				percentageSplitData={percentageSplitData}
 				onClose={() => {
 					setMemberSummarizeModalVisible(false);
 					setSelectedMemberForSummary(null);
