@@ -35,7 +35,7 @@ export async function deleteReceiptSplits(receiptId: string, productId?: string)
 	const data = productId ? { product_id: productId } : undefined;
 
 	return BackendClient.delete<Split>({
-		url: ApiEndpoints.Splits + receiptId + "/",
+		url: ApiEndpoints.Splits + receiptId,
 		data,
 	});
 }
