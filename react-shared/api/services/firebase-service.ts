@@ -1,37 +1,24 @@
 import BackendClient from "../clients/backend-client";
-
-export enum FirebaseApiEndpoints {
-	SignIn = "/firebase/signin/",
-	SignUp = "/firebase/signup/",
-}
-
-export interface SignInRequest {
-	email: string;
-	password: string;
-}
-
-export interface SignUpRequest {
-	email: string;
-	password: string;
-}
-
-export interface AuthResponse {
-	localId: string;
-	email: string;
-	idToken?: string;
-	refreshToken?: string;
-}
+import { ApiEndpoints } from "../types/endpoints";
+import { SignInRequest, SignUpRequest, AuthResponse } from "../types/firebase";
 
 export async function signIn(data: SignInRequest) {
 	return BackendClient.post<AuthResponse>({
-		url: FirebaseApiEndpoints.SignIn,
+		url: ApiEndpoints.FirebaseSignIn,
 		data,
 	});
 }
 
 export async function signUp(data: SignUpRequest) {
 	return BackendClient.post<AuthResponse>({
-		url: FirebaseApiEndpoints.SignUp,
+		url: ApiEndpoints.FirebaseSignUp,
 		data,
+	});
+}
+
+export async function refreshAuthToken(refreshToken: string) {
+	return BackendClient.post<AuthResponse>({
+		url: ApiEndpoints.FirebaseRefresh,
+		data: { refreshToken },
 	});
 }
