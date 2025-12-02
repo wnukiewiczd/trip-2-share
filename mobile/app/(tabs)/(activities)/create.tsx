@@ -1,4 +1,5 @@
 import AddMemberButton from "@/components/buttons/add-member-button";
+import MemberNameDisplay from "@/components/common/member-name-display";
 import ConfirmationModal from "@/components/modals/confirmation-modal";
 import MemberModal from "@/components/modals/member-modal";
 import { useTheme } from "@/theme/theme-provider";
@@ -31,16 +32,27 @@ export default function CreateActivity() {
 	const handleAddMember = (firstName: string, lastName: string, nickname: string) => {
 		const newMember: Member = {
 			id: Date.now().toString(),
-			first_name: firstName,
-			last_name: lastName,
-			nickname,
+			first_name: firstName.trim() || undefined,
+			last_name: lastName.trim() || undefined,
+			nickname: nickname.trim(),
 		};
 		setMembers([...members, newMember]);
 	};
 
 	const handleEditMember = (firstName: string, lastName: string, nickname: string) => {
 		if (editingMember) {
-			setMembers(members.map((m) => (m.id === editingMember.id ? { ...m, first_name: firstName, last_name: lastName, nickname } : m)));
+			setMembers(
+				members.map((m) =>
+					m.id === editingMember.id
+						? {
+								...m,
+								first_name: firstName.trim() || undefined,
+								last_name: lastName.trim() || undefined,
+								nickname: nickname.trim(),
+						  }
+						: m
+				)
+			);
 			setEditingMember(null);
 		}
 	};
@@ -149,12 +161,7 @@ export default function CreateActivity() {
 				<View style={styles.avatar}>
 					<Text style={styles.avatarText}>{item.nickname.charAt(0).toUpperCase()}</Text>
 				</View>
-				<View>
-					<Text style={styles.memberName}>
-						{item.first_name} {item.last_name}
-					</Text>
-					<Text style={styles.memberNickname}>@{item.nickname}</Text>
-				</View>
+				<MemberNameDisplay member={item} />
 			</View>
 
 			<View style={styles.memberActions}>
@@ -162,7 +169,10 @@ export default function CreateActivity() {
 					<Edit2 color={colors.primary} size={18} />
 				</TouchableOpacity>
 
-				<TouchableOpacity onPress={() => handleDeleteMember(item.id, `${item.first_name} ${item.last_name}`)} style={styles.actionButton}>
+				<TouchableOpacity
+					onPress={() => handleDeleteMember(item.id, `${item.first_name ?? ""} ${item.last_name ?? ""}`.trim())}
+					style={styles.actionButton}
+				>
 					<Trash2 color={colors.danger} size={18} />
 				</TouchableOpacity>
 			</View>
@@ -255,9 +265,9 @@ export default function CreateActivity() {
 				onClose={() => setEditingMember(null)}
 				onSave={handleEditMember}
 				title="Edytuj uczestnika"
-				initialFirstName={editingMember?.first_name}
-				initialLastName={editingMember?.last_name}
-				initialNickname={editingMember?.nickname}
+				initialFirstName={editingMember?.first_name ?? ""}
+				initialLastName={editingMember?.last_name ?? ""}
+				initialNickname={editingMember?.nickname ?? ""}
 			/>
 
 			<ConfirmationModal
@@ -380,15 +390,6 @@ const makeStyles = (colors: any) =>
 			fontWeight: "600",
 			color: colors.onPrimary,
 		},
-		memberName: {
-			fontSize: 16,
-			color: colors.text,
-			fontWeight: "500",
-		},
-		memberNickname: {
-			fontSize: 12,
-			color: colors.secondary,
-		},
 		memberActions: {
 			flexDirection: "row",
 			gap: 8,
@@ -412,19 +413,6 @@ const makeStyles = (colors: any) =>
 		emptyText: {
 			fontSize: 14,
 			color: colors.secondary,
-			textAlign: "center",
-		},
-		validationMessage: {
-			backgroundColor: "#FEE2E2",
-			borderRadius: 8,
-			padding: 12,
-			marginBottom: 16,
-			borderWidth: 1,
-			borderColor: "#EF4444",
-		},
-		validationText: {
-			fontSize: 14,
-			color: "#991B1B",
 			textAlign: "center",
 		},
 		saveButton: {

@@ -1,19 +1,21 @@
-import React, { useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Platform, Alert, ActivityIndicator } from "react-native";
-import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router";
-import { ArrowLeft, Calendar as CalendarIcon, Plus, Trash2 } from "lucide-react-native";
-import DateTimePicker from "@react-native-community/datetimepicker";
-import { Picker } from "@react-native-picker/picker";
+import MemberNameDisplay from "@/components/common/member-name-display";
+import AddProductModal from "@/components/modals/add-product-modal";
 import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
-import AddProductModal from "@/components/modals/add-product-modal";
-import { deleteReceipt, getReceipt, updateReceipt } from "@shared/api/services/receipt-service";
-import { getActivity } from "@shared/api/services/activity-service";
-import { Receipt, Product } from "@shared/api/types/receipts";
-import { Member } from "@shared/api/types/members";
-import Toast from "react-native-toast-message";
-import { handleNumericInput, handleIntegerInput, parseNumberToDB } from "@/utils/helpers/form-helper-methods";
+import { handleIntegerInput, handleNumericInput, parseNumberToDB } from "@/utils/helpers/form-helper-methods";
+import { getMemberNameLabel } from "@/utils/helpers/members-helper-methods";
 import ConfirmationModal from "@components/modals/confirmation-modal";
+import DateTimePicker from "@react-native-community/datetimepicker";
+import { Picker } from "@react-native-picker/picker";
+import { getActivity } from "@shared/api/services/activity-service";
+import { deleteReceipt, getReceipt, updateReceipt } from "@shared/api/services/receipt-service";
+import { Member } from "@shared/api/types/members";
+import { Product, Receipt } from "@shared/api/types/receipts";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { ArrowLeft, Calendar as CalendarIcon, Plus, Trash2 } from "lucide-react-native";
+import React, { useState } from "react";
+import { ActivityIndicator, Alert, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import Toast from "react-native-toast-message";
 
 export default function EditReceipt() {
 	const router = useRouter();
@@ -204,12 +206,6 @@ export default function EditReceipt() {
 		}
 	};
 
-	const getPayerName = () => {
-		if (!paidBy) return "Wybierz płatnika";
-		const payer = members.find((m) => m.id === paidBy);
-		return payer ? `${payer.first_name} ${payer.last_name}` : "Wybierz płatnika";
-	};
-
 	if (loading) {
 		return (
 			<View style={[styles.container, styles.centered]}>
@@ -295,7 +291,14 @@ export default function EditReceipt() {
 					<View style={styles.inputGroup}>
 						<Text style={styles.label}>Zapłacił</Text>
 						<TouchableOpacity style={styles.pickerButton} onPress={() => setShowPaidByPicker(!showPaidByPicker)}>
-							<Text style={styles.pickerButtonText}>{getPayerName()}</Text>
+							{paidBy ? (
+								(() => {
+									const payer = members.find((m) => m.id === paidBy);
+									return payer ? <MemberNameDisplay member={payer} /> : <Text style={styles.pickerButtonText}>Wybierz płatnika</Text>;
+								})()
+							) : (
+								<Text style={styles.pickerButtonText}>Wybierz płatnika</Text>
+							)}
 						</TouchableOpacity>
 
 						{showPaidByPicker && (
@@ -308,7 +311,7 @@ export default function EditReceipt() {
 							>
 								<Picker.Item label="Wybierz płatnika" value="" />
 								{members.map((member) => (
-									<Picker.Item key={member.id} label={`${member.first_name} ${member.last_name}`} value={member.id} />
+									<Picker.Item key={member.id} label={getMemberNameLabel(member)} value={member.id} />
 								))}
 							</Picker>
 						)}

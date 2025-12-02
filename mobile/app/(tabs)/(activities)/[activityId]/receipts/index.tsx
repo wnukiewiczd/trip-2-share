@@ -1,15 +1,15 @@
-import React, { useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, FlatList, ActivityIndicator, RefreshControl } from "react-native";
-import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router";
-import { ArrowLeft, Plus, Share2, Receipt as ReceiptIcon, ChevronRight } from "lucide-react-native";
 import { useTheme } from "@/theme/theme-provider";
-import { getReceipts } from "@shared/api/services/receipt-service";
-import { Receipt } from "@shared/api/types/receipts";
-import Toast from "react-native-toast-message";
 import { getActivity } from "@shared/api/services/activity-service";
 import { getMember } from "@shared/api/services/member-service";
+import { getReceipts } from "@shared/api/services/receipt-service";
 import { Activity } from "@shared/api/types/activities";
 import { Member } from "@shared/api/types/members";
+import { Receipt } from "@shared/api/types/receipts";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { ArrowLeft, ChevronRight, Plus, Receipt as ReceiptIcon, Share2 } from "lucide-react-native";
+import React, { useState } from "react";
+import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import Toast from "react-native-toast-message";
 
 export default function ReceiptList() {
 	const router = useRouter();
@@ -97,17 +97,13 @@ export default function ReceiptList() {
 				<ChevronRight color={colors.primary} size={20} />
 			</View>
 
-            <View style={styles.receiptFooter}>
-                <Text style={styles.receiptStatus}>Status podziału</Text>
-                <Text style={[
-                    styles.receiptDivided,
-                    { color: item.is_divided ? colors.primary : colors.danger }
-                ]}>
-                    {item.is_divided ? 'Podzielony' : 'Niepodzielony'}
-                </Text>
-            </View>
-
-        </TouchableOpacity>
+			<View style={styles.receiptFooter}>
+				<Text style={styles.receiptStatus}>Status podziału</Text>
+				<Text style={[styles.receiptDivided, { color: item.is_divided ? colors.primary : colors.danger }]}>
+					{item.is_divided ? "Podzielony" : "Niepodzielony"}
+				</Text>
+			</View>
+		</TouchableOpacity>
 	);
 
 	if (loading) {
@@ -127,7 +123,7 @@ export default function ReceiptList() {
 				</TouchableOpacity>
 				<View style={styles.headerTitleContainer}>
 					<Text style={styles.headerTitle}>{activity?.title}</Text>
-					<Text style={styles.headerSubtitle}>{`${member?.first_name} ${member?.last_name} (${member?.nickname})`}</Text>
+					<Text style={styles.headerSubtitle}>{`${member?.nickname}`}</Text>
 				</View>
 			</View>
 
@@ -210,6 +206,7 @@ const makeStyles = (colors: any) =>
 			fontSize: 14,
 			color: colors.secondary,
 			marginTop: 2,
+			alignItems: "flex-start",
 		},
 		shareButton: {
 			width: "100%",
