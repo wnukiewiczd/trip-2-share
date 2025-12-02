@@ -1,4 +1,5 @@
 import { useTheme } from "@/theme/theme-provider";
+import { resendVerificationEmail } from "@shared/api/services/firebase-service";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, Mail } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
@@ -27,7 +28,6 @@ export default function VerifyEmailPrompt() {
 		router.push("/login");
 	};
 
-	//Tutaj coś trzeba zmienić prawdopodobnie
 	const handleResendEmail = async () => {
 		const now = Date.now();
 		const cooldownMs = 60000;
@@ -53,18 +53,7 @@ export default function VerifyEmailPrompt() {
 
 		setIsResending(true);
 		try {
-			const response = await fetch("http://localhost:8000/api/firebase/resend-verification/", {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-				},
-				body: JSON.stringify({ email }),
-			});
-
-			if (!response.ok) {
-				const errorData = await response.json();
-				throw new Error(errorData.message || "Błąd wysyłania emaila");
-			}
+			await resendVerificationEmail(email);
 
 			setLastResendTime(now);
 			setCooldownSeconds(60);
@@ -75,10 +64,33 @@ export default function VerifyEmailPrompt() {
 				text2: "Email został wysłany ponownie",
 			});
 		} catch (error) {
+			let errorMessage = "Nie udało się wysłać emaila ponownie";
+
+			if (error && typeof error === "object") {
+				if ("response" in error) {
+					const axiosError = error as any;
+					const status = axiosError.response?.status;
+					const message = axiosError.response?.data?.message;
+
+					if (status === 429) {
+						errorMessage = message || "Przed kolejnym wysłaniem maila musisz chwilę odczekać";
+						setCooldownSeconds(60);
+						setLastResendTime(now);
+					} else if (status === 404) {
+						errorMessage = "Użytkownik nie znaleziony";
+					} else if (message) {
+						errorMessage = message;
+					}
+				} else if ("message" in error) {
+					const err = error as any;
+					errorMessage = err.message;
+				}
+			}
+
 			Toast.show({
 				type: "error",
 				text1: "Błąd",
-				text2: error instanceof Error ? error.message : "Nie udało się wysłać emaila ponownie",
+				text2: errorMessage,
 			});
 		} finally {
 			setIsResending(false);
@@ -107,7 +119,7 @@ export default function VerifyEmailPrompt() {
 					<Text style={styles.instructionTitle}>Co dalej?</Text>
 					<Text style={styles.instruction}>1. Otwórz swoją skrzynkę email</Text>
 					<Text style={styles.instruction}>2. Znajdź wiadomość od trip2share</Text>
-					<Text style={styles.instruction}>3. Kliknij przycisk "Potwierdź email"</Text>
+					<Text style={styles.instruction}>3. Kliknij przycisk &quot;Potwierdź email&quot;</Text>
 					<Text style={styles.instruction}>4. Wrócisz do aplikacji i będziesz mógł się zalogować</Text>
 				</View>
 

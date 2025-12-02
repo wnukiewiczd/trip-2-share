@@ -1,0 +1,65 @@
+import { storage } from "../../storage";
+import { StorageKeys } from "../types/constants";
+
+export const authStorage = {
+	async saveToken(token: string) {
+		try {
+			await storage.setItem(StorageKeys.USER_TOKEN_KEY, token);
+		} catch (error) {
+			throw error;
+		}
+	},
+
+	async getToken(): Promise<string | null> {
+		try {
+			const token = await storage.getItem(StorageKeys.USER_TOKEN_KEY);
+			return token;
+		} catch (error) {
+			throw error;
+		}
+	},
+
+	async saveRefreshToken(token: string) {
+		try {
+			await storage.setItem(StorageKeys.USER_REFRESH_TOKEN_KEY, token);
+		} catch (error) {
+			throw error;
+		}
+	},
+
+	async getRefreshToken(): Promise<string | null> {
+		try {
+			const token = await storage.getItem(StorageKeys.USER_REFRESH_TOKEN_KEY);
+			return token;
+		} catch (error) {
+			throw error;
+		}
+	},
+
+	async saveEmail(email: string) {
+		try {
+			await storage.setItem(StorageKeys.USER_EMAIL_KEY, email);
+		} catch (error) {
+			throw error;
+		}
+	},
+
+	async getEmail(): Promise<string | null> {
+		try {
+			const email = await storage.getItem(StorageKeys.USER_EMAIL_KEY);
+			return email;
+		} catch (error) {
+			throw error;
+		}
+	},
+
+	async clearCurrentUserCredentials() {
+		try {
+			await storage.removeItem(StorageKeys.USER_TOKEN_KEY);
+			await storage.removeItem(StorageKeys.USER_REFRESH_TOKEN_KEY);
+			await storage.removeItem(StorageKeys.USER_EMAIL_KEY);
+		} catch (error) {
+			throw error;
+		}
+	},
+};

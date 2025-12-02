@@ -1,0 +1,5 @@
+export enum StorageKeys {
+	USER_TOKEN_KEY = "userToken",
+	USER_REFRESH_TOKEN_KEY = "userRefreshToken",
+	USER_EMAIL_KEY = "userEmail",
+}

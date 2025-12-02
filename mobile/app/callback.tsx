@@ -1,8 +1,8 @@
 import { googleCallback } from "@shared/api/services/firebase-service";
-import { storage } from "@shared/storage";
+import { authStorage } from "@shared/api/utils/auth-storage";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect } from "react";
-import { ActivityIndicator, Platform, Text, View } from "react-native";
+import { ActivityIndicator, Text, View } from "react-native";
 import Toast from "react-native-toast-message";
 
 export default function Callback() {
@@ -16,7 +16,9 @@ export default function Callback() {
 				text1: "Błąd",
 				text2: "Brak kodu autoryzacji",
 			});
-			router.push("/login");
+			setTimeout(() => {
+				router.push("/login");
+			}, 1500);
 			return;
 		}
 
@@ -31,31 +33,19 @@ export default function Callback() {
 				throw new Error("Brak idToken w odpowiedzi");
 			}
 
-			const savedToken = await storage.getItem("idToken");
+			await authStorage.saveToken(response.idToken);
+			if (response.refreshToken) {
+				await authStorage.saveRefreshToken(response.refreshToken);
+			}
+			if (response.email) {
+				await authStorage.saveEmail(response.email);
+			}
+
 			Toast.show({
 				type: "success",
 				text1: "Zalogowano!",
 				text2: "Witaj w Trip2Share",
 			});
-
-			if (Platform.OS === "web") {
-				try {
-					const channel = new (window as any).BroadcastChannel("oauth_channel");
-					channel.postMessage({ type: "OAUTH_SUCCESS", timestamp: Date.now() });
-					channel.close();
-				} catch (e) {
-					if (window.opener) {
-						try {
-							window.opener.postMessage({ type: "OAUTH_SUCCESS" }, "*");
-						} catch (err) {}
-					}
-				}
-
-				setTimeout(() => {
-					window.close();
-				}, 300);
-				return;
-			}
 
 			setTimeout(() => {
 				router.push("/(tabs)");

@@ -1,8 +1,7 @@
-import AppleButton from "@/components/buttons/apple-button";
 import GoogleButton from "@/components/buttons/google-button";
+import { useGoogleAuth } from "@/hooks/useGoogleAuth";
 import { useTheme } from "@/theme/theme-provider";
 import { signIn } from "@shared/api/services/firebase-service";
-import { useGoogleAuth } from "@shared/api/services/google-auth-service";
 import { useRouter } from "expo-router";
 import { Eye, EyeOff } from "lucide-react-native";
 import React, { useState } from "react";
@@ -121,21 +120,23 @@ export default function Login() {
 	const handleGoogleClick = async () => {
 		try {
 			await googleSignIn();
+
+			Toast.show({
+				type: "success",
+				text1: "Zalogowano!",
+				text2: "Witaj w Trip2Share",
+			});
+
+			setTimeout(() => {
+				router.push("/(tabs)");
+			}, 500);
 		} catch (error) {
 			Toast.show({
 				type: "error",
 				text1: "Błąd",
-				text2: "Logowanie z Google nie powiodło się",
+				text2: error instanceof Error ? error.message : "Logowanie z Google nie powiodło się",
 			});
 		}
-	};
-
-	const handleAppleSignIn = () => {
-		Toast.show({
-			type: "info",
-			text1: "Wkrótce dostępne",
-			text2: "Logowanie przez Apple jest aktualnie wdrażane",
-		});
 	};
 
 	return (
@@ -191,27 +192,17 @@ export default function Login() {
 						{isLoading ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.primaryButtonText}>Zaloguj się</Text>}
 					</TouchableOpacity>
 
+					<GoogleButton text="Zaloguj się przez Google" onClick={handleGoogleClick} disabled={isLoading || googleLoading} />
+
 					<View style={styles.linksContainer}>
 						<TouchableOpacity onPress={() => router.push("/forgot-password")} disabled={isLoading || googleLoading}>
-							<Text style={styles.forgotPasswordLink}>Zapomniałeś hasła?</Text>
+							<Text style={styles.link}>Zapomniałeś hasła?</Text>
 						</TouchableOpacity>
-					</View>
-
-					<View style={styles.signupContainer}>
-						<Text style={styles.signupText}>Nie masz konta? </Text>
+						<View style={styles.separator} />
 						<TouchableOpacity onPress={() => router.push("/register")} disabled={isLoading || googleLoading}>
-							<Text style={styles.signupLink}>Zarejestruj się</Text>
+							<Text style={styles.link}>Załóż konto</Text>
 						</TouchableOpacity>
 					</View>
-
-					<View style={styles.dividerContainer}>
-						<View style={styles.dividerLine} />
-						<Text style={styles.dividerText}>lub</Text>
-						<View style={styles.dividerLine} />
-					</View>
-
-					<GoogleButton text="Zaloguj się przez Google" onClick={handleGoogleClick} disabled={googleLoading || isLoading} />
-					<AppleButton text="Zaloguj się przez Apple" onClick={handleAppleSignIn} disabled={isLoading || googleLoading} />
 				</View>
 			</ScrollView>
 		</KeyboardAvoidingView>
@@ -234,8 +225,8 @@ const makeStyles = (colors: any) =>
 			marginBottom: 48,
 		},
 		logoImage: {
-			width: 96,
-			height: 96,
+			width: 100,
+			height: 100,
 			marginBottom: 16,
 		},
 		appTitle: {
@@ -300,7 +291,8 @@ const makeStyles = (colors: any) =>
 			borderRadius: 8,
 			justifyContent: "center",
 			alignItems: "center",
-			marginTop: 8,
+			marginTop: 24,
+			marginBottom: 12,
 		},
 		primaryButtonText: {
 			fontSize: 16,
@@ -310,45 +302,21 @@ const makeStyles = (colors: any) =>
 		buttonDisabled: {
 			opacity: 0.6,
 		},
-		signupContainer: {
+		linksContainer: {
 			flexDirection: "row",
 			justifyContent: "center",
-			marginTop: 16,
+			alignItems: "center",
+			marginTop: 24,
+			gap: 12,
 		},
-		signupText: {
-			fontSize: 14,
-			color: colors.text,
-		},
-		signupLink: {
+		link: {
 			fontSize: 14,
 			color: colors.primary,
 			fontWeight: "600",
 		},
-		dividerContainer: {
-			flexDirection: "row",
-			alignItems: "center",
-			marginVertical: 24,
-		},
-		dividerLine: {
-			flex: 1,
-			height: 1,
+		separator: {
+			width: 1,
+			height: 16,
 			backgroundColor: colors.border,
-		},
-		dividerText: {
-			marginHorizontal: 16,
-			fontSize: 14,
-			color: colors.text,
-			opacity: 0.6,
-		},
-		linksContainer: {
-			alignItems: "center",
-			marginTop: 12,
-			marginBottom: 16,
-		},
-		forgotPasswordLink: {
-			fontSize: 14,
-			color: colors.primary,
-			fontWeight: "500",
-			textDecorationLine: "underline",
 		},
 	});

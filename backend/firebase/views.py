@@ -60,17 +60,14 @@ def authPing(request):
 @api_view(['POST'])
 @permission_classes([AllowAny])
 @authentication_classes([])
-def verifyEmailView(request):
-    from .methods import verifyEmailFromCode
+def verifyEmail(request):
     return verifyEmailFromCode(request)
-
 
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
-def resendVerificationEmail(request):
-    from .methods import resendVerificationEmail as resend_func
-    return resend_func(request)
+def resendVerificationEmailView(request):
+    return resendVerificationEmail(request)
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
@@ -103,11 +100,10 @@ def googleOAuthStart(request):
     return redirect(auth_url)
 
 
-
 @api_view(['POST'])
 @permission_classes([AllowAny])
 @authentication_classes([])
-def googleCallback(request):
+def googleLoginCallback(request):
     import requests
     
     code = request.data.get('code')

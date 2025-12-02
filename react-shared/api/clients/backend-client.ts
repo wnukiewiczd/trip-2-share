@@ -1,5 +1,6 @@
 import axios, { AxiosError, AxiosRequestConfig } from "axios";
 import { storage } from "../../storage";
+import { StorageKeys } from "../types/constants";
 import { ApiEndpoints } from "../types/endpoints";
 import { Result } from "../types/result";
 
@@ -13,7 +14,7 @@ const axiosInstance = axios.create({
 
 axiosInstance.interceptors.request.use(
 	async (config) => {
-		const token = await storage.getItem("idToken");
+		const token = await storage.getItem(StorageKeys.USER_TOKEN_KEY);
 		if (token) {
 			if (!config.headers) config.headers = {} as any;
 			config.headers.Authorization = `Bearer ${token}`;
@@ -28,12 +29,12 @@ axiosInstance.interceptors.response.use(
 		const { data } = res.data;
 		const url = res.config.url;
 
-		if (url?.includes(ApiEndpoints.FirebaseSignIn) || url?.includes(ApiEndpoints.FirebaseGoogleCallback)) {
+		if (url?.includes(ApiEndpoints.FirebaseSignIn) || url?.includes(ApiEndpoints.FirebaseGoogleLoginCallback)) {
 			if (data?.idToken) {
-				await storage.setItem("idToken", data.idToken);
+				await storage.setItem(StorageKeys.USER_TOKEN_KEY, data.idToken);
 			}
 			if (data?.refreshToken) {
-				await storage.setItem("refreshToken", data.refreshToken);
+				await storage.setItem(StorageKeys.USER_REFRESH_TOKEN_KEY, data.refreshToken);
 			}
 		}
 		return data;
@@ -43,20 +44,22 @@ axiosInstance.interceptors.response.use(
 		if (error.response?.status === 403 && !originalRequest._retry) {
 			originalRequest._retry = true;
 			try {
-				const refreshToken = await storage.getItem("refreshToken");
+				const refreshToken = await storage.getItem(StorageKeys.USER_REFRESH_TOKEN_KEY);
 				if (!refreshToken) throw new Error("Brak refresh tokena");
-				const response = await axios.post(`${BASE_URL}${ApiEndpoints.FirebaseSignIn}`, { refreshToken });
+				const response = await axios.post(`${BASE_URL}${ApiEndpoints.FirebaseRefresh}`, {
+					refreshToken,
+				});
 				const { idToken, refreshToken: newRefreshToken } = response.data.data;
-				await storage.setItem("idToken", idToken);
-				await storage.setItem("refreshToken", newRefreshToken);
+				await storage.setItem(StorageKeys.USER_TOKEN_KEY, idToken);
+				await storage.setItem(StorageKeys.USER_REFRESH_TOKEN_KEY, newRefreshToken);
 				originalRequest.headers = {
 					...originalRequest.headers,
 					Authorization: `Bearer ${idToken}`,
 				};
 				return axiosInstance(originalRequest);
 			} catch (refreshError) {
-				await storage.removeItem("idToken");
-				await storage.removeItem("refreshToken");
+				await storage.removeItem(StorageKeys.USER_TOKEN_KEY);
+				await storage.removeItem(StorageKeys.USER_REFRESH_TOKEN_KEY);
 			}
 		}
 		return Promise.reject(error);

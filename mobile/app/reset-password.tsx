@@ -1,7 +1,8 @@
 import { useTheme } from "@/theme/theme-provider";
+import { confirmPasswordReset } from "@shared/api/services/firebase-service";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, Eye, EyeOff, Lock } from "lucide-react-native";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
 	ActivityIndicator,
 	KeyboardAvoidingView,
@@ -18,7 +19,8 @@ import Toast from "react-native-toast-message";
 export default function ResetPassword() {
 	const router = useRouter();
 	const { colors } = useTheme();
-	const { oobCode } = useLocalSearchParams<{ oobCode: string }>();
+	const params = useLocalSearchParams<{ oobCode?: string }>();
+	const oobCode = params.oobCode;
 	const styles = makeStyles(colors);
 
 	const [password, setPassword] = useState("");
@@ -26,6 +28,19 @@ export default function ResetPassword() {
 	const [showPassword, setShowPassword] = useState(false);
 	const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 	const [isLoading, setIsLoading] = useState(false);
+
+	useEffect(() => {
+		if (!oobCode) {
+			Toast.show({
+				type: "error",
+				text1: "Błąd",
+				text2: "Kod resetowania nie znaleziony. Sprawdź link w mailu.",
+			});
+			setTimeout(() => {
+				router.push("/login");
+			}, 1500);
+		}
+	}, [oobCode, router]);
 
 	const handleResetPassword = async () => {
 		if (!password || !confirmPassword) {
@@ -66,52 +81,48 @@ export default function ResetPassword() {
 
 		setIsLoading(true);
 		try {
-			const response = await fetch("http://localhost:8000/api/firebase/confirm-password-reset/", {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-				},
-				body: JSON.stringify({
-					oobCode: oobCode,
-					newPassword: password,
-				}),
-			});
-
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.message || "Błąd resetowania hasła");
-			}
+			await confirmPasswordReset(oobCode, password);
 
 			Toast.show({
 				type: "success",
 				text1: "Sukces!",
-				text2: "Hasło zostało zmienione. Możesz się zalogować.",
-				visibilityTime: 3000,
+				text2: "Hasło zostało pomyślnie zmienione. Następuje przekierowanie do strony logowania...",
+				visibilityTime: 1500,
 			});
 
 			setTimeout(() => {
 				router.push("/login");
 			}, 1500);
 		} catch (error: unknown) {
-			if (error && typeof error === "object" && "message" in error) {
-				const err = error as any;
-				Toast.show({
-					type: "error",
-					text1: "Błąd",
-					text2: err.message,
-					visibilityTime: 4000,
-				});
-			} else {
-				Toast.show({
-					type: "error",
-					text1: "Błąd",
-					text2: "Nie udało się zmienić hasła",
-				});
+			let errorMessage = "Nie udało się zmienić hasła";
+
+			if (error && typeof error === "object") {
+				if ("response" in error) {
+					const axiosError = error as any;
+					const message = axiosError.response?.data?.message;
+
+					if (message) {
+						errorMessage = message;
+					}
+				} else if ("message" in error) {
+					const err = error as any;
+					errorMessage = err.message;
+				}
 			}
+
+			Toast.show({
+				type: "error",
+				text1: "Błąd",
+				text2: errorMessage,
+				visibilityTime: 4000,
+			});
 		} finally {
 			setIsLoading(false);
 		}
+	};
+
+	const handleGoToLogin = () => {
+		router.push("/login");
 	};
 
 	return (
@@ -180,7 +191,7 @@ export default function ResetPassword() {
 
 					<View style={styles.loginContainer}>
 						<Text style={styles.loginText}>Wróć do </Text>
-						<TouchableOpacity onPress={() => router.push("/login")} disabled={isLoading}>
+						<TouchableOpacity onPress={handleGoToLogin} disabled={isLoading}>
 							<Text style={styles.loginLink}>logowania</Text>
 						</TouchableOpacity>
 					</View>

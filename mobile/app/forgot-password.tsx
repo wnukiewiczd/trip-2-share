@@ -1,4 +1,5 @@
 import { useTheme } from "@/theme/theme-provider";
+import { passwordReset } from "@shared/api/services/firebase-service";
 import { useRouter } from "expo-router";
 import { ArrowLeft, Lock } from "lucide-react-native";
 import React, { useState } from "react";
@@ -35,19 +36,7 @@ export default function ForgotPassword() {
 
 		setIsLoading(true);
 		try {
-			const response = await fetch("http://localhost:8000/api/firebase/password-reset/", {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-				},
-				body: JSON.stringify({ email: email.trim() }),
-			});
-
-			const data = await response.json();
-
-			if (!response.ok) {
-				throw new Error(data.message || "Błąd wysyłania emaila");
-			}
+			await passwordReset(email.trim());
 
 			Toast.show({
 				type: "success",
@@ -60,22 +49,31 @@ export default function ForgotPassword() {
 				router.push("/login");
 			}, 2000);
 		} catch (error: unknown) {
-			if (error && typeof error === "object" && "message" in error) {
-				const err = error as any;
-				const message = err.message || "Nie udało się wysłać emaila";
-				Toast.show({
-					type: "error",
-					text1: "Błąd",
-					text2: message,
-					visibilityTime: 4000,
-				});
-			} else {
-				Toast.show({
-					type: "error",
-					text1: "Błąd",
-					text2: "Nie udało się wysłać emaila resetującego",
-				});
+			let errorMessage = "Nie udało się wysłać emaila resetującego";
+
+			if (error && typeof error === "object") {
+				if ("response" in error) {
+					const axiosError = error as any;
+					const status = axiosError.response?.status;
+					const message = axiosError.response?.data?.message;
+
+					if (status === 404) {
+						errorMessage = "Użytkownik z tym emailem nie został znaleziony";
+					} else if (message) {
+						errorMessage = message;
+					}
+				} else if ("message" in error) {
+					const err = error as any;
+					errorMessage = err.message;
+				}
 			}
+
+			Toast.show({
+				type: "error",
+				text1: "Błąd",
+				text2: errorMessage,
+				visibilityTime: 4000,
+			});
 		} finally {
 			setIsLoading(false);
 		}

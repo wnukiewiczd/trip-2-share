@@ -1,6 +1,6 @@
 import { useTheme } from "@/theme/theme-provider";
 import { verifyEmail } from "@shared/api/services/firebase-service";
-import { AxiosError } from "axios"; // ← DODAJ
+import { AxiosError } from "axios";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { Check, X } from "lucide-react-native";
 import { useEffect, useState } from "react";
@@ -32,6 +32,11 @@ export default function Index() {
 
 			if (mode === "verifyEmail" && oobCode) {
 				verifyEmailHandler();
+			} else if (mode === "resetPassword" && oobCode) {
+				router.replace({
+					pathname: "/reset-password",
+					params: { oobCode },
+				});
 			}
 		}, 100);
 
@@ -66,7 +71,7 @@ export default function Index() {
 			if (error instanceof AxiosError) {
 				const message = error.response?.data?.message || error.message;
 
-				if (message === "INVALID_OOB_CODE") {
+				if (message === "INVALID_OOB_CODE" || message.includes("już został użyty")) {
 					errorMessage = "Kod weryfikacyjny już został użyty. Jeśli potrzebujesz nowego kodu, poproś o ponowne wysłanie emaila.";
 				} else if (message.includes("Kod weryfikacji")) {
 					errorMessage = message;

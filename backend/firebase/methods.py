@@ -5,6 +5,7 @@ from .admin_sdk import sendEmailVerification, verifyIdToken, refreshIdToken, rev
 from .config import auth, FIREBASE_API_KEY
 from backend.models import Users
 from firebase_admin import auth as admin_auth
+import re
 
 
 
@@ -278,6 +279,16 @@ def verifyEmailFromCode(request):
             data = response.json()
             error_msg = data.get("error", {}).get("message", "Weryfikacja nie powiodła się")
             
+            if "INVALID_OOB_CODE" in error_msg:
+                return Response(
+                    {
+                        "status": status.HTTP_400_BAD_REQUEST,
+                        "message": "Kod weryfikacyjny już został użyty. Jeśli potrzebujesz nowego kodu, poproś o ponowne wysłanie emaila.",
+                        "data": None
+                    },
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            
             return Response(
                 {
                     "status": status.HTTP_400_BAD_REQUEST,
@@ -307,10 +318,7 @@ def verifyEmailFromCode(request):
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
 
-# Mozliwe ze tutaj trzeba cos zmienic zeby zaczelo dzialac ponowne wysylanie maila do weryfikacji.
 def resendVerificationEmail(request):
-    from .admin_sdk import sendEmailVerification
-    
     email = request.data.get("email")
     
     if not email:
@@ -339,7 +347,7 @@ def resendVerificationEmail(request):
             firebase_user = admin_auth.get_user_by_email(email)
             
             action_code_settings = admin_auth.ActionCodeSettings(
-                url="http://localhost:8081/verify-email",
+                url="http://localhost:8081/?mode=verifyEmail",
                 handle_code_in_app=True
             )
             
@@ -361,11 +369,11 @@ def resendVerificationEmail(request):
                 error_data = response.json()
                 error_msg = error_data.get("error", {}).get("message", "Nieznany błąd")
                 
-                if "TOO_MANY_ATTEMPTS" in error_msg:
+                if "TOO_MANY_ATTEMPTS" in error_msg or "TOO_MANY_ATTEMPTS_TRY_LATER" in error_msg:
                     return Response(
                         {
                             "status": status.HTTP_429_TOO_MANY_REQUESTS,
-                            "message": "Zbyt wiele prób. Spróbuj ponownie za kilka minut.",
+                            "message": "Przed kolejnym wysłaniem maila musisz chwilę odczekać. Spróbuj ponownie za kilka minut.",
                             "data": None
                         },
                         status=status.HTTP_429_TOO_MANY_REQUESTS
@@ -402,6 +410,16 @@ def resendVerificationEmail(request):
                     status=status.HTTP_404_NOT_FOUND
                 )
             
+            if "TOO_MANY_ATTEMPTS" in error_str or "TOO_MANY_ATTEMPTS_TRY_LATER" in error_str:
+                return Response(
+                    {
+                        "status": status.HTTP_429_TOO_MANY_REQUESTS,
+                        "message": "Przed kolejnym wysłaniem maila musisz chwilę odczekać. Spróbuj ponownie za minutę.",
+                        "data": None
+                    },
+                    status=status.HTTP_429_TOO_MANY_REQUESTS
+                )
+            
             return Response(
                 {
                     "status": status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -422,6 +440,12 @@ def resendVerificationEmail(request):
         )
 
 
+
+def _extract_oob_code_from_url(url):
+    match = re.search(r'oobCode=([^&]+)', url)
+    if match:
+        return match.group(1)
+    return None
 
 
 def passwordResetUser(request):
@@ -457,6 +481,8 @@ def passwordResetUser(request):
                 action_code_settings
             )
             
+            oob_code = _extract_oob_code_from_url(reset_link)
+            
             url = f"https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key={FIREBASE_API_KEY}"
             
             payload = {
@@ -465,7 +491,6 @@ def passwordResetUser(request):
             }
             
             response = requests.post(url, json=payload, timeout=10)
-            
             
             if response.status_code != 200:
                 data = response.json()
@@ -480,7 +505,9 @@ def passwordResetUser(request):
             return Response({
                 "status": status.HTTP_200_OK,
                 "message": "Email do resetowania hasła został wysłany.",
-                "data": None
+                "data": {
+                    "oobCode": oob_code
+                }
             }, status=status.HTTP_200_OK)
             
         except Exception as e:
@@ -558,6 +585,7 @@ def confirmPasswordResetUser(request):
             },
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
+        
 def googleSignInUser(request):
     access_token = request.data.get("accessToken")
     
