@@ -369,21 +369,11 @@ export default function ProductSplitModal({
 
 	const isSaveButtonAvailable = () => {
 		const tempSplitEmpty = Object.keys(tempSplit).length === 0;
-		const initialSplitEmpty = Object.keys(initialSplit).length === 0;
-
-		if (tempSplitEmpty && initialSplitEmpty) {
-			return false;
+		if (tempSplitEmpty || isValid) {
+			return changesMade;
 		}
 
-		if (!tempSplitEmpty) {
-			return isValid;
-		}
-
-		if (tempSplitEmpty && !initialSplitEmpty) {
-			return true;
-		}
-
-		return changesMade;
+		return false;
 	};
 
 	const totalPercentage = getTotalPercentage();

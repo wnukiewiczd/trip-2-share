@@ -563,7 +563,11 @@ export default function SplitCosts() {
 							visible={modalVisible}
 							product={selectedProduct}
 							members={members}
-							initialSplitMethod={selectedProduct ? splitData[selectedProduct.id]?.split_method : SplitMethod.PERCENTAGE}
+							initialSplitMethod={
+								selectedProduct && splitData[selectedProduct.id]?.split_method
+									? splitData[selectedProduct.id]?.split_method
+									: SplitMethod.PERCENTAGE
+							}
 							initialSplit={selectedProduct ? splitData[selectedProduct.id]?.member_splits || {} : {}}
 							onClose={closeSplitModal}
 							onSave={handleSaveSplit}
