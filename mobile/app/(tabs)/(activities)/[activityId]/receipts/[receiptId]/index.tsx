@@ -192,15 +192,28 @@ export default function ReceiptDetails() {
 						<View style={styles.detailItem}>
 							<View style={styles.detailLabel}>
 								<User color={colors.textSecondary} size={16} />
-								<Text style={styles.detailLabelText}>Zapłacił</Text>
+								<Text style={styles.detailLabelText}>Wpłacił</Text>
 							</View>
-							{receipt?.payer_id ? (
-								(() => {
-									const payer = members.find((m) => m.id === receipt.payer_id);
-									return payer ? <MemberNameDisplay member={payer} /> : <Text style={styles.detailValue}>Nie wybrano</Text>;
-								})()
+							{receipt?.payers && receipt.payers.length > 0 ? (
+								<View style={styles.paidByContainer}>
+									{receipt.payers.map((payer) => {
+										const member = members.find((m) => m.id === payer.payer);
+										return member ? (
+											<View key={payer.id} style={styles.payerItem}>
+												<MemberNameDisplay member={member} />
+												<Text style={styles.payerAmount}>
+													{Number(payer.amount).toLocaleString("pl-PL", {
+														minimumFractionDigits: 2,
+														maximumFractionDigits: 2,
+													})}{" "}
+													zł
+												</Text>
+											</View>
+										) : null;
+									})}
+								</View>
 							) : (
-								<Text style={styles.detailValue}>Nie wybrano</Text>
+								<Text style={styles.detailValue}>Brak wpłacającego</Text>
 							)}
 						</View>
 					</View>
@@ -448,6 +461,22 @@ const makeStyles = (colors: ThemePallete) =>
 		totalAmount: {
 			fontSize: 24,
 			fontWeight: "700",
+			color: colors.primary,
+		},
+		paidByContainer: {
+			flexDirection: "column",
+			gap: 8,
+			marginTop: 4,
+		},
+		payerItem: {
+			flexDirection: "row",
+			justifyContent: "space-between",
+			alignItems: "center",
+			marginBottom: 4,
+		},
+		payerAmount: {
+			fontSize: 16,
+			fontWeight: "600",
 			color: colors.primary,
 		},
 	});
