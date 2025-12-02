@@ -5,7 +5,7 @@ import { handleNumericInput, parseNumberToDB } from "@/utils/helpers/form-helper
 import { Member } from "@shared/api/types/members";
 import { Product } from "@shared/api/types/receipts";
 import { SplitMethod } from "@shared/api/types/splits";
-import { Check, RotateCcw, Users, Eraser } from "lucide-react-native";
+import { Check, Eraser, RotateCcw, Users } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
 import { Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 
@@ -367,6 +367,15 @@ export default function ProductSplitModal({
 		}
 	};
 
+	const isSaveButtonAvailable = () => {
+		const tempSplitEmpty = Object.keys(tempSplit).length === 0;
+		if (tempSplitEmpty || isValid) {
+			return changesMade;
+		}
+
+		return false;
+	};
+
 	const totalPercentage = getTotalPercentage();
 	const totalQuantity = getTotalQuantity();
 	const isValidPercentage = Math.abs(totalPercentage - 100) < 0.01;
@@ -558,11 +567,11 @@ export default function ProductSplitModal({
 						</TouchableOpacity>
 
 						<TouchableOpacity
-							style={[styles.modalSaveButton, (!isValid || !changesMade) && styles.modalSaveButtonDisabled]}
+							style={[styles.modalSaveButton, !isSaveButtonAvailable() && styles.modalSaveButtonDisabled]}
 							onPress={handleSave}
-							disabled={!isValid || !changesMade}
+							disabled={!isSaveButtonAvailable()}
 						>
-							<Text style={[styles.modalSaveText, (!isValid || !changesMade) && styles.modalSaveTextDisabled]}>Zastosuj podział</Text>
+							<Text style={[styles.modalSaveText, !isSaveButtonAvailable() && styles.modalSaveTextDisabled]}>Zastosuj podział</Text>
 						</TouchableOpacity>
 					</View>
 				</View>
