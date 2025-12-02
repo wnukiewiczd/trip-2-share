@@ -18,11 +18,13 @@ import Toast from "react-native-toast-message";
 import GoogleButton from "@/components/buttons/google-button";
 import AppleButton from "@/components/buttons/apple-button";
 import { signIn } from "@shared/api/services/firebase-service";
+import { useAuth } from "@/auth/auth-provider";
 
 export default function Login() {
 	const router = useRouter();
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
+	const { logInAuth, logOutAuth } = useAuth();
 
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
@@ -46,15 +48,13 @@ export default function Login() {
 				password: password,
 			});
 
+			logInAuth();
+
 			Toast.show({
 				type: "success",
 				text1: "Sukces",
 				text2: "Zalogowano pomyślnie!",
 			});
-
-			setTimeout(() => {
-				router.push("/(tabs)");
-			}, 500);
 		} catch (error) {
 			Toast.show({
 				type: "error",
@@ -62,6 +62,7 @@ export default function Login() {
 				text2: "Nieprawidłowy email lub hasło",
 			});
 			console.error("Login error:", error);
+			logOutAuth();
 		} finally {
 			setIsLoading(false);
 		}
