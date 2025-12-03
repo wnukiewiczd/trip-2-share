@@ -149,7 +149,14 @@ def signInUser(request):
 def refreshToken(request):
     refresh_token = request.data.get("refreshToken")
     if not refresh_token:
-        return Response({"message": "refreshToken required"}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(
+            {
+                "status": status.HTTP_400_BAD_REQUEST,
+                "message": "refreshToken is required",
+                "data": None
+            },
+            status=status.HTTP_400_BAD_REQUEST
+        )
     try:
         data = refreshIdToken(refresh_token)
         return Response({"status": status.HTTP_200_OK, "message": "Success", "data": data}, status=status.HTTP_200_OK)
