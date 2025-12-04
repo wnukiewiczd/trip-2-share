@@ -1,5 +1,5 @@
-import { googleLoginCallback as googleLoginCallbackService } from "@shared/api/services/firebase-service";
-import { authStorage } from "@shared/api/utils/auth-storage";
+import { googleLoginCallback as googleLoginCallbackService } from "../api/services/firebase-service";
+import { authStorage } from "../api/utils/auth-storage";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useState } from "react";
 

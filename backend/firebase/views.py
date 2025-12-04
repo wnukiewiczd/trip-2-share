@@ -19,7 +19,8 @@ from django.shortcuts import redirect
 import os
 
 FIREBASE_API_KEY = os.getenv('FIREBASE_API_KEY')
-
+CLIENT_ID = os.getenv('FIREBASE_CLIENT_ID')
+CLIENT_SECRET = os.getenv('FIREBASE_CLIENT_SECRET')
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
@@ -86,7 +87,6 @@ def confirmPasswordReset(request):
 @permission_classes([AllowAny])
 @authentication_classes([])
 def googleOAuthStart(request):
-    CLIENT_ID = "581083872263-5j3v2utqsugm99iboqqvt24rnfqf3u8r.apps.googleusercontent.com"
     REDIRECT_URI = "http://localhost:8081/google-login-callback"
     
     auth_url = (
@@ -118,8 +118,6 @@ def googleLoginCallback(request):
         )
 
     try:
-        CLIENT_ID = "581083872263-5j3v2utqsugm99iboqqvt24rnfqf3u8r.apps.googleusercontent.com"
-        CLIENT_SECRET = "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"
         REDIRECT_URI = "http://localhost:8081/google-login-callback"
 
         token_url = "https://oauth2.googleapis.com/token"

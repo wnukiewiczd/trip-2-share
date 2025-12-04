@@ -1,18 +1,21 @@
 from pathlib import Path
 from dotenv import load_dotenv
+import os
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 load_dotenv(BASE_DIR / ".env")
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-2c=zf@rmqep#4tsbjfl$onmmf37m)123#c=)pcfxrp&t0%yi5w'
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
 
+LOCAL_IP = os.getenv("LOCAL_COMPUTER_IP", "")
 ALLOWED_HOSTS = [
-    'localhost',
-    #Ip lokalne twojego komputera: ''
+    'localhost'
 ]
+if LOCAL_IP:
+    ALLOWED_HOSTS.append(LOCAL_IP)
+
 CORS_ALLOW_ALL_ORIGINS = True # TRZEBA PAMIETAĆ ŻEBY NA PRODUKCJI WYŁĄCZYĆ
 
 ROOT_URLCONF = 'backend.urls'

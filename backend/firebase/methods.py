@@ -34,8 +34,8 @@ def signUpUser(request):
             status=status.HTTP_400_BAD_REQUEST
         )
 
-    try:
-        existing_user = Users.objects.get(email=email)
+    existing_user = Users.objects.get(email=email)
+    if not existing_user:
         return Response(
             {
                 "status": status.HTTP_409_CONFLICT,
@@ -44,8 +44,6 @@ def signUpUser(request):
             },
             status=status.HTTP_409_CONFLICT
         )
-    except Users.DoesNotExist:
-        pass
 
     try:
         fb_user = auth.create_user_with_email_and_password(email, password)
@@ -166,35 +164,6 @@ def signInUser(request):
                 status=status.HTTP_502_BAD_GATEWAY
             )
 
-        try:
-            decoded_token = verifyIdToken(id_token)
-            
-            email_verified = decoded_token.get("email_verified", False)
-        except Exception as e:
-            import traceback
-            return Response(
-                {
-                    "status": status.HTTP_401_UNAUTHORIZED,
-                    "message": f"Nie udało się zweryfikować tokena: {str(e)}",
-                    "data": None
-                },
-                status=status.HTTP_401_UNAUTHORIZED
-            )
-
-        if not email_verified:
-            return Response(
-                {
-                    "status": status.HTTP_403_FORBIDDEN,
-                    "message": "Twój email nie został zweryfikowany. Sprawdź swoją skrzynkę email i kliknij na link weryfikacyjny.",
-                    "data": {
-                        "emailVerified": False,
-                        "email": email,
-                        "requiresVerification": True
-                    }
-                },
-                status=status.HTTP_403_FORBIDDEN
-            )
-
         return Response(
             {
                 "status": status.HTTP_200_OK,
@@ -204,7 +173,7 @@ def signInUser(request):
                     "email": email,
                     "idToken": id_token,
                     "refreshToken": refresh_token,
-                    "emailVerified": email_verified,
+                    "emailVerified": True,
                 }
             },
             status=status.HTTP_200_OK

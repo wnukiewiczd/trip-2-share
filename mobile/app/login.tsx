@@ -1,5 +1,5 @@
 import GoogleButton from "@/components/buttons/google-button";
-import { useGoogleAuth } from "@/hooks/useGoogleAuth";
+import { useGoogleAuth } from "@shared/hooks/useGoogleAuth.native";
 import { useTheme } from "@/theme/theme-provider";
 import { signIn } from "@shared/api/services/firebase-service";
 import { useRouter } from "expo-router";

@@ -3,12 +3,12 @@ import { storage } from "../../storage";
 import { StorageKeys } from "../types/constants";
 import { ApiEndpoints } from "../types/endpoints";
 import { Result } from "../types/result";
+import { API_BASE_URL } from "../../config";
 
-// Do Expo GO należy wpisać swój lokalny adres IP zamiast localhost w baseURL
-const BASE_URL = "http://localhost:8000/api";
+const URL = `${API_BASE_URL}/api`;
 
 const axiosInstance = axios.create({
-	baseURL: BASE_URL,
+	baseURL: URL,
 	timeout: 50000,
 });
 
@@ -46,7 +46,7 @@ axiosInstance.interceptors.response.use(
 			try {
 				const refreshToken = await storage.getItem(StorageKeys.USER_REFRESH_TOKEN_KEY);
 				if (!refreshToken) throw new Error("Brak refresh tokena");
-				const response = await axios.post(`${BASE_URL}${ApiEndpoints.FirebaseRefresh}`, {
+				const response = await axios.post(`${URL}${ApiEndpoints.FirebaseRefresh}`, {
 					refreshToken,
 				});
 				const { idToken, refreshToken: newRefreshToken } = response.data.data;
