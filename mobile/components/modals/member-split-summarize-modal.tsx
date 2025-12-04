@@ -159,7 +159,7 @@ export default function MemberSplitSummarizeModal({
 								{!item.isPercentageSplit && (
 									<View style={styles.itemFooter}>
 										<Text style={styles.itemCostLabel}>Do zapłaty</Text>
-										<Text style={styles.itemCost}>{handleNumericInput(item.cost.toFixed(2))} zł</Text>
+										<Text style={styles.itemCost}>{handleNumericInput(item.cost.toFixed(2))}</Text>
 									</View>
 								)}
 							</View>
@@ -167,7 +167,7 @@ export default function MemberSplitSummarizeModal({
 
 						<View style={styles.totalContainer}>
 							<Text style={styles.totalLabel}>Razem do zapłaty</Text>
-							<Text style={styles.totalAmount}>{handleNumericInput(totalCost.toFixed(2))} zł</Text>
+							<Text style={styles.totalAmount}>{handleNumericInput(totalCost.toFixed(2))}</Text>
 						</View>
 					</ScrollView>
 				</View>

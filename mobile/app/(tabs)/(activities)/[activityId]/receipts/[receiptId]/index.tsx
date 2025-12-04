@@ -205,8 +205,7 @@ export default function ReceiptDetails() {
 													{Number(payer.amount).toLocaleString("pl-PL", {
 														minimumFractionDigits: 2,
 														maximumFractionDigits: 2,
-													})}{" "}
-													zł
+													})}
 												</Text>
 											</View>
 										) : null;

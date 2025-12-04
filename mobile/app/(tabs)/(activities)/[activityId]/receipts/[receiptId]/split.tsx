@@ -433,7 +433,7 @@ export default function SplitCosts() {
 					</Text>
 					<View style={styles.summaryAmountContainer}>
 						<Text style={styles.summaryAmountLabel}>Suma</Text>
-						<Text style={styles.productPrice}>{handleNumericInput(parseNumberToDB(item.total).toFixed(2))} zł</Text>
+						<Text style={styles.productPrice}>{handleNumericInput(parseNumberToDB(item.total).toFixed(2))}</Text>
 					</View>
 				</View>
 
@@ -476,7 +476,7 @@ export default function SplitCosts() {
 				</View>
 				<View style={styles.summaryAmountContainer}>
 					<Text style={styles.summaryAmountLabel}>Do zapłaty</Text>
-					<Text style={styles.summaryAmount}>{handleNumericInput(parseNumberToDB(total).toFixed(2))} zł</Text>
+					<Text style={styles.summaryAmount}>{handleNumericInput(parseNumberToDB(total).toFixed(2))}</Text>
 				</View>
 			</TouchableOpacity>
 		);
