@@ -261,7 +261,6 @@ export default function SplitCosts() {
 						title: receipt.title || "",
 						business_name: receipt.business_name || "",
 						date: receipt.date || new Date().toISOString(),
-						payer_id: receipt.payer_id || "",
 						total: receipt.total || 0,
 						products: receipt.products || [],
 						is_divided: false,
@@ -305,16 +304,11 @@ export default function SplitCosts() {
 				title: receipt.title || "",
 				business_name: receipt.business_name || "",
 				date: receipt.date || new Date().toISOString(),
-				payer_id: receipt.payer_id || "",
 				total: receipt.total || 0,
 				products: receipt.products || [],
 				is_divided: false,
 			};
-
-			if (Object.keys(newSplitData).length === products.length) {
-				updatedData.is_divided = true;
-			}
-
+			updatedData.is_divided = true;
 			await updateReceipt(String(receiptId), updatedData);
 
 			closeSplitModal();
@@ -324,7 +318,6 @@ export default function SplitCosts() {
 				text1: "Sukces",
 				text2: "Podział dla pozycji został zastosowany",
 			});
-
 			await fetchData();
 		};
 
@@ -352,7 +345,6 @@ export default function SplitCosts() {
 			title: receipt.title || "",
 			business_name: receipt.business_name || "",
 			date: receipt.date || new Date().toISOString(),
-			payer_id: receipt.payer_id || "",
 			total: receipt.total || 0,
 			products: receipt.products || [],
 			is_divided: false,
@@ -397,7 +389,6 @@ export default function SplitCosts() {
 				title: receipt.title || "",
 				business_name: receipt.business_name || "",
 				date: receipt.date || new Date().toISOString(),
-				payer_id: receipt.payer_id || "",
 				total: receipt.total || 0,
 				products: receipt.products || [],
 				is_divided: true,
@@ -442,7 +433,7 @@ export default function SplitCosts() {
 					</Text>
 					<View style={styles.summaryAmountContainer}>
 						<Text style={styles.summaryAmountLabel}>Suma</Text>
-						<Text style={styles.productPrice}>{handleNumericInput(parseNumberToDB(item.total).toFixed(2))} zł</Text>
+						<Text style={styles.productPrice}>{handleNumericInput(parseNumberToDB(item.total).toFixed(2))}</Text>
 					</View>
 				</View>
 
@@ -485,7 +476,7 @@ export default function SplitCosts() {
 				</View>
 				<View style={styles.summaryAmountContainer}>
 					<Text style={styles.summaryAmountLabel}>Do zapłaty</Text>
-					<Text style={styles.summaryAmount}>{handleNumericInput(parseNumberToDB(total).toFixed(2))} zł</Text>
+					<Text style={styles.summaryAmount}>{handleNumericInput(parseNumberToDB(total).toFixed(2))}</Text>
 				</View>
 			</TouchableOpacity>
 		);
