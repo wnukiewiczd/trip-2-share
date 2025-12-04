@@ -604,7 +604,7 @@ def googleSignInUser(request):
         
         payload = {
             "postBody": f"id_token={access_token}&providerId=google.com",
-            "requestUri": "http://localhost:8081/callback",
+            "requestUri": "http://localhost:8081/google-login-callback",
             "returnIdpCredential": True,
             "returnSecureToken": True
         }

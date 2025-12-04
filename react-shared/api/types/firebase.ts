@@ -15,6 +15,6 @@ export interface AuthResponse {
 	refreshToken?: string;
 }
 
-export interface GoogleCallbackRequest {
+export interface GoogleLoginCallbackRequest {
 	code: string;
 }

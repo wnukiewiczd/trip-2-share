@@ -73,7 +73,7 @@ export default function Login() {
 
 					setTimeout(() => {
 						router.push({
-							pathname: "/verify-email-prompt",
+							pathname: "/email-sent",
 							params: { email: data?.email || email },
 						});
 					}, 1500);

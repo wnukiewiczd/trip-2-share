@@ -87,7 +87,7 @@ def confirmPasswordReset(request):
 @authentication_classes([])
 def googleOAuthStart(request):
     CLIENT_ID = "581083872263-5j3v2utqsugm99iboqqvt24rnfqf3u8r.apps.googleusercontent.com"
-    REDIRECT_URI = "http://localhost:8081/callback"
+    REDIRECT_URI = "http://localhost:8081/google-login-callback"
     
     auth_url = (
         f"https://accounts.google.com/o/oauth2/v2/auth?"
@@ -120,7 +120,7 @@ def googleLoginCallback(request):
     try:
         CLIENT_ID = "581083872263-5j3v2utqsugm99iboqqvt24rnfqf3u8r.apps.googleusercontent.com"
         CLIENT_SECRET = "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"
-        REDIRECT_URI = "http://localhost:8081/callback"
+        REDIRECT_URI = "http://localhost:8081/google-login-callback"
 
         token_url = "https://oauth2.googleapis.com/token"
         token_data = {

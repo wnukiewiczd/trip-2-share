@@ -6,7 +6,7 @@ import React, { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
 
-export default function VerifyEmailPrompt() {
+export default function EmailSent() {
 	const router = useRouter();
 	const { colors } = useTheme();
 	const { email } = useLocalSearchParams<{ email: string }>();
@@ -23,10 +23,6 @@ export default function VerifyEmailPrompt() {
 			return () => clearTimeout(timer);
 		}
 	}, [cooldownSeconds]);
-
-	const handleGoToLogin = () => {
-		router.push("/login");
-	};
 
 	const handleResendEmail = async () => {
 		const now = Date.now();
@@ -127,7 +123,7 @@ export default function VerifyEmailPrompt() {
 					<Text style={styles.infoText}>💡 Jeśli nie widzisz emaila, sprawdź folder spam lub poczekaj kilka minut.</Text>
 				</View>
 
-				<TouchableOpacity style={styles.primaryButton} onPress={handleGoToLogin}>
+				<TouchableOpacity style={styles.primaryButton} onPress={() => router.push("/login")}>
 					<Text style={styles.primaryButtonText}>Przejdź do logowania</Text>
 				</TouchableOpacity>
 

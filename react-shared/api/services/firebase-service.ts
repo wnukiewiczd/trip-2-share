@@ -1,6 +1,6 @@
 import BackendClient from "../clients/backend-client";
 import { ApiEndpoints } from "../types/endpoints";
-import { AuthResponse, GoogleCallbackRequest, SignInRequest, SignUpRequest } from "../types/firebase";
+import { AuthResponse, GoogleLoginCallbackRequest, SignInRequest, SignUpRequest } from "../types/firebase";
 
 export async function signIn(data: SignInRequest) {
 	const response = await BackendClient.post<AuthResponse>({
@@ -26,7 +26,7 @@ export async function verifyEmail(oobCode: string) {
 	});
 }
 
-export async function googleCallback(data: GoogleCallbackRequest) {
+export async function googleLoginCallback(data: GoogleLoginCallbackRequest) {
 	const response = await BackendClient.post<AuthResponse>({
 		url: ApiEndpoints.FirebaseGoogleLoginCallback,
 		data,

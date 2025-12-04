@@ -1,11 +1,11 @@
-import { googleCallback } from "@shared/api/services/firebase-service";
+import { googleLoginCallback as googleLoginCallbackService } from "@shared/api/services/firebase-service";
 import { authStorage } from "@shared/api/utils/auth-storage";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 import Toast from "react-native-toast-message";
 
-export default function Callback() {
+export default function GoogleLoginCallback() {
 	const router = useRouter();
 	const { code } = useLocalSearchParams();
 
@@ -27,7 +27,7 @@ export default function Callback() {
 
 	const handleGoogleCallback = async () => {
 		try {
-			const response = await googleCallback({ code: code as string });
+			const response = await googleLoginCallbackService({ code: code as string });
 
 			if (!response?.idToken) {
 				throw new Error("Brak idToken w odpowiedzi");

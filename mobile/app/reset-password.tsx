@@ -121,10 +121,6 @@ export default function ResetPassword() {
 		}
 	};
 
-	const handleGoToLogin = () => {
-		router.push("/login");
-	};
-
 	return (
 		<KeyboardAvoidingView style={styles.container} behavior={Platform.OS === "ios" ? "padding" : "height"}>
 			<ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
@@ -191,7 +187,7 @@ export default function ResetPassword() {
 
 					<View style={styles.loginContainer}>
 						<Text style={styles.loginText}>Wróć do </Text>
-						<TouchableOpacity onPress={handleGoToLogin} disabled={isLoading}>
+						<TouchableOpacity onPress={() => router.push("/login")} disabled={isLoading}>
 							<Text style={styles.loginLink}>logowania</Text>
 						</TouchableOpacity>
 					</View>

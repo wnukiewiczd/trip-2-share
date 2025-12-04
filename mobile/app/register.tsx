@@ -72,7 +72,7 @@ export default function Register() {
 
 			setTimeout(() => {
 				router.push({
-					pathname: "/verify-email-prompt",
+					pathname: "/email-sent",
 					params: { email: email.trim() },
 				});
 			}, 1000);
