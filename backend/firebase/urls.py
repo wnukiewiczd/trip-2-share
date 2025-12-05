@@ -10,7 +10,7 @@ urlpatterns = [
     path("password-reset/", views.passwordReset, name="password_reset"),
     path("confirm-password-reset/", views.confirmPasswordReset, name="confirm_password_reset"),
     path("google-oauth-start/", views.googleOAuthStart, name="google_oauth_start"),
-    path("google-login-callback/", views.googleLoginCallback, name="google_login_callback"),
+    path("google-oauth-callback/", views.googleOauthCallback, name="google_oauth_callback"),
     path("refresh/", views.firebaseRefresh),
     path("logout/", views.firebaseLogout),
     path("ping/", views.authPing),

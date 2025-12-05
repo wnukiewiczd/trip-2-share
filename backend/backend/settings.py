@@ -18,6 +18,9 @@ if LOCAL_IP:
 
 CORS_ALLOW_ALL_ORIGINS = True # TRZEBA PAMIETAĆ ŻEBY NA PRODUKCJI WYŁĄCZYĆ
 
+SECURE_REDIRECT_EXEMPT = []
+APP_ALLOWED_REDIRECT_SCHEMES = ['http', 'https', 'exp', 'trip2share']
+
 ROOT_URLCONF = 'backend.urls'
 DEBUG = True # WAŻNE: Na produkcji musi być False
 WSGI_APPLICATION = 'backend.wsgi.application'
@@ -107,4 +110,19 @@ DATABASES = {
         'HOST': 'db',
         'PORT': '3306',
     }
+}
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+            'level': 'INFO',
+        },
+    },
+    'root': {
+        'handlers': ['console'],
+        'level': 'INFO',
+    },
 }

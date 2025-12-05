@@ -21,4 +21,6 @@ config.transformer = {
 	assetPlugins: ["expo-asset/tools/hashAssetFiles"],
 };
 
+config.resolver.assetExts.push('cjs');
+
 module.exports = config;

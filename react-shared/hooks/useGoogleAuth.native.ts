@@ -2,10 +2,9 @@ import { googleLoginCallback as googleLoginCallbackService } from "../api/servic
 import { authStorage } from "../api/utils/auth-storage";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useState } from "react";
-
-const BASE_URL = "http://localhost:8000/api";
-
-WebBrowser.maybeCompleteAuthSession();
+import { makeRedirectUri } from "expo-auth-session";
+import { FirebaseEndpoints } from "../api/types/endpoints";
+import { BACKEND_BASE_URL } from "../config.native";
 
 export const useGoogleAuth = () => {
 	const [loading, setLoading] = useState(false);
@@ -14,13 +13,16 @@ export const useGoogleAuth = () => {
 		WebBrowser.maybeCompleteAuthSession();
 	}, []);
 
-	const handleGoogleSignIn = async () => {
+	const googleSignIn = async () => {
 		setLoading(true);
 		try {
-			const authUrl = `${BASE_URL}/firebase/google-oauth-start/`;
-			const redirectUrl = "http://localhost:8081/google-login-callback";
+			const redirectUri = makeRedirectUri({
+				scheme: "exp",
+				path: "google-oauth-callback",
+			});
+			const authUrl = BACKEND_BASE_URL + FirebaseEndpoints.GoogleOauthStart + `?redirect_uri=${encodeURIComponent(redirectUri)}`;
 
-			const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectUrl);
+			const result = await WebBrowser.openAuthSessionAsync(authUrl);
 
 			if (result.type === "success" && result.url) {
 				const url = new URL(result.url);
@@ -54,7 +56,7 @@ export const useGoogleAuth = () => {
 	};
 
 	return {
-		handleGoogleSignIn,
+		googleSignIn,
 		loading,
 	};
 };

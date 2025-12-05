@@ -1,10 +1,10 @@
 import BackendClient from "../clients/backend-client";
-import { ApiEndpoints } from "../types/endpoints";
+import { FirebaseEndpoints } from "../types/endpoints";
 import { AuthResponse, GoogleLoginCallbackRequest, SignInRequest, SignUpRequest } from "../types/firebase";
 
 export async function signIn(data: SignInRequest) {
 	const response = await BackendClient.post<AuthResponse>({
-		url: ApiEndpoints.FirebaseSignIn,
+		url: FirebaseEndpoints.SignIn,
 		data,
 	});
 	return response;
@@ -12,7 +12,7 @@ export async function signIn(data: SignInRequest) {
 
 export async function signUp(data: SignUpRequest) {
 	const response = await BackendClient.post<AuthResponse>({
-		url: ApiEndpoints.FirebaseSignUp,
+		url: FirebaseEndpoints.SignUp,
 		data,
 	});
 
@@ -21,14 +21,14 @@ export async function signUp(data: SignUpRequest) {
 
 export async function verifyEmail(oobCode: string) {
 	return BackendClient.post<{ message: string }>({
-		url: ApiEndpoints.FirebaseVerifyEmail,
+		url: FirebaseEndpoints.VerifyEmail,
 		data: { oobCode },
 	});
 }
 
 export async function googleLoginCallback(data: GoogleLoginCallbackRequest) {
 	const response = await BackendClient.post<AuthResponse>({
-		url: ApiEndpoints.FirebaseGoogleLoginCallback,
+		url: FirebaseEndpoints.GoogleLoginCallback,
 		data,
 	});
 
@@ -37,21 +37,21 @@ export async function googleLoginCallback(data: GoogleLoginCallbackRequest) {
 
 export async function resendVerificationEmail(email: string) {
 	return BackendClient.post<{ message: string }>({
-		url: ApiEndpoints.FirebaseResendVerification,
+		url: FirebaseEndpoints.ResendVerification,
 		data: { email },
 	});
 }
 
 export async function passwordReset(email: string) {
 	return BackendClient.post<{ message: string }>({
-		url: ApiEndpoints.FirebasePasswordReset,
+		url: FirebaseEndpoints.PasswordReset,
 		data: { email },
 	});
 }
 
 export async function confirmPasswordReset(oobCode: string, newPassword: string) {
 	return BackendClient.post<{ message: string }>({
-		url: ApiEndpoints.FirebaseConfirmPasswordReset,
+		url: FirebaseEndpoints.ConfirmPasswordReset,
 		data: { oobCode, newPassword },
 	});
 }

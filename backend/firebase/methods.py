@@ -6,8 +6,15 @@ from .config import auth, FIREBASE_API_KEY
 from backend.models import Users
 from firebase_admin import auth as admin_auth
 import re
+from django.shortcuts import redirect
+import os
+import logging
 
+logger = logging.getLogger(__name__)
 
+FIREBASE_API_KEY = os.getenv('FIREBASE_API_KEY')
+CLIENT_ID = os.getenv('FIREBASE_CLIENT_ID')
+CLIENT_SECRET = os.getenv('FIREBASE_CLIENT_SECRET')
 
 def fbError(e):
     try:
@@ -632,4 +639,153 @@ def googleSignInUser(request):
                 "data": None
             },
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+
+def startGoogleAuthentication(request):
+    app_redirect_uri = request.GET.get('redirect_uri')
+    if not app_redirect_uri:
+        return Response(
+            {
+                "status": status.HTTP_400_BAD_REQUEST,
+                "message": "Brak URI do aplikacji",
+                "data": None,
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    redirect_uri = f"http://{request.get_host()}/firebase/google-oauth-callback/"
+    if not redirect_uri:
+        return Response(
+            {
+                "status": status.HTTP_400_BAD_REQUEST,
+                "message": "Brak URI dla Google Oauth",
+                "data": None,
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    logger.info(f"Google OAuth start - Redirect: {redirect_uri}")
+
+    allowed_schemes = ['trip2share://', 'exp://', 'http://']
+    if not any(redirect_uri.startswith(scheme) for scheme in allowed_schemes):
+        return Response(
+            {
+                "status": status.HTTP_400_BAD_REQUEST,
+                "message": "URI jest niedozwolony",
+                "data": None,
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    
+    logger.info(request.get_host())
+    
+    auth_url = (
+        f"https://accounts.google.com/o/oauth2/v2/auth?"
+        f"client_id={CLIENT_ID}&"
+        f"redirect_uri={redirect_uri}&"
+        f"response_type=code&"
+        f"scope=email%20profile&"
+        f"access_type=offline&"
+        f"state={app_redirect_uri}"
+    )
+    logger.info(f"AUTHURL do Googla: {auth_url}")
+
+    return redirect(auth_url)
+
+def handleGoogleAuthenticationCallback(request):
+    logger.info("MAMY CALLBACK!")       
+    
+    app_redirect_uri = request.GET.get('state')
+    if not app_redirect_uri:
+        return redirect(f"{app_redirect_uri}")  
+    
+    code = request.data.get('code')
+    if not code:
+        return redirect(f"{app_redirect_uri}")
+
+    return redirect(f"{app_redirect_uri}?code={code}")
+
+def loginWithAuthorizationCode(request):
+    try:
+        code = request.data.get('code')
+        token_url = "https://oauth2.googleapis.com/token"
+        token_data = {
+            "code": code,
+            "client_id": CLIENT_ID,
+            "client_secret": CLIENT_SECRET,
+            "grant_type": "authorization_code",
+        }
+        
+        token_response = requests.post(token_url, data=token_data, timeout=10)
+
+        if token_response.status_code != 200:
+            error_data = token_response.json()
+            return Response(
+                {
+                    "status": status.HTTP_400_BAD_REQUEST,
+                    "message": f"Błąd wymiany kodu na token: {error_data.get('error_description', 'unknown')}",
+                    "data": None,
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        token_json = token_response.json()
+        google_id_token = token_json.get("id_token")
+
+        firebase_url = f"https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key={FIREBASE_API_KEY}"
+        firebase_payload = {
+            "postBody": f"id_token={google_id_token}&providerId=google.com",
+            "requestUri": app_redirect_uri,
+            "returnIdpCredential": True,
+            "returnSecureToken": True,
+        }
+        
+        firebase_response = requests.post(firebase_url, json=firebase_payload, timeout=10)
+
+        if firebase_response.status_code != 200:
+            error_data = firebase_response.json()
+            return Response(
+                {
+                    "status": status.HTTP_400_BAD_REQUEST,
+                    "message": f"Błąd logowania Firebase: {error_data}",
+                    "data": None,
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        firebase_data = firebase_response.json()
+        email = firebase_data.get("email")
+        fb_uid = firebase_data.get("localId")
+        firebase_id_token = firebase_data.get("idToken")
+        refresh_token = firebase_data.get("refreshToken")
+
+        user, created = Users.objects.get_or_create(
+            firebase_uid=fb_uid,
+            defaults={"email": email},
+        )
+        if not created:
+            user.email = email
+            user.save()
+
+        return Response(
+            {
+                "status": status.HTTP_200_OK,
+                "message": "Zalogowano z Google",
+                "data": {
+                    "localId": fb_uid,
+                    "email": email,
+                    "idToken": firebase_id_token,
+                    "refreshToken": refresh_token,
+                },
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    except Exception as e:
+        return Response(
+            {
+                "status": status.HTTP_500_INTERNAL_SERVER_ERROR,
+                "message": f"Błąd: {str(e)}",
+                "data": None,
+            },
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )

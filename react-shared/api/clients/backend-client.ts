@@ -1,14 +1,12 @@
 import axios, { AxiosError, AxiosRequestConfig } from "axios";
 import { storage } from "../../storage";
 import { StorageKeys } from "../types/constants";
-import { ApiEndpoints } from "../types/endpoints";
+import { FirebaseEndpoints } from "../types/endpoints";
 import { Result } from "../types/result";
-import { API_BASE_URL } from "../../config";
-
-const URL = `${API_BASE_URL}/api`;
+import { BACKEND_BASE_URL } from "../../config";
 
 const axiosInstance = axios.create({
-	baseURL: URL,
+	baseURL: BACKEND_BASE_URL,
 	timeout: 50000,
 });
 
@@ -29,7 +27,7 @@ axiosInstance.interceptors.response.use(
 		const { data } = res.data;
 		const url = res.config.url;
 
-		if (url?.includes(ApiEndpoints.FirebaseSignIn) || url?.includes(ApiEndpoints.FirebaseGoogleLoginCallback)) {
+		if (url?.includes(FirebaseEndpoints.SignIn) || url?.includes(FirebaseEndpoints.GoogleLoginCallback)) {
 			if (data?.idToken) {
 				await storage.setItem(StorageKeys.USER_TOKEN_KEY, data.idToken);
 			}
@@ -46,7 +44,7 @@ axiosInstance.interceptors.response.use(
 			try {
 				const refreshToken = await storage.getItem(StorageKeys.USER_REFRESH_TOKEN_KEY);
 				if (!refreshToken) throw new Error("Brak refresh tokena");
-				const response = await axios.post(`${URL}${ApiEndpoints.FirebaseRefresh}`, {
+				const response = await axios.post(`${BACKEND_BASE_URL}${FirebaseEndpoints.Refresh}`, {
 					refreshToken,
 				});
 				const { idToken, refreshToken: newRefreshToken } = response.data.data;

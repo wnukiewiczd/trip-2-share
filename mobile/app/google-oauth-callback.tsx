@@ -5,21 +5,18 @@ import { useEffect } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 import Toast from "react-native-toast-message";
 
-export default function GoogleLoginCallback() {
+export default function GoogleOauthCallback() {
 	const router = useRouter();
 	const { code } = useLocalSearchParams();
 
 	useEffect(() => {
 		if (!code) {
+			router.push("/login");
 			Toast.show({
 				type: "error",
 				text1: "Błąd",
-				text2: "Brak kodu autoryzacji",
+				text2: "Logowanie nie powiodło się",
 			});
-			setTimeout(() => {
-				router.push("/login");
-			}, 1500);
-			return;
 		}
 
 		handleGoogleCallback();
@@ -27,29 +24,21 @@ export default function GoogleLoginCallback() {
 
 	const handleGoogleCallback = async () => {
 		try {
-			const response = await googleLoginCallbackService({ code: code as string });
-
-			if (!response?.idToken) {
-				throw new Error("Brak idToken w odpowiedzi");
-			}
-
-			await authStorage.saveToken(response.idToken);
-			if (response.refreshToken) {
-				await authStorage.saveRefreshToken(response.refreshToken);
-			}
-			if (response.email) {
-				await authStorage.saveEmail(response.email);
-			}
-
-			Toast.show({
-				type: "success",
-				text1: "Zalogowano!",
-				text2: "Witaj w Trip2Share",
-			});
-
-			setTimeout(() => {
-				router.push("/(tabs)");
-			}, 1500);
+			// const {idToken, refreshToken, email} = await googleLoginCallbackService({ code: code as string });
+			// if (!(idToken && refreshToken && email)) {
+			// 	throw new Error("Błąd podczas logowania");
+			// }
+			// await authStorage.saveToken(idToken);
+			// await authStorage.saveRefreshToken(refreshToken);
+			// await authStorage.saveEmail(email);
+			// Toast.show({
+			// 	type: "success",
+			// 	text1: "Zalogowano!",
+			// 	text2: "Witaj w Trip2Share",
+			// });
+			// setTimeout(() => {
+			// 	router.push("/(tabs)");
+			// }, 1500);
 		} catch (error) {
 			Toast.show({
 				type: "error",

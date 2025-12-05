@@ -28,7 +28,7 @@ export default function Login() {
 	const [password, setPassword] = useState("");
 	const [showPassword, setShowPassword] = useState(false);
 	const [isLoading, setIsLoading] = useState(false);
-	const { handleGoogleSignIn: googleSignIn, loading: googleLoading } = useGoogleAuth();
+	const { googleSignIn, loading: googleLoading } = useGoogleAuth();
 
 	const handleLogin = async () => {
 		if (!email || !password) {
