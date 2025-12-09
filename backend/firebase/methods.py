@@ -6,7 +6,7 @@ from .config import auth, FIREBASE_API_KEY
 from backend.models import Users
 from firebase_admin import auth as admin_auth
 import re
-from django.shortcuts import redirect
+from django.http import HttpResponseRedirect
 import os
 import logging
 
@@ -15,6 +15,7 @@ logger = logging.getLogger(__name__)
 FIREBASE_API_KEY = os.getenv('FIREBASE_API_KEY')
 CLIENT_ID = os.getenv('FIREBASE_CLIENT_ID')
 CLIENT_SECRET = os.getenv('FIREBASE_CLIENT_SECRET')
+PRODUCTION_URL = os.getenv('PRODUCTION_URL')
 
 def fbError(e):
     try:
@@ -629,9 +630,7 @@ def googleSignInUser(request):
             status=status.HTTP_200_OK
         )
     
-    except Exception as e:
-        import traceback
-        
+    except Exception as e:        
         return Response(
             {
                 "status": status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -652,21 +651,9 @@ def startGoogleAuthentication(request):
             },
             status=status.HTTP_400_BAD_REQUEST,
         )
-
-    redirect_uri = f"http://{request.get_host()}/firebase/google-oauth-callback/"
-    if not redirect_uri:
-        return Response(
-            {
-                "status": status.HTTP_400_BAD_REQUEST,
-                "message": "Brak URI dla Google Oauth",
-                "data": None,
-            },
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-    logger.info(f"Google OAuth start - Redirect: {redirect_uri}")
-
+    
     allowed_schemes = ['trip2share://', 'exp://', 'http://']
-    if not any(redirect_uri.startswith(scheme) for scheme in allowed_schemes):
+    if not any(app_redirect_uri.startswith(scheme) for scheme in allowed_schemes):
         return Response(
             {
                 "status": status.HTTP_400_BAD_REQUEST,
@@ -675,13 +662,23 @@ def startGoogleAuthentication(request):
             },
             status=status.HTTP_400_BAD_REQUEST,
         )
-    
-    logger.info(request.get_host())
+
+    google_redirect_uri = f"{PRODUCTION_URL}/firebase/google-oauth-callback/"
+    if not google_redirect_uri:
+        return Response(
+            {
+                "status": status.HTTP_400_BAD_REQUEST,
+                "message": "Brak URI dla Google Oauth",
+                "data": None,
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    logger.info(f"Google OAuth start - Redirect: {google_redirect_uri}")    
     
     auth_url = (
         f"https://accounts.google.com/o/oauth2/v2/auth?"
         f"client_id={CLIENT_ID}&"
-        f"redirect_uri={redirect_uri}&"
+        f"redirect_uri={google_redirect_uri}&"
         f"response_type=code&"
         f"scope=email%20profile&"
         f"access_type=offline&"
@@ -689,20 +686,25 @@ def startGoogleAuthentication(request):
     )
     logger.info(f"AUTHURL do Googla: {auth_url}")
 
-    return redirect(auth_url)
+    return HttpResponseRedirect(auth_url)
 
-def handleGoogleAuthenticationCallback(request):
-    logger.info("MAMY CALLBACK!")       
-    
+def handleGoogleAuthenticationCallback(request):    
     app_redirect_uri = request.GET.get('state')
     if not app_redirect_uri:
-        return redirect(f"{app_redirect_uri}")  
+        return Response(
+            {
+                "status": status.HTTP_400_BAD_REQUEST,
+                "message": "Brakuje url do przekierowania po autentykacji",
+                "data": None,
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )  
     
     code = request.data.get('code')
     if not code:
-        return redirect(f"{app_redirect_uri}")
+        return HttpResponseRedirect(f"{app_redirect_uri}")
 
-    return redirect(f"{app_redirect_uri}?code={code}")
+    return HttpResponseRedirect(f"{app_redirect_uri}?code={code}")
 
 def loginWithAuthorizationCode(request):
     try:

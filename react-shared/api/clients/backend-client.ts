@@ -53,6 +53,7 @@ axiosInstance.interceptors.response.use(
 				originalRequest.headers = {
 					...originalRequest.headers,
 					Authorization: `Bearer ${idToken}`,
+					"ngrok-skip-browser-warning": "1",
 				};
 				return axiosInstance(originalRequest);
 			} catch (refreshError) {

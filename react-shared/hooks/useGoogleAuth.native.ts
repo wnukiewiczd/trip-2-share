@@ -17,10 +17,13 @@ export const useGoogleAuth = () => {
 		setLoading(true);
 		try {
 			const redirectUri = makeRedirectUri({
-				scheme: "exp",
+				scheme: "exp", // Pozniej zmienic na to z configu APP_SCHEME
 				path: "google-oauth-callback",
 			});
-			const authUrl = BACKEND_BASE_URL + FirebaseEndpoints.GoogleOauthStart + `?redirect_uri=${encodeURIComponent(redirectUri)}`;
+			const authUrl =
+				BACKEND_BASE_URL +
+				FirebaseEndpoints.GoogleOauthStart +
+				`?redirect_uri=${encodeURIComponent(redirectUri)}&ngrok-skip-browser-warning=1`;
 
 			const result = await WebBrowser.openAuthSessionAsync(authUrl);
 

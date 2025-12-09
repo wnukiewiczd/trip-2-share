@@ -19,6 +19,18 @@ services:
       db:
         condition: service_healthy
 
+  ngrok:
+    image: ngrok/ngrok:alpine
+    command: http --domain nonharmoniously-indusial-tristian.ngrok-free.dev backend:8000
+    ports:
+      - "4040:4040"
+    environment:
+      NGROK_AUTHTOKEN: 36ckLrsJArbp0fhaFx1liMEgkH5_7aJKrmpLSCzBiEduonA1r # Później token przenieść do .env
+    networks:
+      - app-network
+    depends_on:
+      - backend
+
   web:
     build: ./web
     volumes:

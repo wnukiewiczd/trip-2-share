@@ -1,6 +1,10 @@
 from pathlib import Path
 from dotenv import load_dotenv
 import os
+from django.http import HttpResponseRedirect
+
+HttpResponseRedirect.allowed_schemes.extend(['exp', 'trip2share'])
+
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -9,17 +13,17 @@ load_dotenv(BASE_DIR / ".env")
 
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
 
-LOCAL_IP = os.getenv("LOCAL_COMPUTER_IP", "")
+PRODUCTION_HOSTNAME = os.getenv("PRODUCTION_HOSTNAME", "")
 ALLOWED_HOSTS = [
     'localhost'
 ]
-if LOCAL_IP:
-    ALLOWED_HOSTS.append(LOCAL_IP)
+if PRODUCTION_HOSTNAME:
+    ALLOWED_HOSTS.append(PRODUCTION_HOSTNAME)
 
 CORS_ALLOW_ALL_ORIGINS = True # TRZEBA PAMIETAĆ ŻEBY NA PRODUKCJI WYŁĄCZYĆ
 
 SECURE_REDIRECT_EXEMPT = []
-APP_ALLOWED_REDIRECT_SCHEMES = ['http', 'https', 'exp', 'trip2share']
+ALLOWED_REDIRECT_SCHEMES = ['http', 'https', 'exp', 'trip2share']
 
 ROOT_URLCONF = 'backend.urls'
 DEBUG = True # WAŻNE: Na produkcji musi być False
