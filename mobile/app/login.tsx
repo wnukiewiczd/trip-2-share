@@ -18,6 +18,7 @@ import {
 	View,
 } from "react-native";
 import Toast from "react-native-toast-message";
+import { useAuth } from "@/auth/auth-provider";
 
 export default function Login() {
 	const router = useRouter();
