@@ -4,11 +4,13 @@ import { useRouter } from "expo-router";
 import { User, LogOut, Info } from "lucide-react-native";
 import { useTheme } from "@/theme/theme-provider";
 import ThemeSelectView from "@/components/views/theme-select-view";
+import { useAuth } from "@/auth/auth-provider";
 
 export default function Settings() {
 	const router = useRouter();
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
+	const { logOutAuth } = useAuth();
 
 	const userName = "Jan Kowalski";
 	const userEmail = "jan.kowalski@example.com";
@@ -26,11 +28,12 @@ export default function Settings() {
 					text: "Wyloguj",
 					style: "destructive",
 					onPress: () => {
+						logOutAuth();
 						router.replace("/login");
 					},
 				},
 			],
-			{ cancelable: true },
+			{ cancelable: true }
 		);
 	};
 
