@@ -1,24 +1,23 @@
+import GoogleButton from "@/components/buttons/google-button";
+import { useGoogleAuth } from "@shared/hooks/useGoogleAuth.native";
+import { useTheme } from "@/theme/theme-provider";
+import { signInWithEmailAndPassword } from "@shared/api/services/firebase-service";
+import { useRouter } from "expo-router";
+import { Eye, EyeOff } from "lucide-react-native";
 import React, { useState } from "react";
 import {
-	View,
-	Text,
-	TextInput,
-	TouchableOpacity,
-	StyleSheet,
+	ActivityIndicator,
+	Image,
 	KeyboardAvoidingView,
 	Platform,
 	ScrollView,
-	ActivityIndicator,
-	Image,
+	StyleSheet,
+	Text,
+	TextInput,
+	TouchableOpacity,
+	View,
 } from "react-native";
-import { Eye, EyeOff } from "lucide-react-native";
-import { useRouter } from "expo-router";
-import { useTheme } from "@/theme/theme-provider";
 import Toast from "react-native-toast-message";
-import GoogleButton from "@/components/buttons/google-button";
-import AppleButton from "@/components/buttons/apple-button";
-import { signIn } from "@shared/api/services/firebase-service";
-import { useAuth } from "@/auth/auth-provider";
 
 export default function Login() {
 	const router = useRouter();
@@ -30,6 +29,7 @@ export default function Login() {
 	const [password, setPassword] = useState("");
 	const [showPassword, setShowPassword] = useState(false);
 	const [isLoading, setIsLoading] = useState(false);
+	const { googleSignIn, loading: googleLoading } = useGoogleAuth();
 
 	const handleLogin = async () => {
 		if (!email || !password) {
@@ -43,7 +43,7 @@ export default function Login() {
 
 		setIsLoading(true);
 		try {
-			await signIn({
+			await signInWithEmailAndPassword({
 				email: email.trim(),
 				password: password,
 			});
@@ -55,25 +55,91 @@ export default function Login() {
 				text1: "Sukces",
 				text2: "Zalogowano pomyślnie!",
 			});
-		} catch (error) {
-			Toast.show({
-				type: "error",
-				text1: "Błąd logowania",
-				text2: "Nieprawidłowy email lub hasło",
-			});
-			console.error("Login error:", error);
-			logOutAuth();
+
+			setTimeout(() => {
+				router.push("/(tabs)");
+			}, 500);
+		} catch (error: unknown) {
+			if (error && typeof error === "object" && "response" in error && "config" in error) {
+				const axiosError = error as any;
+				const status = axiosError.response?.status;
+				const message = axiosError.response?.data?.message || "";
+				const data = axiosError.response?.data?.data;
+
+				if (status === 403 && data?.requiresVerification) {
+					Toast.show({
+						type: "error",
+						text1: "Email nie zweryfikowany",
+						text2: "Sprawdź swoją skrzynkę email i kliknij na link weryfikacyjny",
+						visibilityTime: 5000,
+					});
+
+					setTimeout(() => {
+						router.push({
+							pathname: "/email-sent",
+							params: { email: data?.email || email },
+						});
+					}, 1500);
+				} else if (status === 401 || message === "INVALID_LOGIN_CREDENTIALS") {
+					Toast.show({
+						type: "error",
+						text1: "Błąd logowania",
+						text2: "Nieprawidłowy email lub hasło",
+						visibilityTime: 4000,
+					});
+				} else if (message === "INVALID_EMAIL") {
+					Toast.show({
+						type: "error",
+						text1: "Błędny email",
+						text2: "Wpisz prawidłowy adres email",
+						visibilityTime: 4000,
+					});
+				} else {
+					Toast.show({
+						type: "error",
+						text1: "Błąd logowania",
+						text2: message || "Nie udało się zalogować",
+						visibilityTime: 4000,
+					});
+				}
+			} else if (error instanceof Error) {
+				Toast.show({
+					type: "error",
+					text1: "Błąd logowania",
+					text2: error.message,
+				});
+			} else {
+				Toast.show({
+					type: "error",
+					text1: "Błąd",
+					text2: "Nieznany błąd",
+				});
+			}
 		} finally {
 			setIsLoading(false);
 		}
 	};
 
-	const handleGoogleSignIn = () => {
-		console.log("Google Sign In clicked");
-	};
+	const handleGoogleClick = async () => {
+		try {
+			await googleSignIn();
 
-	const handleAppleSignIn = () => {
-		console.log("Apple Sign In clicked");
+			Toast.show({
+				type: "success",
+				text1: "Zalogowano!",
+				text2: "Witaj w Trip2Share",
+			});
+
+			setTimeout(() => {
+				router.push("/(tabs)");
+			}, 500);
+		} catch (error) {
+			Toast.show({
+				type: "error",
+				text1: "Błąd",
+				text2: error instanceof Error ? error.message : "Logowanie z Google nie powiodło się",
+			});
+		}
 	};
 
 	return (
@@ -97,7 +163,7 @@ export default function Login() {
 							keyboardType="email-address"
 							autoCapitalize="none"
 							autoCorrect={false}
-							editable={!isLoading}
+							editable={!isLoading && !googleLoading}
 						/>
 					</View>
 
@@ -113,33 +179,33 @@ export default function Login() {
 								secureTextEntry={!showPassword}
 								autoCapitalize="none"
 								autoCorrect={false}
-								editable={!isLoading}
+								editable={!isLoading && !googleLoading}
 							/>
-							<TouchableOpacity style={styles.eyeIcon} onPress={() => setShowPassword(!showPassword)} disabled={isLoading}>
+							<TouchableOpacity style={styles.eyeIcon} onPress={() => setShowPassword(!showPassword)} disabled={isLoading || googleLoading}>
 								{showPassword ? <EyeOff color={colors.textSecondary} size={20} /> : <Eye color={colors.textSecondary} size={20} />}
 							</TouchableOpacity>
 						</View>
 					</View>
 
-					<TouchableOpacity style={[styles.primaryButton, isLoading && styles.buttonDisabled]} onPress={handleLogin} disabled={isLoading}>
+					<TouchableOpacity
+						style={[styles.primaryButton, (isLoading || googleLoading) && styles.buttonDisabled]}
+						onPress={handleLogin}
+						disabled={isLoading || googleLoading}
+					>
 						{isLoading ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.primaryButtonText}>Zaloguj się</Text>}
 					</TouchableOpacity>
 
-					<View style={styles.registerContainer}>
-						<Text style={styles.registerText}>Nie masz konta? </Text>
-						<TouchableOpacity onPress={() => router.push("/register")} disabled={isLoading}>
-							<Text style={styles.registerLink}>Zarejestruj się</Text>
+					<GoogleButton text="Zaloguj się przez Google" onClick={handleGoogleClick} disabled={isLoading || googleLoading} />
+
+					<View style={styles.linksContainer}>
+						<TouchableOpacity onPress={() => router.push("/forgot-password")} disabled={isLoading || googleLoading}>
+							<Text style={styles.link}>Zapomniałeś hasła?</Text>
+						</TouchableOpacity>
+						<View style={styles.separator} />
+						<TouchableOpacity onPress={() => router.push("/register")} disabled={isLoading || googleLoading}>
+							<Text style={styles.link}>Załóż konto</Text>
 						</TouchableOpacity>
 					</View>
-
-					<View style={styles.dividerContainer}>
-						<View style={styles.dividerLine} />
-						<Text style={styles.dividerText}>lub</Text>
-						<View style={styles.dividerLine} />
-					</View>
-
-					<GoogleButton text="Zaloguj się przez Google" onClick={handleGoogleSignIn} disabled={isLoading} />
-					<AppleButton text="Zaloguj się przez Apple" onClick={handleAppleSignIn} disabled={isLoading} />
 				</View>
 			</ScrollView>
 		</KeyboardAvoidingView>
@@ -162,8 +228,8 @@ const makeStyles = (colors: any) =>
 			marginBottom: 48,
 		},
 		logoImage: {
-			width: 96,
-			height: 96,
+			width: 100,
+			height: 100,
 			marginBottom: 16,
 		},
 		appTitle: {
@@ -228,7 +294,8 @@ const makeStyles = (colors: any) =>
 			borderRadius: 8,
 			justifyContent: "center",
 			alignItems: "center",
-			marginTop: 8,
+			marginTop: 24,
+			marginBottom: 12,
 		},
 		primaryButtonText: {
 			fontSize: 16,
@@ -238,34 +305,21 @@ const makeStyles = (colors: any) =>
 		buttonDisabled: {
 			opacity: 0.6,
 		},
-		registerContainer: {
+		linksContainer: {
 			flexDirection: "row",
 			justifyContent: "center",
-			marginTop: 16,
+			alignItems: "center",
+			marginTop: 24,
+			gap: 12,
 		},
-		registerText: {
-			fontSize: 14,
-			color: colors.text,
-		},
-		registerLink: {
+		link: {
 			fontSize: 14,
 			color: colors.primary,
 			fontWeight: "600",
 		},
-		dividerContainer: {
-			flexDirection: "row",
-			alignItems: "center",
-			marginVertical: 24,
-		},
-		dividerLine: {
-			flex: 1,
-			height: 1,
+		separator: {
+			width: 1,
+			height: 16,
 			backgroundColor: colors.border,
-		},
-		dividerText: {
-			marginHorizontal: 16,
-			fontSize: 14,
-			color: colors.text,
-			opacity: 0.6,
 		},
 	});
