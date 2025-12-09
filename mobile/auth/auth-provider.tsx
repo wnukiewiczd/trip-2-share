@@ -1,6 +1,6 @@
 import { createContext, useContext, PropsWithChildren, useEffect, useState, useCallback } from "react";
-import { storage } from "@shared/storage";
 import { AppState, AppStateStatus } from "react-native";
+import { authStorage } from "@shared/api/utils/auth-storage";
 
 type AuthContextType = {
 	isLoggedIn: boolean;
@@ -26,21 +26,18 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
 	const checkAuth = useCallback(async () => {
 		try {
-			const idToken = await storage.getItem("idToken");
-			const refreshToken = await storage.getItem("refreshToken");
+			const idToken = await authStorage.getToken();
+			const refreshToken = await authStorage.getRefreshToken();
 			const hasTokens = !!idToken && !!refreshToken;
 
 			if (!hasTokens) {
-				await storage.removeItem("idToken");
-				await storage.removeItem("refreshToken");
+				authStorage.clearCurrentUserCredentials();
 			}
 
 			setIsLoggedIn(hasTokens);
 		} catch (error) {
 			console.error("Error checking auth:", error);
-			setIsLoggedIn(false);
-			await storage.removeItem("idToken");
-			await storage.removeItem("refreshToken");
+			logOutAuth();
 		} finally {
 			setIsLoading(false);
 		}
@@ -67,6 +64,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 	};
 
 	const logOutAuth = () => {
+		authStorage.clearCurrentUserCredentials();
 		setIsLoggedIn(false);
 	};
 

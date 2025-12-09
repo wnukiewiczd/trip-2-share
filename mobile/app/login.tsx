@@ -24,7 +24,7 @@ export default function Login() {
 	const router = useRouter();
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
-	const { logInAuth, logOutAuth } = useAuth();
+	const { logInAuth } = useAuth();
 
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
@@ -124,6 +124,8 @@ export default function Login() {
 	const handleGoogleClick = async () => {
 		try {
 			await googleSignIn();
+
+			logInAuth();
 
 			Toast.show({
 				type: "success",
