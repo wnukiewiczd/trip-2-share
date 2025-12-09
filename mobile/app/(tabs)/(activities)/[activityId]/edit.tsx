@@ -1,4 +1,5 @@
 import AddMemberButton from "@/components/buttons/add-member-button";
+import MemberNameDisplay from "@/components/common/member-name-display";
 import ConfirmationModal from "@/components/modals/confirmation-modal";
 import MemberModal from "@/components/modals/member-modal";
 import { useTheme } from "@/theme/theme-provider";
@@ -7,7 +8,7 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import { deleteActivity, getActivity, updateActivity } from "@shared/api/services/activity-service";
 import { createMember, deleteMember, updateMember } from "@shared/api/services/member-service";
 import { Activity, ActivityRequest } from "@shared/api/types/activities";
-import { Member } from "@shared/api/types/members";
+import { Member, MemberRequest } from "@shared/api/types/members";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, Calendar as CalendarIcon, Edit2, Trash2 } from "lucide-react-native";
 import React, { useState } from "react";
@@ -163,13 +164,15 @@ export default function EditActivity() {
 		setEditMemberModalVisible(true);
 	};
 
-	const handleUpdateMember = async (firstName: string, lastName: string, nickname: string) => {
+	const handleUpdateMember = async (firstName: string = "", lastName: string = "", nickname: string) => {
 		try {
-			const payload = {
-				first_name: firstName,
-				last_name: lastName,
-				nickname: nickname,
+			const payload: MemberRequest = {
+				nickname: nickname.trim(),
 			};
+
+			if (firstName.trim()) payload.first_name = firstName.trim();
+			if (lastName.trim()) payload.last_name = lastName.trim();
+
 			await updateMember(String(selectedMember?.id), payload);
 			Toast.show({
 				type: "success",
@@ -310,10 +313,7 @@ export default function EditActivity() {
 					{activity.members.map((member) => (
 						<View key={member.id} style={styles.memberItem}>
 							<View style={styles.memberInfo}>
-								<Text style={styles.memberName}>{member.nickname}</Text>
-								{(member.first_name || member.last_name) && (
-									<Text style={styles.memberDetails}>{[member.first_name, member.last_name].filter(Boolean).join(" ")}</Text>
-								)}
+								<MemberNameDisplay member={member} />
 							</View>
 							<View style={styles.memberActions}>
 								<TouchableOpacity style={styles.actionButton} onPress={() => handleEditMember(member)}>
@@ -333,9 +333,9 @@ export default function EditActivity() {
 
 			<MemberModal
 				visible={editMemberModalVisible}
-				initialFirstName={selectedMember?.first_name}
-				initialLastName={selectedMember?.last_name}
-				initialNickname={selectedMember?.nickname}
+				initialFirstName={selectedMember?.first_name ?? ""}
+				initialLastName={selectedMember?.last_name ?? ""}
+				initialNickname={selectedMember?.nickname ?? ""}
 				onClose={() => {
 					setEditMemberModalVisible(false);
 					setSelectedMember(null);

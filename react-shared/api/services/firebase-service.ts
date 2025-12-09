@@ -55,3 +55,10 @@ export async function confirmPasswordReset(oobCode: string, newPassword: string)
 		data: { oobCode, newPassword },
 	});
 }
+
+export async function refreshAuthToken(refreshToken: string) {
+	return BackendClient.post<AuthResponse>({
+		url: FirebaseEndpoints.Refresh,
+		data: { refreshToken },
+	});
+}

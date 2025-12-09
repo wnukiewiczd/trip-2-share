@@ -23,6 +23,7 @@ export default function Login() {
 	const router = useRouter();
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
+	const { logInAuth, logOutAuth } = useAuth();
 
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
@@ -46,6 +47,8 @@ export default function Login() {
 				email: email.trim(),
 				password: password,
 			});
+
+			logInAuth();
 
 			Toast.show({
 				type: "success",

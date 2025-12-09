@@ -1,9 +1,11 @@
-import axios, { AxiosError, AxiosRequestConfig } from "axios";
-import { storage } from "../../storage";
-import { StorageKeys } from "../types/constants";
-import { FirebaseEndpoints } from "../types/endpoints";
+import axios, { AxiosRequestConfig, AxiosError, AxiosResponse, HttpStatusCode } from "axios";
 import { Result } from "../types/result";
+import { storage } from "../../storage";
+import { FirebaseEndpoints } from "../types/endpoints";
+import { refreshAuthToken } from "../services/firebase-service";
 import { BACKEND_BASE_URL } from "../../config";
+import { StorageKeys } from "../types/constants";
+import { authStorage } from "../utils/auth-storage";
 
 const axiosInstance = axios.create({
 	baseURL: BACKEND_BASE_URL,
@@ -23,43 +25,19 @@ axiosInstance.interceptors.request.use(
 );
 
 axiosInstance.interceptors.response.use(
-	async (res) => {
+	async (res: AxiosResponse<Result<any>>) => {
+		await handleReceivedFirebaseToken(res);
 		const { data } = res.data;
-		const url = res.config.url;
-
-		if (url?.includes(FirebaseEndpoints.SignIn)) {
-			if (data?.idToken) {
-				await storage.setItem(StorageKeys.USER_TOKEN_KEY, data.idToken);
-			}
-			if (data?.refreshToken) {
-				await storage.setItem(StorageKeys.USER_REFRESH_TOKEN_KEY, data.refreshToken);
-			}
-		}
 		return data;
 	},
 	async (error: AxiosError<Result>) => {
-		const originalRequest = error.config as AxiosRequestConfig & { _retry?: boolean };
-		if (error.response?.status === 403 && !originalRequest._retry) {
-			originalRequest._retry = true;
-			try {
-				const refreshToken = await storage.getItem(StorageKeys.USER_REFRESH_TOKEN_KEY);
-				if (!refreshToken) throw new Error("Brak refresh tokena");
-				const response = await axios.post(`${BACKEND_BASE_URL}${FirebaseEndpoints.Refresh}`, {
-					refreshToken,
-				});
-				const { idToken, refreshToken: newRefreshToken } = response.data.data;
-				await storage.setItem(StorageKeys.USER_TOKEN_KEY, idToken);
-				await storage.setItem(StorageKeys.USER_REFRESH_TOKEN_KEY, newRefreshToken);
-				originalRequest.headers = {
-					...originalRequest.headers,
-					Authorization: `Bearer ${idToken}`,
-					"ngrok-skip-browser-warning": "1",
-				};
-				return axiosInstance(originalRequest);
-			} catch (refreshError) {
-				await storage.removeItem(StorageKeys.USER_TOKEN_KEY);
-				await storage.removeItem(StorageKeys.USER_REFRESH_TOKEN_KEY);
-			}
+		const originalRequest = error.config as AxiosRequestConfig & { token_refresh_attempted?: boolean };
+		if (
+			[HttpStatusCode.Forbidden, HttpStatusCode.Unauthorized].includes(error.response?.status!) &&
+			!originalRequest.token_refresh_attempted
+		) {
+			originalRequest.token_refresh_attempted = true;
+			return handleAuthError(error, originalRequest);
 		}
 		return Promise.reject(error);
 	}
@@ -84,3 +62,46 @@ class BackendClient {
 }
 
 export default new BackendClient();
+
+async function handleReceivedFirebaseToken(response: AxiosResponse<Result<any>>) {
+	const comesFromFirebaseAuth = [FirebaseEndpoints.SignIn, FirebaseEndpoints.Refresh].some((endpoint) =>
+		response.config.url?.includes(endpoint)
+	);
+	if (comesFromFirebaseAuth) {
+		if (response.data?.data?.idToken) {
+			authStorage.saveToken(response.data.data.idToken);
+		}
+		if (response.data?.data?.refreshToken) {
+			authStorage.saveRefreshToken(response.data.data.refreshToken);
+		}
+	}
+}
+
+async function handleAuthError(error: AxiosError<Result>, originalRequest: AxiosRequestConfig) {
+	try {
+		const refreshToken = await authStorage.getRefreshToken();
+		if (!refreshToken) {
+			throw new Error("Brak refresh tokena");
+		}
+
+		const { idToken, refreshToken: newRefreshToken } = await refreshAuthToken(refreshToken);
+
+		if (idToken) {
+			authStorage.saveToken(idToken);
+		}
+		if (newRefreshToken) {
+			authStorage.saveRefreshToken(newRefreshToken);
+		}
+
+		if (idToken) {
+			originalRequest.headers = {
+				...originalRequest.headers,
+				Authorization: `Bearer ${idToken}`,
+			};
+		}
+
+		return axiosInstance.request(originalRequest);
+	} catch (refreshError: any) {
+		console.error("Nie udało się odświeżyć tokena." + refreshError?.message || "");
+	}
+}

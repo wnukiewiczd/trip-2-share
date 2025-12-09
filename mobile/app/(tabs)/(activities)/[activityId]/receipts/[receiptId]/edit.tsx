@@ -1,19 +1,19 @@
-import React, { useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Platform, Alert, ActivityIndicator } from "react-native";
-import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router";
-import { ArrowLeft, Calendar as CalendarIcon, Plus, Trash2 } from "lucide-react-native";
-import DateTimePicker from "@react-native-community/datetimepicker";
-import { Picker } from "@react-native-picker/picker";
+import MemberNameDisplay from "@/components/common/member-name-display";
+import AddProductModal from "@/components/modals/add-product-modal";
 import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
-import AddProductModal from "@/components/modals/add-product-modal";
-import { deleteReceipt, getReceipt, updateReceipt } from "@shared/api/services/receipt-service";
-import { getActivity } from "@shared/api/services/activity-service";
-import { Receipt, Product } from "@shared/api/types/receipts";
-import { Member } from "@shared/api/types/members";
-import Toast from "react-native-toast-message";
-import { handleNumericInput, handleIntegerInput, parseNumberToDB } from "@/utils/helpers/form-helper-methods";
+import { handleIntegerInput, handleNumericInput, parseNumberToDB } from "@/utils/helpers/form-helper-methods";
 import ConfirmationModal from "@components/modals/confirmation-modal";
+import DateTimePicker from "@react-native-community/datetimepicker";
+import { getActivity } from "@shared/api/services/activity-service";
+import { deleteReceipt, getReceipt, updateReceipt } from "@shared/api/services/receipt-service";
+import { Member } from "@shared/api/types/members";
+import { Product, Receipt, ReceiptPayerDisplay } from "@shared/api/types/receipts";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { ArrowLeft, Calendar as CalendarIcon, Plus, Trash2, X } from "lucide-react-native";
+import React, { useState, useEffect } from "react";
+import { ActivityIndicator, Alert, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import Toast from "react-native-toast-message";
 
 export default function EditReceipt() {
 	const router = useRouter();
@@ -29,14 +29,36 @@ export default function EditReceipt() {
 	const [receiptName, setReceiptName] = useState("");
 	const [date, setDate] = useState(new Date());
 	const [showDatePicker, setShowDatePicker] = useState(false);
-	const [paidBy, setPaidBy] = useState("");
 	const [businessName, setBusinessName] = useState("");
+
+	const [paidBy, setPaidBy] = useState<ReceiptPayerDisplay[]>([]);
 	const [showPaidByPicker, setShowPaidByPicker] = useState(false);
+	const [paidByEquallySplitted, setPaidByEquallySplitted] = useState(false);
 
 	const [products, setProducts] = useState<Product[]>([]);
 	const [addingProduct, setAddingProduct] = useState(false);
 
 	const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+
+	useEffect(() => {
+		if (getAvailableMembers().length === 0) {
+			setShowPaidByPicker(false);
+		}
+	}, [paidBy]);
+
+	useEffect(() => {
+		if (products.length > 0 && paidBy.length > 0) {
+			const total = products.reduce((sum, product) => sum + product.total, 0);
+			const amountPerPayer = parseNumberToDB(total / paidBy.length).toFixed(2);
+			setPaidBy((prev) =>
+				prev.map((payer) => ({
+					...payer,
+					amount: handleNumericInput(amountPerPayer),
+				}))
+			);
+			setPaidByEquallySplitted(true);
+		}
+	}, [products]);
 
 	const fetchData = async () => {
 		try {
@@ -50,7 +72,7 @@ export default function EditReceipt() {
 			setReceiptName(fetchedReceipt.title);
 			setBusinessName(fetchedReceipt.business_name || "");
 			setDate(new Date(fetchedReceipt.date));
-			setPaidBy(fetchedReceipt.payer_id || "");
+			setPaidBy(fetchedReceipt.payers?.map((p) => ({ id: p.payer, amount: handleNumericInput(String(p.amount)) })) || []);
 
 			let productsArray: Product[] = [];
 			if (typeof fetchedReceipt.products === "string") {
@@ -164,6 +186,21 @@ export default function EditReceipt() {
 
 	const handleSave = async () => {
 		try {
+			if (!receiptName.trim()) {
+				Alert.alert("Błąd", "Podaj nazwę paragonu");
+				return;
+			}
+
+			if (products.length === 0) {
+				Alert.alert("Błąd", "Dodaj co najmniej jeden produkt");
+				return;
+			}
+
+			if (getPaidByTotalAmount() < totalAmount) {
+				Alert.alert("Błąd", "Kwota wpłaty jest mniejsza niż kwota całego paragonu");
+				return;
+			}
+
 			setSaving(true);
 
 			const updatedData = {
@@ -171,8 +208,8 @@ export default function EditReceipt() {
 				title: receiptName,
 				business_name: businessName,
 				date: date.toISOString().split("T")[0],
-				payer_id: paidBy || undefined,
 				total: parseNumberToDB(totalAmount),
+				payers: paidBy.map((payer) => ({ id: payer.id, amount: parseNumberToDB(payer.amount) })),
 				products,
 				is_divided: receipt?.is_divided ?? false,
 			};
@@ -204,10 +241,67 @@ export default function EditReceipt() {
 		}
 	};
 
-	const getPayerName = () => {
-		if (!paidBy) return "Wybierz płatnika";
-		const payer = members.find((m) => m.id === paidBy);
-		return payer ? `${payer.first_name} ${payer.last_name}` : "Wybierz płatnika";
+	const getMemberById = (id: string) => {
+		return members.find((mem) => mem.id === id);
+	};
+
+	const getAvailableMembers = () => {
+		return members.filter((member) => !paidBy.some((p) => p.id === member.id));
+	};
+
+	const toggleMemberSelection = (memberId: string) => {
+		const totalAmount = products.reduce((sum, product) => sum + product.total, 0);
+
+		setPaidBy((prev) => {
+			if (prev.some((p) => p.id === memberId)) {
+				const newPayerList = prev.filter((p) => p.id !== memberId);
+				const amountPerPayer = parseNumberToDB(totalAmount / newPayerList.length);
+				return newPayerList.map((payer) => ({
+					...payer,
+					amount: handleNumericInput(amountPerPayer.toFixed(2)),
+				}));
+			} else {
+				const newPayerList = [...prev, { id: memberId, amount: "0.00" }];
+				const amountPerPayer = parseNumberToDB(totalAmount / newPayerList.length);
+				return newPayerList.map((payer) => ({
+					...payer,
+					amount: handleNumericInput(amountPerPayer.toFixed(2)),
+				}));
+			}
+		});
+
+		setPaidByEquallySplitted(true);
+	};
+
+	const getPaidByTotalAmount = () => {
+		const total = paidBy.reduce((sum, p) => {
+			const parsedAmount = parseNumberToDB(p.amount || 0);
+			return sum + parsedAmount;
+		}, 0);
+
+		return total;
+	};
+
+	const updatePayerAmount = (memberId: string, value: string) => {
+		setPaidBy((prev) => prev.map((p) => (p.id === memberId ? { ...p, amount: handleNumericInput(value) } : p)));
+		setPaidByEquallySplitted(false);
+	};
+
+	const handlePayerAmountInputBlur = (memberId: string) => {
+		setPaidBy((prev) =>
+			prev.map((p) => {
+				if (p.id !== memberId) return p;
+
+				const numericAmount = parseNumberToDB(p.amount);
+				return {
+					...p,
+					amount: numericAmount.toLocaleString("pl-PL", {
+						minimumFractionDigits: 2,
+						maximumFractionDigits: 2,
+					}),
+				};
+			})
+		);
 	};
 
 	if (loading) {
@@ -281,43 +375,121 @@ export default function EditReceipt() {
 					</View>
 
 					<View style={styles.inputGroup}>
-						<Text style={styles.label}>Data zakupu</Text>
+						<Text style={styles.label}>
+							Data zakupu <Text style={{ color: colors.danger }}>*</Text>
+						</Text>
 						<TouchableOpacity style={styles.dateButton} onPress={() => setShowDatePicker(true)}>
 							<CalendarIcon color={colors.textSecondary} size={20} />
 							<Text style={styles.dateText}>{date.toLocaleDateString("pl-PL")}</Text>
+							{showDatePicker && (
+								<DateTimePicker value={date} mode="date" display={Platform.OS === "ios" ? "spinner" : "default"} onChange={onDateChange} />
+							)}
 						</TouchableOpacity>
 					</View>
+				</View>
 
-					{showDatePicker && (
-						<DateTimePicker value={date} mode="date" display={Platform.OS === "ios" ? "spinner" : "default"} onChange={onDateChange} />
-					)}
+				<View style={styles.card}>
+					<Text style={styles.cardTitle}>
+						Wpłacił <Text style={{ color: colors.danger }}>*</Text>
+					</Text>
 
 					<View style={styles.inputGroup}>
-						<Text style={styles.label}>Zapłacił</Text>
-						<TouchableOpacity style={styles.pickerButton} onPress={() => setShowPaidByPicker(!showPaidByPicker)}>
-							<Text style={styles.pickerButtonText}>{getPayerName()}</Text>
-						</TouchableOpacity>
-
-						{showPaidByPicker && (
-							<Picker
-								selectedValue={paidBy}
-								onValueChange={(value: string) => {
-									setPaidBy(value);
-									setShowPaidByPicker(false);
-								}}
-							>
-								<Picker.Item label="Wybierz płatnika" value="" />
-								{members.map((member) => (
-									<Picker.Item key={member.id} label={`${member.first_name} ${member.last_name}`} value={member.id} />
-								))}
-							</Picker>
+						{paidBy.length > 0 && (
+							<>
+								<View style={styles.paidTotalRow}>
+									<Text style={styles.paidTotalLabel}>Łącznie wpłacono</Text>
+									<Text style={styles.paidTotalValue}>
+										{(paidByEquallySplitted ? totalAmount : Math.min(getPaidByTotalAmount(), totalAmount)).toLocaleString("pl-PL", {
+											minimumFractionDigits: 2,
+											maximumFractionDigits: 2,
+										})}
+									</Text>
+								</View>
+								{getPaidByTotalAmount() - totalAmount > 0 && (
+									<View style={[styles.paidTotalRow, { paddingLeft: 12 }]}>
+										<Text style={[styles.paidTotalLabel, { fontSize: 10 }]}>Dodatkowa nadpłata</Text>
+										<Text style={[styles.paidTotalValue, { fontSize: 10 }]}>
+											+
+											{(getPaidByTotalAmount() - totalAmount).toLocaleString("pl-PL", {
+												minimumFractionDigits: 2,
+												maximumFractionDigits: 2,
+											})}
+										</Text>
+									</View>
+								)}
+							</>
 						)}
+						{paidBy.length > 0 && (
+							<View style={styles.selectedMembersContainer}>
+								{paidBy.map((payer) => {
+									const member = getMemberById(payer.id);
+									if (!member) return null;
+									return (
+										<View key={payer.id} style={styles.memberCard}>
+											<View style={styles.memberCardDisplay}>
+												<TouchableOpacity onPress={() => toggleMemberSelection(payer.id)}>
+													<X color={colors.onPrimary} size={20} />
+												</TouchableOpacity>
+												<MemberNameDisplay member={member} />
+											</View>
+											<TextInput
+												style={styles.memberAmountInput}
+												value={payer.amount}
+												onChangeText={(text) => updatePayerAmount(payer.id, text)}
+												onBlur={() => handlePayerAmountInputBlur(payer.id)}
+												keyboardType="decimal-pad"
+												placeholder="0,00"
+												placeholderTextColor={colors.textSecondary}
+											/>
+										</View>
+									);
+								})}
+							</View>
+						)}
+
+						<View style={[styles.payerInput, { borderWidth: showPaidByPicker ? 2 : 0 }]}>
+							<TouchableOpacity
+								style={[
+									styles.selectPayerButton,
+									{ backgroundColor: colors.primary },
+									getAvailableMembers().length === 0 && {
+										backgroundColor: colors.disabled,
+									},
+									!showPaidByPicker && {
+										borderBottomLeftRadius: 10,
+										borderBottomRightRadius: 10,
+									},
+								]}
+								onPress={() => setShowPaidByPicker(!showPaidByPicker)}
+								disabled={getAvailableMembers().length === 0}
+							>
+								<Text style={styles.selectPayerButtonText}>{showPaidByPicker ? "Schowaj" : "Wybierz płacącego"}</Text>
+							</TouchableOpacity>
+
+							{showPaidByPicker && (
+								<View style={styles.multiSelectContainer}>
+									{getAvailableMembers().length > 0 ? (
+										getAvailableMembers().map((member) => (
+											<TouchableOpacity key={member.id} style={styles.memberOption} onPress={() => toggleMemberSelection(member.id)}>
+												<MemberNameDisplay member={member} />
+											</TouchableOpacity>
+										))
+									) : (
+										<View style={styles.emptyMembersMessage}>
+											<Text style={styles.emptyMembersText}>Brak uczestników do dodania</Text>
+										</View>
+									)}
+								</View>
+							)}
+						</View>
 					</View>
 				</View>
 
 				<View style={styles.card}>
 					<View style={styles.productsHeader}>
-						<Text style={styles.cardTitle}>Produkty ({products.length})</Text>
+						<Text style={styles.cardTitle}>
+							Produkty ({products.length}) <Text style={{ color: colors.danger }}>*</Text>
+						</Text>
 						<TouchableOpacity style={styles.addButton} onPress={() => setAddingProduct(true)}>
 							<Plus color={colors.onPrimary} size={16} />
 							<Text style={styles.addButtonText}>Dodaj</Text>
@@ -546,6 +718,102 @@ const makeStyles = (colors: ThemePallete) =>
 			fontSize: 16,
 			color: colors.text,
 		},
+		selectedMembersContainer: {
+			flexDirection: "row",
+			flexWrap: "wrap",
+			gap: 8,
+			marginBottom: 12,
+			marginTop: 12,
+		},
+		memberCard: {
+			flexDirection: "row",
+			width: "100%",
+			alignItems: "center",
+			justifyContent: "space-between",
+			padding: 18,
+			borderRadius: 16,
+			borderColor: colors.border,
+			borderWidth: 1,
+		},
+		memberCardDisplay: {
+			flexDirection: "row",
+			alignItems: "center",
+			gap: 8,
+		},
+		memberAmountInput: {
+			width: 90,
+			height: 36,
+			marginLeft: 8,
+			borderRadius: 6,
+			paddingHorizontal: 8,
+			backgroundColor: colors.background,
+			color: colors.text,
+			borderWidth: 1,
+			borderColor: colors.border,
+		},
+		memberCardText: {
+			color: colors.onPrimary,
+			fontSize: 14,
+			fontWeight: "500",
+		},
+		payerInput: {
+			backgroundColor: colors.background,
+			color: colors.text,
+		},
+		selectPayerButton: {
+			paddingVertical: 12,
+			paddingHorizontal: 16,
+			borderTopLeftRadius: 10,
+			borderTopRightRadius: 10,
+			alignItems: "center",
+		},
+		selectPayerButtonText: {
+			color: colors.onPrimary,
+			fontSize: 16,
+			fontWeight: "600",
+		},
+		multiSelectContainer: {
+			borderColor: colors.primary,
+			borderWidth: 2,
+			borderTopWidth: 0,
+			borderBottomLeftRadius: 10,
+			borderBottomRightRadius: 10,
+			backgroundColor: colors.background,
+			flexDirection: "row",
+			justifyContent: "center",
+			gap: 4,
+			paddingVertical: 16,
+			flexWrap: "wrap",
+			overflow: "hidden",
+		},
+		memberOption: {
+			alignItems: "center",
+			padding: 12,
+			margin: 8,
+			borderWidth: 2,
+			borderRadius: 4,
+			borderColor: colors.border,
+		},
+		checkbox: {
+			width: 24,
+			height: 24,
+			borderRadius: 4,
+			borderWidth: 2,
+			borderColor: colors.border,
+			alignItems: "center",
+			justifyContent: "center",
+			marginRight: 12,
+		},
+		emptyMembersMessage: {
+			padding: 16,
+			alignItems: "center",
+			justifyContent: "center",
+			width: "100%",
+		},
+		emptyMembersText: {
+			fontSize: 14,
+			color: colors.textSecondary,
+		},
 		productsHeader: {
 			flexDirection: "row",
 			justifyContent: "space-between",
@@ -643,5 +911,19 @@ const makeStyles = (colors: ThemePallete) =>
 			fontSize: 16,
 			fontWeight: "600",
 			color: colors.onPrimary,
+		},
+		paidTotalRow: {
+			flexDirection: "row",
+			justifyContent: "space-between",
+			alignItems: "center",
+		},
+		paidTotalLabel: {
+			fontSize: 16,
+			color: colors.text,
+		},
+		paidTotalValue: {
+			fontSize: 16,
+			fontWeight: "bold",
+			color: colors.primary,
 		},
 	});

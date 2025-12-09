@@ -1,6 +1,6 @@
 import BackendClient from "../clients/backend-client";
-import { MembersSplitData, Split, SplitMethod, SplitRequest } from "../types/splits";
 import { ApiEndpoints } from "../types/endpoints";
+import { MembersSplitData, Split, SplitMethod, SplitRequest } from "../types/splits";
 
 export async function getReceiptSplits(receiptId: string) {
 	return BackendClient.get<Split[]>({
@@ -31,8 +31,11 @@ export async function upsertReceiptSplits(
 	});
 }
 
-export async function deleteReceiptSplits(receiptId: string) {
+export async function deleteReceiptSplits(receiptId: string, productId?: string) {
+	const data = productId ? { product_id: productId } : undefined;
+
 	return BackendClient.delete<Split>({
 		url: ApiEndpoints.Splits + receiptId,
+		data,
 	});
 }

@@ -1,3 +1,4 @@
+import MemberNameDisplay from "@/components/common/member-name-display";
 import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
 import { getActivity } from "@shared/api/services/activity-service";
@@ -5,7 +6,7 @@ import { getReceipt } from "@shared/api/services/receipt-service";
 import { Member } from "@shared/api/types/members";
 import { Product, Receipt } from "@shared/api/types/receipts";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, Calendar, Split, User, Store } from "lucide-react-native";
+import { ArrowLeft, Calendar, Split, Store, User } from "lucide-react-native";
 import React, { useState } from "react";
 import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
@@ -19,7 +20,6 @@ export default function ReceiptDetails() {
 	const [receipt, setReceipt] = useState<Receipt | null>(null);
 	const [members, setMembers] = useState<Member[]>([]);
 	const [loading, setLoading] = useState(true);
-
 
 	const fetchData = async () => {
 		try {
@@ -80,6 +80,14 @@ export default function ReceiptDetails() {
 	};
 
 	const handleEdit = () => {
+		if (receipt?.is_divided) {
+			Toast.show({
+				type: "error",
+				text1: "Edycja zablokowana",
+				text2: "Aby edytować paragon, najpierw wyczyść podział paragonu",
+			});
+			return;
+		}
 		router.push({
 			pathname: `/(tabs)/(activities)/[activityId]/receipts/[receiptId]/edit`,
 			params: {
@@ -88,12 +96,6 @@ export default function ReceiptDetails() {
 				logged_as_member: String(logged_as_member),
 			},
 		});
-	};
-
-	const getPayerName = () => {
-		if (!receipt?.payer_id) return "Nie wybrano";
-		const payer = members.find((m) => m.id === receipt.payer_id);
-		return payer ? `${payer.first_name} ${payer.last_name}` : "Nie wybrano";
 	};
 
 	const renderProduct = ({ item }: { item: Product }) => (
@@ -144,6 +146,8 @@ export default function ReceiptDetails() {
 		);
 	}
 
+	const isDivided = receipt?.is_divided ?? false;
+
 	return (
 		<View style={styles.container}>
 			<View style={styles.header}>
@@ -151,9 +155,9 @@ export default function ReceiptDetails() {
 					<ArrowLeft color={colors.primary} size={24} />
 				</TouchableOpacity>
 				<Text style={styles.headerTitle}>Szczegóły paragonu</Text>
-                <TouchableOpacity onPress={handleEdit} style={styles.editButton}>
-                    <Text style={styles.editButtonText}>Edytuj</Text>
-                </TouchableOpacity>
+				<TouchableOpacity onPress={handleEdit} style={[styles.editButton, isDivided && styles.editButtonDisabled]} activeOpacity={0.7}>
+					<Text style={[styles.editButtonText, isDivided && styles.editButtonTextDisabled]}>Edytuj</Text>
+				</TouchableOpacity>
 			</View>
 
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
@@ -188,9 +192,28 @@ export default function ReceiptDetails() {
 						<View style={styles.detailItem}>
 							<View style={styles.detailLabel}>
 								<User color={colors.textSecondary} size={16} />
-								<Text style={styles.detailLabelText}>Zapłacił</Text>
+								<Text style={styles.detailLabelText}>Wpłacił</Text>
 							</View>
-							<Text style={styles.detailValue}>{getPayerName()}</Text>
+							{receipt?.payers && receipt.payers.length > 0 ? (
+								<View style={styles.paidByContainer}>
+									{receipt.payers.map((payer) => {
+										const member = members.find((m) => m.id === payer.payer);
+										return member ? (
+											<View key={payer.id} style={styles.payerItem}>
+												<MemberNameDisplay member={member} />
+												<Text style={styles.payerAmount}>
+													{Number(payer.amount).toLocaleString("pl-PL", {
+														minimumFractionDigits: 2,
+														maximumFractionDigits: 2,
+													})}
+												</Text>
+											</View>
+										) : null;
+									})}
+								</View>
+							) : (
+								<Text style={styles.detailValue}>Brak wpłacającego</Text>
+							)}
 						</View>
 					</View>
 				</View>
@@ -268,10 +291,17 @@ const makeStyles = (colors: ThemePallete) =>
 			padding: 8,
 			borderRadius: 8,
 		},
+		editButtonDisabled: {
+			backgroundColor: colors.textSecondary,
+			opacity: 0.5,
+		},
 		editButtonText: {
 			fontSize: 16,
 			fontWeight: "600",
 			color: colors.onPrimary,
+		},
+		editButtonTextDisabled: {
+			color: colors.background,
 		},
 		backButton: {
 			padding: 4,
@@ -430,6 +460,22 @@ const makeStyles = (colors: ThemePallete) =>
 		totalAmount: {
 			fontSize: 24,
 			fontWeight: "700",
+			color: colors.primary,
+		},
+		paidByContainer: {
+			flexDirection: "column",
+			gap: 8,
+			marginTop: 4,
+		},
+		payerItem: {
+			flexDirection: "row",
+			justifyContent: "space-between",
+			alignItems: "center",
+			marginBottom: 4,
+		},
+		payerAmount: {
+			fontSize: 16,
+			fontWeight: "600",
 			color: colors.primary,
 		},
 	});

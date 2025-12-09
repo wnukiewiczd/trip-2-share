@@ -41,13 +41,6 @@ class Receipt(models.Model):
         null=True,
         blank=True
     )
-    payer = models.ForeignKey(
-        Member,
-        on_delete=models.CASCADE,
-        related_name='paid_receipts',
-        null=True,
-        blank=True
-    )
     title = models.CharField(max_length=100, default="No name")
     business_name = models.CharField(max_length=100, null=True, blank=True)
     date = models.DateTimeField(null=True, blank=True)
@@ -99,4 +92,14 @@ class Split(models.Model):
 
     class Meta:
         db_table = 'splits'
+
+
+class ReceiptPayer(models.Model):
+    id = models.CharField(primary_key=True, default=uuid.uuid4, editable=False, max_length=36)
+    receipt = models.ForeignKey('Receipt', on_delete=models.CASCADE, related_name='payers')
+    payer = models.ForeignKey('Member', on_delete=models.CASCADE)
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+
+    class Meta:
+        db_table = 'receipts_payers'
         
