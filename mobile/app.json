@@ -2,14 +2,16 @@
 	"expo": {
 		"name": "mobile",
 		"slug": "mobile",
+		"platforms": ["ios", "android"],
 		"version": "1.0.0",
 		"orientation": "portrait",
 		"icon": "./assets/images/playstore_notext.png",
-		"scheme": "mobile",
+		"scheme": "exp",
 		"userInterfaceStyle": "automatic",
 		"newArchEnabled": true,
 		"ios": {
-			"supportsTablet": true
+			"supportsTablet": true,
+			"bundleIdentifier": "com.trip2share.mobile"
 		},
 		"android": {
 			"adaptiveIcon": {
@@ -18,13 +20,8 @@
 			},
 			"edgeToEdgeEnabled": true
 		},
-		"web": {
-			"bundler": "metro",
-			"output": "static",
-			"favicon": "./assets/images/favicon.png"
-		},
 		"plugins": [
-			"expo-router",
+			["expo-router"],
 			[
 				"expo-splash-screen",
 				{

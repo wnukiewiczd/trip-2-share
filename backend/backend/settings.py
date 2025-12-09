@@ -1,19 +1,29 @@
 from pathlib import Path
 from dotenv import load_dotenv
+import os
+from django.http import HttpResponseRedirect
+
+HttpResponseRedirect.allowed_schemes.extend(['exp', 'trip2share'])
+
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 load_dotenv(BASE_DIR / ".env")
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-2c=zf@rmqep#4tsbjfl$onmmf37m)123#c=)pcfxrp&t0%yi5w'
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
 
+PRODUCTION_HOSTNAME = os.getenv("PRODUCTION_HOSTNAME", "")
 ALLOWED_HOSTS = [
-    'localhost',
-    #Ip lokalne twojego komputera: ''
+    'localhost'
 ]
+if PRODUCTION_HOSTNAME:
+    ALLOWED_HOSTS.append(PRODUCTION_HOSTNAME)
+
 CORS_ALLOW_ALL_ORIGINS = True # TRZEBA PAMIETAĆ ŻEBY NA PRODUKCJI WYŁĄCZYĆ
+
+SECURE_REDIRECT_EXEMPT = []
+ALLOWED_REDIRECT_SCHEMES = ['http', 'https', 'exp', 'trip2share']
 
 ROOT_URLCONF = 'backend.urls'
 DEBUG = True # WAŻNE: Na produkcji musi być False
@@ -104,4 +114,19 @@ DATABASES = {
         'HOST': 'db',
         'PORT': '3306',
     }
+}
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+            'level': 'INFO',
+        },
+    },
+    'root': {
+        'handlers': ['console'],
+        'level': 'INFO',
+    },
 }

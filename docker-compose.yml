@@ -19,6 +19,18 @@ services:
       db:
         condition: service_healthy
 
+  ngrok:
+    image: ngrok/ngrok:alpine
+    command: http --domain nonharmoniously-indusial-tristian.ngrok-free.dev backend:8000
+    ports:
+      - "4040:4040"
+    environment:
+      NGROK_AUTHTOKEN: 36ckLrsJArbp0fhaFx1liMEgkH5_7aJKrmpLSCzBiEduonA1r # Później token przenieść do .env
+    networks:
+      - app-network
+    depends_on:
+      - backend
+
   web:
     build: ./web
     volumes:
@@ -34,14 +46,6 @@ services:
       - app-network
     depends_on:
       - backend
-      - react-shared
-  react-shared:
-    build: ./react-shared
-    volumes:
-      - ./react-shared:/app
-      - react-shared_node_modules:/app/node_modules
-    networks:
-      - app-network
 
   db: # UWAGA!!!!! TRZEBA PAMIĘTAĆ, ŻE HASŁO MUSI BYĆ USTAWIONE W .env KIEDY REPO NIE BEDZIE PRYWATNE
     image: mysql:8
@@ -74,7 +78,6 @@ services:
 volumes:
   dbdata:
   web_node_modules:
-  react-shared_node_modules:
 
 networks:
   app-network:

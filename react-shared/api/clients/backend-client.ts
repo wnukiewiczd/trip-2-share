@@ -1,20 +1,20 @@
 import axios, { AxiosRequestConfig, AxiosError, AxiosResponse, HttpStatusCode } from "axios";
 import { Result } from "../types/result";
 import { storage } from "../../storage";
-import { ApiEndpoints } from "../types/endpoints";
+import { FirebaseEndpoints } from "../types/endpoints";
 import { refreshAuthToken } from "../services/firebase-service";
-
-// Do Expo GO należy wpisać swój lokalny adres IP zamiast localhost w baseURL
-const BASE_URL = "http://localhost:8000/api";
+import { BACKEND_BASE_URL } from "../../config";
+import { StorageKeys } from "../types/constants";
+import { authStorage } from "../utils/auth-storage";
 
 const axiosInstance = axios.create({
-	baseURL: BASE_URL,
+	baseURL: BACKEND_BASE_URL,
 	timeout: 50000,
 });
 
 axiosInstance.interceptors.request.use(
 	async (config) => {
-		const token = await storage.getItem("idToken");
+		const token = await storage.getItem(StorageKeys.USER_TOKEN_KEY);
 		if (token) {
 			if (!config.headers) config.headers = {} as any;
 			config.headers.Authorization = `Bearer ${token}`;
@@ -64,22 +64,22 @@ class BackendClient {
 export default new BackendClient();
 
 async function handleReceivedFirebaseToken(response: AxiosResponse<Result<any>>) {
-	const comesFromFirebaseAuth = [ApiEndpoints.FirebaseSignIn, ApiEndpoints.FirebaseRefresh].some((endpoint) =>
+	const comesFromFirebaseAuth = [FirebaseEndpoints.SignIn, FirebaseEndpoints.Refresh].some((endpoint) =>
 		response.config.url?.includes(endpoint)
 	);
 	if (comesFromFirebaseAuth) {
 		if (response.data?.data?.idToken) {
-			await storage.setItem("idToken", response.data.data.idToken);
+			authStorage.saveToken(response.data.data.idToken);
 		}
 		if (response.data?.data?.refreshToken) {
-			await storage.setItem("refreshToken", response.data.data.refreshToken);
+			authStorage.saveRefreshToken(response.data.data.refreshToken);
 		}
 	}
 }
 
 async function handleAuthError(error: AxiosError<Result>, originalRequest: AxiosRequestConfig) {
 	try {
-		const refreshToken = await storage.getItem("refreshToken");
+		const refreshToken = await authStorage.getRefreshToken();
 		if (!refreshToken) {
 			throw new Error("Brak refresh tokena");
 		}
@@ -87,10 +87,10 @@ async function handleAuthError(error: AxiosError<Result>, originalRequest: Axios
 		const { idToken, refreshToken: newRefreshToken } = await refreshAuthToken(refreshToken);
 
 		if (idToken) {
-			await storage.setItem("idToken", idToken);
+			authStorage.saveToken(idToken);
 		}
 		if (newRefreshToken) {
-			await storage.setItem("refreshToken", newRefreshToken);
+			authStorage.saveRefreshToken(newRefreshToken);
 		}
 
 		if (idToken) {

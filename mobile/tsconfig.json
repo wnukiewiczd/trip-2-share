@@ -11,5 +11,6 @@
 			"@shared/*": ["../react-shared/*"]
 		}
 	},
-	"include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts", "../react-shared/**/*.ts", "../react-shared/**/*.tsx"]
+	"include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts", "../react-shared/**/*.ts", "../react-shared/**/*.tsx"],
+	"exclude": ["node_modules"]
 }
