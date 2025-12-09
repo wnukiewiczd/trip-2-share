@@ -1,7 +1,7 @@
 import GoogleButton from "@/components/buttons/google-button";
 import { useGoogleAuth } from "@shared/hooks/useGoogleAuth.native";
 import { useTheme } from "@/theme/theme-provider";
-import { signIn } from "@shared/api/services/firebase-service";
+import { signInWithEmailAndPassword } from "@shared/api/services/firebase-service";
 import { useRouter } from "expo-router";
 import { Eye, EyeOff } from "lucide-react-native";
 import React, { useState } from "react";
@@ -42,7 +42,7 @@ export default function Login() {
 
 		setIsLoading(true);
 		try {
-			await signIn({
+			await signInWithEmailAndPassword({
 				email: email.trim(),
 				password: password,
 			});

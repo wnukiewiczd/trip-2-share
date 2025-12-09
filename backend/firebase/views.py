@@ -5,6 +5,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.authentication import TokenAuthentication
 from backend.models import Users 
 from .methods import (
+    signInUserWithAuthorizationCode,
     signUpUser, 
     signInUser, 
     verifyEmailFromCode,
@@ -27,7 +28,7 @@ CLIENT_SECRET = os.getenv('FIREBASE_CLIENT_SECRET')
 @api_view(['POST'])
 @permission_classes([AllowAny])
 @authentication_classes([])
-def signUp(request):
+def signUp(request):        
     return signUpUser(request)
 
 
@@ -35,7 +36,10 @@ def signUp(request):
 @permission_classes([AllowAny])
 @authentication_classes([])
 def signIn(request):
-    response = signInUser(request)
+    if request.data.get('email') and request.data.get('password'):
+        response = signInUser(request)
+    elif request.data.get('code'):
+        response = signInUserWithAuthorizationCode(request)
     return response
 
 

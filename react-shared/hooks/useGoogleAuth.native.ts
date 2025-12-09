@@ -1,10 +1,10 @@
-import { googleLoginCallback as googleLoginCallbackService } from "../api/services/firebase-service";
+import { signInWithAuthenticationCode } from "../api/services/firebase-service";
 import { authStorage } from "../api/utils/auth-storage";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useState } from "react";
 import { makeRedirectUri } from "expo-auth-session";
 import { FirebaseEndpoints } from "../api/types/endpoints";
-import { BACKEND_BASE_URL } from "../config.native";
+import { BACKEND_BASE_URL, APP_SCHEME } from "../config.native";
 
 export const useGoogleAuth = () => {
 	const [loading, setLoading] = useState(false);
@@ -17,8 +17,7 @@ export const useGoogleAuth = () => {
 		setLoading(true);
 		try {
 			const redirectUri = makeRedirectUri({
-				scheme: "exp", // Pozniej zmienic na to z configu APP_SCHEME
-				path: "google-oauth-callback",
+				scheme: APP_SCHEME,
 			});
 			const authUrl =
 				BACKEND_BASE_URL +
@@ -35,17 +34,11 @@ export const useGoogleAuth = () => {
 					throw new Error("Brak kodu autoryzacji");
 				}
 
-				const response = await googleLoginCallbackService({ code });
+				const { idToken, refreshToken, email } = await signInWithAuthenticationCode({ code });
 
-				if (response?.idToken) {
-					await authStorage.saveToken(response.idToken);
-				}
-				if (response?.refreshToken) {
-					await authStorage.saveRefreshToken(response.refreshToken);
-				}
-				if (response?.email) {
-					await authStorage.saveEmail(response.email);
-				}
+				await authStorage.saveToken(idToken);
+				await authStorage.saveRefreshToken(refreshToken);
+				await authStorage.saveEmail(email);
 
 				return { success: true };
 			} else {

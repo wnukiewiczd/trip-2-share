@@ -1,6 +1,10 @@
-export interface SignInRequest {
+export interface EmailAndPasswordSignInRequest {
 	email: string;
 	password: string;
+}
+
+export interface AuthenticationCodeSignInRequest {
+	code: string;
 }
 
 export interface SignUpRequest {
@@ -11,10 +15,6 @@ export interface SignUpRequest {
 export interface AuthResponse {
 	localId: string;
 	email: string;
-	idToken?: string;
-	refreshToken?: string;
-}
-
-export interface GoogleLoginCallbackRequest {
-	code: string;
+	idToken: string;
+	refreshToken: string;
 }

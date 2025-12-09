@@ -581,7 +581,7 @@ def googleSignInUser(request):
         
         payload = {
             "postBody": f"id_token={access_token}&providerId=google.com",
-            "requestUri": "http://localhost:8081/google-login-callback",
+            "requestUri": "http://localhost:8000",
             "returnIdpCredential": True,
             "returnSecureToken": True
         }
@@ -673,7 +673,6 @@ def startGoogleAuthentication(request):
             },
             status=status.HTTP_400_BAD_REQUEST,
         )
-    logger.info(f"Google OAuth start - Redirect: {google_redirect_uri}")    
     
     auth_url = (
         f"https://accounts.google.com/o/oauth2/v2/auth?"
@@ -684,7 +683,6 @@ def startGoogleAuthentication(request):
         f"access_type=offline&"
         f"state={app_redirect_uri}"
     )
-    logger.info(f"AUTHURL do Googla: {auth_url}")
 
     return HttpResponseRedirect(auth_url)
 
@@ -699,21 +697,23 @@ def handleGoogleAuthenticationCallback(request):
             },
             status=status.HTTP_400_BAD_REQUEST,
         )  
-    
-    code = request.data.get('code')
+
+    code = request.GET.get('code')
     if not code:
         return HttpResponseRedirect(f"{app_redirect_uri}")
 
     return HttpResponseRedirect(f"{app_redirect_uri}?code={code}")
 
-def loginWithAuthorizationCode(request):
+def signInUserWithAuthorizationCode(request):
     try:
         code = request.data.get('code')
+        google_redirect_uri = f"{PRODUCTION_URL}/firebase/google-oauth-callback/"
         token_url = "https://oauth2.googleapis.com/token"
         token_data = {
             "code": code,
             "client_id": CLIENT_ID,
             "client_secret": CLIENT_SECRET,
+            "redirect_uri": google_redirect_uri,
             "grant_type": "authorization_code",
         }
         
@@ -736,7 +736,7 @@ def loginWithAuthorizationCode(request):
         firebase_url = f"https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key={FIREBASE_API_KEY}"
         firebase_payload = {
             "postBody": f"id_token={google_id_token}&providerId=google.com",
-            "requestUri": app_redirect_uri,
+            "requestUri": "http://localhost:8000",
             "returnIdpCredential": True,
             "returnSecureToken": True,
         }

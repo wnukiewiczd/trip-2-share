@@ -1,5 +1,5 @@
 import { useTheme } from "@/theme/theme-provider";
-import { signUp } from "@shared/api/services/firebase-service";
+import { signUpWithEmailAndPassword } from "@shared/api/services/firebase-service";
 import { useRouter } from "expo-router";
 import { ArrowLeft, Eye, EyeOff } from "lucide-react-native";
 import React, { useState } from "react";
@@ -59,7 +59,7 @@ export default function Register() {
 
 		setIsLoading(true);
 		try {
-			await signUp({
+			await signUpWithEmailAndPassword({
 				email: email.trim(),
 				password: password,
 			});

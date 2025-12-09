@@ -11,7 +11,6 @@ export enum FirebaseEndpoints {
 	SignUp = "/firebase/signup/",
 	VerifyEmail = "/firebase/verify-email/",
 	GoogleOauthStart = "/firebase/google-oauth-start/",
-	GoogleLoginCallback = "/firebase/google-login-callback/",
 	ResendVerification = "/firebase/resend-verification/",
 	PasswordReset = "/firebase/password-reset/",
 	ConfirmPasswordReset = "/firebase/confirm-password-reset/",

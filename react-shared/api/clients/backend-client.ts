@@ -27,7 +27,7 @@ axiosInstance.interceptors.response.use(
 		const { data } = res.data;
 		const url = res.config.url;
 
-		if (url?.includes(FirebaseEndpoints.SignIn) || url?.includes(FirebaseEndpoints.GoogleLoginCallback)) {
+		if (url?.includes(FirebaseEndpoints.SignIn)) {
 			if (data?.idToken) {
 				await storage.setItem(StorageKeys.USER_TOKEN_KEY, data.idToken);
 			}

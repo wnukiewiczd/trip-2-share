@@ -1,8 +1,8 @@
 import BackendClient from "../clients/backend-client";
 import { FirebaseEndpoints } from "../types/endpoints";
-import { AuthResponse, GoogleLoginCallbackRequest, SignInRequest, SignUpRequest } from "../types/firebase";
+import { AuthResponse, AuthenticationCodeSignInRequest, EmailAndPasswordSignInRequest, SignUpRequest } from "../types/firebase";
 
-export async function signIn(data: SignInRequest) {
+export async function signInWithEmailAndPassword(data: EmailAndPasswordSignInRequest) {
 	const response = await BackendClient.post<AuthResponse>({
 		url: FirebaseEndpoints.SignIn,
 		data,
@@ -10,7 +10,16 @@ export async function signIn(data: SignInRequest) {
 	return response;
 }
 
-export async function signUp(data: SignUpRequest) {
+export async function signInWithAuthenticationCode(data: AuthenticationCodeSignInRequest) {
+	const response = await BackendClient.post<AuthResponse>({
+		url: FirebaseEndpoints.SignIn,
+		data,
+	});
+
+	return response;
+}
+
+export async function signUpWithEmailAndPassword(data: SignUpRequest) {
 	const response = await BackendClient.post<AuthResponse>({
 		url: FirebaseEndpoints.SignUp,
 		data,
@@ -24,15 +33,6 @@ export async function verifyEmail(oobCode: string) {
 		url: FirebaseEndpoints.VerifyEmail,
 		data: { oobCode },
 	});
-}
-
-export async function googleLoginCallback(data: GoogleLoginCallbackRequest) {
-	const response = await BackendClient.post<AuthResponse>({
-		url: FirebaseEndpoints.GoogleLoginCallback,
-		data,
-	});
-
-	return response;
 }
 
 export async function resendVerificationEmail(email: string) {
