@@ -88,8 +88,8 @@ def deleteReceipt(request, id):
         return Response({
                 'message': 'Receipt deleted successfully.',
                 'data': {},
-                'status': status.HTTP_204_NO_CONTENT
-            }, status=status.HTTP_204_NO_CONTENT)
+                'status': status.HTTP_200_OK
+            }, status=status.HTTP_200_OK)
     except Receipt.DoesNotExist:
         return Response({
                 'message': 'Receipt not found.',
