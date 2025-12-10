@@ -14,20 +14,25 @@ const axiosInstance = axios.create({
 
 axiosInstance.interceptors.request.use(
 	async (config) => {
+		if (!config.headers) config.headers = {} as any;
+		config.headers["ngrok-skip-browser-warning"] = "true";
+
 		const token = await storage.getItem(StorageKeys.USER_TOKEN_KEY);
 		if (token) {
-			if (!config.headers) config.headers = {} as any;
 			config.headers.Authorization = `Bearer ${token}`;
 		}
+
 		return config;
 	},
-	(error) => Promise.reject(error)
+	(error) => {
+		return Promise.reject(error);
+	}
 );
 
 axiosInstance.interceptors.response.use(
 	async (res: AxiosResponse<Result<any>>) => {
 		await handleReceivedFirebaseToken(res);
-		const { data } = res.data;
+		const { data } = res.data || {};
 		return data;
 	},
 	async (error: AxiosError<Result>) => {

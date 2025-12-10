@@ -51,8 +51,9 @@ def deleteReceiptSplit(request, receipt_id):
         splits.delete()
         return Response({
                 'message': 'Splits deleted successfully.',
-                'status': status.HTTP_204_NO_CONTENT
-            }, status=status.HTTP_204_NO_CONTENT)
+                'data': {},
+                'status': status.HTTP_200_OK
+            }, status=status.HTTP_200_OK)
     except Exception as e:
         return Response({
                 'message': 'Error while deleting Splits.',
