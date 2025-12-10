@@ -134,7 +134,7 @@ export default function MemberSplitSummarizeModal({
 				<View style={styles.modalContainer}>
 					<View style={styles.modalHeader}>
 						<View style={styles.headerContent}>
-							<Text style={styles.modalTitle}>@{member.nickname}</Text>
+							<Text style={styles.modalTitle}>{member.nickname}</Text>
 						</View>
 						<TouchableOpacity onPress={onClose} style={styles.closeButtonContainer}>
 							<X color={colors.textSecondary} size={24} />

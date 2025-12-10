@@ -228,9 +228,10 @@ export default function SplitCosts() {
 		setModalVisible(true);
 	};
 
-	const closeSplitModal = () => {
+	const closeSplitModal = async () => {
 		setModalVisible(false);
 		setSelectedProduct(null);
+		await fetchData();
 	};
 
 	const handleSaveSplit = async (splitMethod: SplitMethod, productSplitData: MemberSplit) => {
