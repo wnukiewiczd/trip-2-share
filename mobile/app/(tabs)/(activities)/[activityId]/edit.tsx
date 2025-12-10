@@ -10,7 +10,7 @@ import { createMember, deleteMember, updateMember } from "@shared/api/services/m
 import { Activity, ActivityRequest } from "@shared/api/types/activities";
 import { Member, MemberRequest } from "@shared/api/types/members";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, Calendar as CalendarIcon, Edit2, Trash2 } from "lucide-react-native";
+import { ArrowLeft, Calendar as CalendarIcon, Clock, Edit2, Trash2 } from "lucide-react-native";
 import React, { useState } from "react";
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
@@ -26,8 +26,10 @@ export default function EditActivity() {
 	const [isSaving, setIsSaving] = useState(false);
 
 	const [title, setTitle] = useState("");
-	const [date, setDate] = useState(new Date());
-	const [showDatePicker, setShowDatePicker] = useState(false);
+    const [date, setDate] = useState(new Date());
+    const [time, setTime] = useState(new Date());
+    const [showDatePicker, setShowDatePicker] = useState(false);
+    const [showTimePicker, setShowTimePicker] = useState(false);
 	const [editMemberModalVisible, setEditMemberModalVisible] = useState(false);
 	const [selectedMember, setSelectedMember] = useState<Member | null>(null);
 
@@ -48,8 +50,10 @@ export default function EditActivity() {
 
 			setActivity(activity);
 			setTitle(activity.title);
-			setDate(new Date(activity.date));
-		} catch (error) {
+            const activityDate = new Date(activity.date);
+            setDate(activityDate);
+            setTime(activityDate);
+        } catch (error) {
 			console.error("Error fetching activity:", error);
 			Toast.show({
 				type: "error",
@@ -97,14 +101,19 @@ export default function EditActivity() {
 		try {
 			setIsSaving(true);
 
-			const updateData: ActivityRequest = {
-				title: title.trim(),
-				date: date.toISOString(),
-				status: activity.status,
-				members_ids: activity.members.map((m) => m.id),
-			};
+            const combinedDateTime = new Date(date);
+            combinedDateTime.setHours(time.getHours());
+            combinedDateTime.setMinutes(time.getMinutes());
+            combinedDateTime.setSeconds(time.getSeconds());
 
-			await updateActivity(activityId as string, updateData);
+            const updateData: ActivityRequest = {
+                title: title.trim(),
+                date: combinedDateTime.toISOString(),
+                status: activity.status,
+                members_ids: activity.members.map((m) => m.id),
+            };
+
+            await updateActivity(activityId as string, updateData);
 
 			Toast.show({
 				type: "success",
@@ -227,22 +236,37 @@ export default function EditActivity() {
 		setMemberToDelete(null);
 	};
 
-	const onDateChange = (event: any, selectedDate?: Date) => {
-		setShowDatePicker(Platform.OS === "ios");
-		if (selectedDate) {
-			setDate(selectedDate);
-		}
-	};
+    const onDateChange = (event: any, selectedDate?: Date) => {
+        setShowDatePicker(Platform.OS === "ios");
+        if (selectedDate) {
+            setDate(selectedDate);
+        }
+    };
 
-	const formatDate = (date: Date) => {
-		return date.toLocaleDateString("pl-PL", {
-			year: "numeric",
-			month: "long",
-			day: "numeric",
-		});
-	};
+    const onTimeChange = (event: any, selectedTime?: Date) => {
+        setShowTimePicker(Platform.OS === "ios");
+        if (selectedTime) {
+            setTime(selectedTime);
+        }
+    };
 
-	if (isLoading) {
+    const formatDate = (date: Date) => {
+        return date.toLocaleDateString("pl-PL", {
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+        });
+    };
+
+    const formatTime = (time: Date) => {
+        return time.toLocaleTimeString("pl-PL", {
+            hour: "2-digit",
+            minute: "2-digit",
+        });
+    };
+
+
+    if (isLoading) {
 		return (
 			<View style={styles.loadingContainer}>
 				<ActivityIndicator size="large" color={colors.primary} />
@@ -294,16 +318,27 @@ export default function EditActivity() {
 					/>
 				</View>
 
-				<View style={styles.section}>
-					<Text style={styles.label}>Data</Text>
-					<TouchableOpacity style={styles.dateButton} onPress={() => setShowDatePicker(true)}>
-						<CalendarIcon size={20} color={colors.primary} />
-						<Text style={styles.dateText}>{formatDate(date)}</Text>
-					</TouchableOpacity>
-					{showDatePicker && (
-						<DateTimePicker value={date} mode="date" display={Platform.OS === "ios" ? "spinner" : "default"} onChange={onDateChange} />
-					)}
-				</View>
+                <View style={styles.section}>
+                    <Text style={styles.label}>Data</Text>
+                    <TouchableOpacity style={styles.dateButton} onPress={() => setShowDatePicker(true)}>
+                        <CalendarIcon size={20} color={colors.text} />
+                        <Text style={styles.dateText}>{formatDate(date)}</Text>
+                    </TouchableOpacity>
+                    {showDatePicker && (
+                        <DateTimePicker value={date} mode="date" display={Platform.OS === "ios" ? "spinner" : "default"} onChange={onDateChange} />
+                    )}
+                </View>
+
+                <View style={styles.section}>
+                    <Text style={styles.label}>Godzina</Text>
+                    <TouchableOpacity style={styles.dateButton} onPress={() => setShowTimePicker(true)}>
+                        <Clock size={20} color={colors.text} />
+                        <Text style={styles.dateText}>{formatTime(time)}</Text>
+                    </TouchableOpacity>
+                    {showTimePicker && (
+                        <DateTimePicker value={time} mode="time" display={Platform.OS === "ios" ? "spinner" : "default"} onChange={onTimeChange} is24Hour={true} />
+                    )}
+                </View>
 
 				<View style={styles.section}>
 					<View style={styles.membersHeader}>
