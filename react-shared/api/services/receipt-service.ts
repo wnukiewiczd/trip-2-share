@@ -1,13 +1,16 @@
 import BackendClient from "../clients/backend-client";
 import { Receipt, ReceiptRequest } from "../types/receipts";
 import { ApiEndpoints } from "../types/endpoints";
-import { fetchImageAsBlob, getFileNameFromUri } from "../utils/file";
+import { getFileNameFromUri } from "../utils/file";
 
 export async function extractReceiptData(imageUri: string) {
-	const blob = await fetchImageAsBlob(imageUri);
-
 	const formData = new FormData();
-	formData.append("receipt_image", blob, getFileNameFromUri(imageUri));
+
+	formData.append("receipt_image", {
+		uri: imageUri,
+		name: getFileNameFromUri(imageUri),
+		type: "image/jpeg",
+	} as any);
 
 	return BackendClient.post<Receipt>({
 		url: ApiEndpoints.OcrExtractReceipt,

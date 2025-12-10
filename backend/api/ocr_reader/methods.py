@@ -2,6 +2,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from .easy_ocr.easyocr import getReceiptDataUsingEasyOCR
 from .gemini.gemini import getReceiptDataUsingGemini
+from google.api_core.exceptions import ClientError
 
 def extractReceiptDataFromImageUsingEasyOCR(request):
     image = request.data.get('receipt_image')
@@ -50,9 +51,21 @@ def extractReceiptDataFromImageUsingGeminiAI(request):
                 'data': receiptData,
                 'status': status.HTTP_200_OK
             }, status=status.HTTP_200_OK)
+    except ClientError as e:
+        return Response({
+            'message': 'Problem podczas komunikacji z Gemini API.',
+            'data': {
+                'error_type': 'client_error',
+                'details': str(e),
+            },
+            'status': status.HTTP_502_BAD_GATEWAY
+        }, status=status.HTTP_502_BAD_GATEWAY)
     except Exception as e:
         return Response({
-                'message': 'Wystąpił problem podczas przetwarzania obrazu.',
-                'data': e,
-                'status': status.HTTP_500_INTERNAL_SERVER_ERROR
-            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            'message': 'Wystąpił problem podczas przetwarzania obrazu.',
+            'data': {
+                'error_type': e.__class__.__name__,
+                'details': str(e),
+            },
+            'status': status.HTTP_500_INTERNAL_SERVER_ERROR
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
