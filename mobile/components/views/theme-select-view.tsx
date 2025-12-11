@@ -1,92 +1,78 @@
+import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
-import { ThemeMode } from "@/theme/types";
+import { Sun, Moon, SunMoon } from "lucide-react-native";
 import { useTheme } from "@/theme/theme-provider";
-import { Moon, Sun } from "lucide-react-native";
+import { ThemeMode } from "@/theme/types";
 
-export default function ThemeSelectView() {
-	const { colors, themeMode, setThemeMode } = useTheme();
-
-	const ThemeOption = ({
-		label,
-		active,
-		icon,
-		onPress,
-	}: {
-		label: string;
-		active: boolean;
-		icon?: React.ReactNode;
-		onPress: () => void;
-	}) => {
-		const { colors } = useTheme();
-
-		return (
-			<TouchableOpacity
-				onPress={onPress}
-				style={[
-					styles.themeOption,
-					{
-						backgroundColor: active ? colors.primary : colors.background,
-						borderColor: colors.border,
-					},
-				]}
-			>
-				{icon}
-				<Text style={[styles.themeOptionText, { color: active ? "#FFFFFF" : colors.text }]}>{label}</Text>
-			</TouchableOpacity>
-		);
-	};
-
-	const themeOptions: { label: string; value: ThemeMode; icon?: React.ReactNode }[] = [
-		{
-			label: "Jasny",
-			value: "light",
-			icon: <Sun size={20} color={themeMode === "light" ? "#FFFFFF" : colors.text} style={styles.themeIcon} />,
-		},
-		{
-			label: "Automatyczny",
-			value: "auto",
-		},
-		{
-			label: "Ciemny",
-			value: "dark",
-			icon: <Moon size={20} color={themeMode === "dark" ? "#FFFFFF" : colors.text} style={styles.themeIcon} />,
-		},
-	];
-
-	return (
-		<View style={styles.themeOptions}>
-			{themeOptions.map((option) => (
-				<ThemeOption
-					key={option.value}
-					label={option.label}
-					icon={option.icon}
-					active={themeMode === option.value}
-					onPress={() => setThemeMode(option.value)}
-				/>
-			))}
-		</View>
-	);
+interface ThemeOption {
+    mode: ThemeMode;
+    icon: typeof Sun | typeof Moon | typeof SunMoon;
+    label: string;
 }
 
-const styles = StyleSheet.create({
-	themeOptions: {
-		flexDirection: "row",
-		gap: 12,
-	},
-	themeOption: {
-		flexDirection: "row",
-		alignItems: "center",
-		paddingVertical: 8,
-		paddingHorizontal: 16,
-		borderRadius: 8,
-		borderWidth: 1,
-		minWidth: 100,
-	},
-	themeIcon: {
-		marginRight: 8,
-	},
-	themeOptionText: {
-		fontSize: 16,
-		fontWeight: "500",
-	},
-});
+export default function ThemeSelectView() {
+    const { colors, themeMode, setThemeMode } = useTheme();
+    const styles = makeStyles(colors);
+
+    const themes: ThemeOption[] = [
+        { mode: "light", icon: Sun, label: "Jasny" },
+        { mode: "auto", icon: SunMoon, label: "Automatyczny" },
+        { mode: "dark", icon: Moon, label: "Ciemny" },
+    ];
+
+    return (
+        <View style={styles.container}>
+            <Text style={styles.label}>Motyw</Text>
+            <View style={styles.themeOptions}>
+                {themes.map(({ mode, icon: Icon }) => (
+                    <TouchableOpacity
+                        key={mode}
+                        style={[
+                            styles.themeOption,
+                            themeMode === mode && styles.themeOptionActive,
+                        ]}
+                        onPress={() => setThemeMode(mode)}
+                        activeOpacity={0.7}
+                    >
+                        <Icon
+                            size={24}
+                            color={themeMode === mode ? colors.primary : colors.secondary}
+                        />
+                    </TouchableOpacity>
+                ))}
+            </View>
+        </View>
+    );
+}
+
+const makeStyles = (colors: any) =>
+    StyleSheet.create({
+        container: {
+            marginBottom: 24,
+        },
+        label: {
+            fontSize: 16,
+            fontWeight: "500",
+            color: colors.text,
+            marginBottom: 12,
+        },
+        themeOptions: {
+            flexDirection: "row",
+            gap: 12,
+        },
+        themeOption: {
+            flex: 1,
+            aspectRatio: 1,
+            maxHeight: 80,
+            borderRadius: 12,
+            backgroundColor: colors.background,
+            borderWidth: 2,
+            borderColor: colors.border,
+            alignItems: "center",
+            justifyContent: "center",
+        },
+        themeOptionActive: {
+            borderColor: colors.primary,
+            backgroundColor: colors.primary + "10",
+        },
+    });

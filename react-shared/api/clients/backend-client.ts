@@ -74,11 +74,18 @@ async function handleReceivedFirebaseToken(response: AxiosResponse<Result<any>>)
 	);
 	if (comesFromFirebaseAuth) {
 		if (response.data?.data?.idToken) {
-			authStorage.saveToken(response.data.data.idToken);
+			await authStorage.saveToken(response.data.data.idToken);
 		}
 		if (response.data?.data?.refreshToken) {
-			authStorage.saveRefreshToken(response.data.data.refreshToken);
+			await authStorage.saveRefreshToken(response.data.data.refreshToken);
 		}
+        if (response.data?.data?.email) {
+            await authStorage.saveEmail(response.data.data.email);
+        }
+        // localId on backend is firebase id
+        if (response.data?.data?.localId) {
+            await authStorage.saveFirebaseId(response.data.data.localId);
+        }
 	}
 }
 
@@ -92,10 +99,10 @@ async function handleAuthError(error: AxiosError<Result>, originalRequest: Axios
 		const { idToken, refreshToken: newRefreshToken } = await refreshAuthToken(refreshToken);
 
 		if (idToken) {
-			authStorage.saveToken(idToken);
+			await authStorage.saveToken(idToken);
 		}
 		if (newRefreshToken) {
-			authStorage.saveRefreshToken(newRefreshToken);
+			await authStorage.saveRefreshToken(newRefreshToken);
 		}
 
 		if (idToken) {
