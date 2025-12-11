@@ -1,4 +1,4 @@
-from backend.models import Activity
+from backend.models import Activity, ActivityUser, Users
 from rest_framework.response import Response
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework import status
@@ -93,3 +93,53 @@ def updateActivity(activity_id, data):
                 'data': serializer.errors,
                 'status': status.HTTP_400_BAD_REQUEST
             }, status=status.HTTP_400_BAD_REQUEST) 
+
+
+def joinActivity(request):
+    activity_id = request.data.get('activity_id')
+    
+    if not activity_id:
+        return Response({
+            'message': 'Activity ID is missing.',
+            'status': status.HTTP_400_BAD_REQUEST
+        }, status=status.HTTP_400_BAD_REQUEST)
+
+    try:
+        activity_instance = Activity.objects.get(id=activity_id)
+    except Activity.DoesNotExist:
+        return Response({
+            'message': 'Activity not found or link is invalid.',
+            'status': status.HTTP_404_NOT_FOUND
+        }, status=status.HTTP_404_NOT_FOUND)
+
+    try:
+        firebase_user_uid = request.user.uid 
+    except AttributeError:
+        return Response({
+        'message': 'User authentication object is invalid (missing UID).',
+        'status': status.HTTP_401_UNAUTHORIZED
+    }, status=status.HTTP_401_UNAUTHORIZED)
+    
+    try:
+        user_instance = Users.objects.get(firebase_uid=firebase_user_uid)
+    except Users.DoesNotExist:
+        return Response({
+        'message': 'User authenticated but not mapped in database.',
+        'status': status.HTTP_404_NOT_FOUND
+    }, status=status.HTTP_404_NOT_FOUND)
+
+    if ActivityUser.objects.filter(activity=activity_instance, user=user_instance).exists():
+        return Response({
+            'message': 'You are already a member of this activity.',
+            'activity_id': activity_id,
+            'status': status.HTTP_409_CONFLICT
+        }, status=status.HTTP_409_CONFLICT)
+
+    ActivityUser.objects.create(activity=activity_instance, user=user_instance)
+
+    return Response({
+        'message': 'Successfully joined the activity.',
+        'activity_id': activity_id,
+        'activity_title': activity_instance.title,
+        'status': status.HTTP_200_OK
+    }, status=status.HTTP_200_OK)
