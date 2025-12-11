@@ -33,6 +33,11 @@ export default function LogoutButton() {
             await authStorage.clearCurrentUserCredentials();
             logOutAuth();
             router.replace("/login");
+            Toast.show({
+                type: "success",
+                text1: "Sukces",
+                text2: "Pomyślnie wylogowano!",
+            });
         }
     };
 

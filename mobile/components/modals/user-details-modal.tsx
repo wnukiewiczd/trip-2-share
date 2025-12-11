@@ -1,16 +1,12 @@
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity, Modal, ScrollView } from "react-native";
-import { X, User, Mail } from "lucide-react-native";
+import { X, User as UserIcon, Mail } from "lucide-react-native";
 import { useTheme } from "@/theme/theme-provider";
-
-interface UserData {
-    email: string | null;
-    firebase_uid: string | null;
-}
+import { User } from "@shared/api/types/users";
 
 interface UserDetailsModalProps {
     visible: boolean;
-    userData: UserData;
+    userData: User | null;
     onClose: () => void;
 }
 
@@ -43,7 +39,7 @@ export default function UserDetailsModal({
                     <ScrollView style={styles.content}>
                         <View style={styles.avatarContainer}>
                             <View style={[styles.avatar, { backgroundColor: colors.primary + "20" }]}>
-                                <User size={48} color={colors.primary} />
+                                <UserIcon size={48} color={colors.primary} />
                             </View>
                         </View>
 

@@ -1,21 +1,17 @@
 import React, { useState, useEffect } from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
-import { User } from "lucide-react-native";
+import { User as UserIcon } from "lucide-react-native";
 import { useTheme } from "@/theme/theme-provider";
 import UserDetailsModal from "@/components/modals/user-details-modal";
 import { authStorage } from "@shared/api/utils/auth-storage";
+import { User } from "@shared/api/types/users";
 import Toast from "react-native-toast-message";
-
-interface UserData {
-    email: string | null;
-    firebase_uid: string | null;
-}
 
 export default function UserCardView() {
     const { colors } = useTheme();
     const styles = makeStyles(colors);
     const [isModalVisible, setIsModalVisible] = useState(false);
-    const [userData, setUserData] = useState<UserData>({ email: null, firebase_uid: null });
+    const [userData, setUserData] = useState<User>({ email: null, firebase_uid: null });
 
     useEffect(() => {
         loadUserData();
@@ -44,7 +40,7 @@ export default function UserCardView() {
             >
                 <View style={styles.profileContainer}>
                     <View style={[styles.avatar, { backgroundColor: colors.primary + "20" }]}>
-                        <User size={24} color={colors.primary} />
+                        <UserIcon size={24} color={colors.primary} />
                     </View>
                     <View style={styles.profileInfo}>
                         <Text style={styles.profileEmail} numberOfLines={1}>
