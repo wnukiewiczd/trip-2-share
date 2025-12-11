@@ -69,8 +69,6 @@ export default function Activities() {
 
 			setIsJoinModalVisible(false);
 			router.push(`/(tabs)/(activities)/${activityId}`);
-
-			fetchActivities(true);
 		} catch (error: any) {
 			console.error("Błąd podczas dołączania:", error);
 

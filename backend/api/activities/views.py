@@ -5,11 +5,11 @@ from .methods import getActivities, createActivity, getActivity, deleteActivity,
 @api_view(['GET', 'POST'])
 def activities(request):
     if request.method == 'GET':
-        return getActivities()
+        return getActivities(request.user)
 
     elif request.method == 'POST':
         if request.user and request.user.is_authenticated:
-            return createActivity(request.data)
+            return createActivity(request.data, request.user)
         else:
             return Response({"detail": "Authentication credentials were not provided."}, status=401)
 
