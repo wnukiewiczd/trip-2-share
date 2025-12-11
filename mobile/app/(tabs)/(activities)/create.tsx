@@ -9,7 +9,7 @@ import { createMember } from "@shared/api/services/member-service";
 import { type ActivityRequest } from "@shared/api/types/activities";
 import { type Member } from "@shared/api/types/members";
 import { useRouter } from "expo-router";
-import { ArrowLeft, Calendar, Edit2, Trash2 } from "lucide-react-native";
+import { ArrowLeft, Calendar, Edit2, Trash2, Clock } from "lucide-react-native";
 import React, { useState } from "react";
 import { ActivityIndicator, FlatList, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
@@ -21,8 +21,10 @@ export default function CreateActivity() {
 
 	const [activityName, setActivityName] = useState("");
 	const [activityDate, setActivityDate] = useState(new Date());
-	const [showDatePicker, setShowDatePicker] = useState(false);
-	const [members, setMembers] = useState<Member[]>([]);
+    const [activityTime, setActivityTime] = useState(new Date());
+    const [showDatePicker, setShowDatePicker] = useState(false);
+    const [showTimePicker, setShowTimePicker] = useState(false);
+    const [members, setMembers] = useState<Member[]>([]);
 	const [editingMember, setEditingMember] = useState<Member | null>(null);
 	const [isCreating, setIsCreating] = useState(false);
 
@@ -120,13 +122,18 @@ export default function CreateActivity() {
 				}
 			}
 
-			const activityData: ActivityRequest = {
-				title: activityName.trim(),
-				date: activityDate.toISOString(),
-				members_ids: memberIds,
-			};
+            const combinedDateTime = new Date(activityDate);
+            combinedDateTime.setHours(activityTime.getHours());
+            combinedDateTime.setMinutes(activityTime.getMinutes());
+            combinedDateTime.setSeconds(activityTime.getSeconds());
 
-			const createdActivity = await createActivity(activityData);
+            const activityData: ActivityRequest = {
+                title: activityName.trim(),
+                date: combinedDateTime.toISOString(),
+                members_ids: memberIds,
+            };
+
+            const createdActivity = await createActivity(activityData);
 			Toast.show({
 				type: "success",
 				text1: "Sukces",
@@ -146,14 +153,21 @@ export default function CreateActivity() {
 		}
 	};
 
-	const onDateChange = (event: any, selectedDate?: Date) => {
-		setShowDatePicker(Platform.OS === "ios");
-		if (selectedDate) {
-			setActivityDate(selectedDate);
-		}
-	};
+    const onDateChange = (event: any, selectedDate?: Date) => {
+        setShowDatePicker(Platform.OS === "ios");
+        if (selectedDate) {
+            setActivityDate(selectedDate);
+        }
+    };
 
-	const isFormValid = activityName.trim() && members.length > 0;
+    const onTimeChange = (event: any, selectedTime?: Date) => {
+        setShowTimePicker(Platform.OS === "ios");
+        if (selectedTime) {
+            setActivityTime(selectedTime);
+        }
+    };
+
+    const isFormValid = activityName.trim() && members.length > 0;
 
 	const renderMember = ({ item }: { item: Member }) => (
 		<View style={styles.memberItem}>
@@ -227,7 +241,23 @@ export default function CreateActivity() {
 							onChange={onDateChange}
 						/>
 					)}
-				</View>
+
+                    <View style={styles.inputGroup}>
+                        <Text style={styles.label}>Godzina aktywności</Text>
+                        <TouchableOpacity style={styles.dateButton} onPress={() => setShowTimePicker(true)} disabled={isCreating}>
+                            <Clock size={20} color={colors.text} />
+                            <Text style={styles.dateText}>
+                                {activityTime.toLocaleTimeString("pl-PL", {
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                })}
+                            </Text>
+                        </TouchableOpacity>
+                        {showTimePicker && (
+                            <DateTimePicker value={activityTime} mode="time" display={Platform.OS === "ios" ? "spinner" : "default"} onChange={onTimeChange} is24Hour={true} />
+                        )}
+                    </View>
+                </View>
 
 				<View style={styles.card}>
 					<View style={styles.membersHeader}>
