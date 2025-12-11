@@ -3,14 +3,15 @@ from rest_framework.permissions import IsAuthenticated
 from .methods import getActivities, createActivity, getActivity, deleteActivity, updateActivity, joinActivity
 
 @api_view(['GET', 'POST'])
-@permission_classes([IsAuthenticated])
 def activities(request):
     if request.method == 'GET':
         return getActivities()
 
     elif request.method == 'POST':
-        return createActivity(request.data)
-    
+        if request.user and request.user.is_authenticated:
+            return createActivity(request.data)
+        else:
+            return Response({"detail": "Authentication credentials were not provided."}, status=401)
 
 @api_view(['GET', 'PUT', 'DELETE'])
 @permission_classes([IsAuthenticated])
