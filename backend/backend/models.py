@@ -56,14 +56,6 @@ class Users(models.Model):
     id = models.CharField(primary_key=True, default=uuid.uuid4, editable=False, max_length=36)
     email = models.EmailField(unique=True)
     firebase_uid = models.CharField(max_length=100, unique=True)
-    member = models.ForeignKey(
-        Member,
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        db_column='member_id',
-        related_name='users'
-    )
 
     class Meta:
         db_table = 'users'
@@ -102,4 +94,12 @@ class ReceiptPayer(models.Model):
 
     class Meta:
         db_table = 'receipts_payers'
+     
         
+class ActivityUser(models.Model):
+    id = models.CharField(primary_key=True, default=uuid.uuid4, editable=False, max_length=36)
+    activity = models.ForeignKey('Activity', on_delete=models.CASCADE)
+    user = models.ForeignKey('Users', on_delete=models.CASCADE)
+
+    class Meta:
+        db_table = 'activities_users'
