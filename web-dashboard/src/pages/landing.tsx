@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { ChevronRight } from "lucide-react";
-import { MOCK_ACTIVITY_ID } from "@/_mock/data";
 import ThemeSwitcher from "@/components/ui/theme-switcher";
 
 interface LandingProps {
@@ -27,10 +26,6 @@ export default function Landing({ onJoin }: LandingProps) {
 		}
 
 		onJoin(idToUse);
-	};
-
-	const fillMock = () => {
-		setInputValue(MOCK_ACTIVITY_ID);
 	};
 
 	return (
@@ -66,17 +61,12 @@ export default function Landing({ onJoin }: LandingProps) {
 
 					<button
 						type="submit"
-						className="w-full py-3 px-4 bg-primary hover:opacity-90 text-onPrimary font-semibold rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg shadow-primary/20"
+						className="w-full py-3 px-4 cursor-pointer bg-primary hover:opacity-90 text-onPrimary font-semibold rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg shadow-primary/20"
 					>
 						Zobacz aktywność
 						<ChevronRight className="w-5 h-5" />
 					</button>
 				</form>
-				<div className="text-center">
-					<button onClick={fillMock} className="text-xs text-primary underline">
-						Użyj ID demo
-					</button>
-				</div>
 			</div>
 		</div>
 	);

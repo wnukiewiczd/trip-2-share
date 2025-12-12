@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
-import type { Activity, Receipt } from "@/_mock/types";
-import { useNavigate } from "react-router-dom";
-import { MOCK_ACTIVITY } from "@/_mock/data";
+import { useState } from "react";
+import type { Receipt } from "@shared/api/types/receipts";
+import { useActivity, useActivityReceipts } from "@/hooks/use-activity";
 import Header from "./header";
 import ActivityPanel from "./activity-panel";
 import ReceiptsPanel from "./receipts-panel";
@@ -14,16 +13,37 @@ interface DashboardProps {
 }
 
 export default function Dashboard({ activityId, onExit }: DashboardProps) {
-	const navigate = useNavigate();
-
-	const [activity] = useState<Activity>(MOCK_ACTIVITY);
 	const [selectedReceipt, setSelectedReceipt] = useState<Receipt | null>(null);
 
-	useEffect(() => {
-		if (activityId !== MOCK_ACTIVITY.id) {
-			navigate("/");
-		}
-	}, [activityId, navigate]);
+	const { data: activity, isLoading: isLoadingActivity, error: activityError } = useActivity(activityId);
+	const { data: receipts = [], isLoading: isLoadingReceipts } = useActivityReceipts(activityId);
+
+	const isLoading = isLoadingActivity || isLoadingReceipts;
+
+	if (isLoading) {
+		return (
+			<div className="min-h-screen w-full bg-background flex items-center justify-center">
+				<div className="text-center">
+					<div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+					<p className="text-textSecondary">Ładowanie aktywności...</p>
+				</div>
+			</div>
+		);
+	}
+
+	if (activityError || !activity) {
+		return (
+			<div className="min-h-screen w-full bg-background flex items-center justify-center">
+				<div className="text-center">
+					<p className="font-bold text-error">Nie udało się załadować aktywności.</p>
+					<p className="font-semibold text-error mb-4">Podany identyfikator aktywności jest nieprawidłowy lub aktywność nie istnieje.</p>
+					<button onClick={onExit} className="px-4 py-2 bg-primary text-onPrimary rounded-lg hover:opacity-90 transition-opacity">
+						Wróć do strony głównej
+					</button>
+				</div>
+			</div>
+		);
+	}
 
 	return (
 		<div className="min-h-screen w-full bg-background flex flex-col lg:h-screen lg:overflow-hidden">
@@ -31,11 +51,11 @@ export default function Dashboard({ activityId, onExit }: DashboardProps) {
 
 			<main className="flex-1 p-4 lg:p-6 flex flex-col gap-6 lg:grid lg:grid-cols-12 lg:overflow-hidden">
 				<ActivityPanel activity={activity} />
-				<ReceiptsPanel activity={activity} setSelectedReceipt={setSelectedReceipt} />
-				<PaymentsPanel activity={activity} />
+				<ReceiptsPanel receipts={receipts} setSelectedReceipt={setSelectedReceipt} />
+				<PaymentsPanel payments={[]} members={activity.members} />
 			</main>
 
-			<Modals activity={activity} selectedReceipt={selectedReceipt} setSelectedReceipt={setSelectedReceipt} />
+			<Modals members={activity.members} selectedReceipt={selectedReceipt} setSelectedReceipt={setSelectedReceipt} />
 		</div>
 	);
 }

@@ -15,7 +15,6 @@ const axiosInstance = axios.create({
 axiosInstance.interceptors.request.use(
 	async (config) => {
 		if (!config.headers) config.headers = {} as any;
-		config.headers["ngrok-skip-browser-warning"] = "true";
 
 		const token = await storage.getItem(StorageKeys.USER_TOKEN_KEY);
 		if (token) {

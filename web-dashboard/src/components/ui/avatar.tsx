@@ -1,20 +1,20 @@
-import type { Participant } from "@/_mock/types";
+import type { Member } from "@shared/api/types/members";
 
 interface AvatarProps {
-	participant?: Participant;
+	member?: Member;
 	fallbackName?: string;
 	className?: string;
 	size?: "sm" | "md" | "lg";
 }
 
-export default function Avatar({ participant, fallbackName, className = "", size = "md" }: AvatarProps) {
+export default function Avatar({ member, fallbackName, className = "", size = "md" }: AvatarProps) {
 	let initials = "?";
 
-	if (participant) {
-		if (participant.firstName && participant.lastName) {
-			initials = `${participant.firstName[0]}${participant.lastName[0]}`.toUpperCase();
+	if (member) {
+		if (member.first_name && member.last_name) {
+			initials = `${member.first_name[0]}${member.last_name[0]}`.toUpperCase();
 		} else {
-			initials = participant.nickname[0].toUpperCase();
+			initials = member.nickname[0].toUpperCase();
 		}
 	} else if (fallbackName) {
 		initials = fallbackName[0].toUpperCase();
@@ -28,7 +28,7 @@ export default function Avatar({ participant, fallbackName, className = "", size
 
 	return (
 		<div
-			className={`${sizeClasses[size]} rounded-full bg-gradient-to-br from-primary to-emerald-600 flex items-center justify-center text-onPrimary font-bold shadow-sm ${className}`}
+			className={`${sizeClasses[size]} rounded-full bg-linear-to-br from-primary to-emerald-600 flex items-center justify-center text-onPrimary font-bold shadow-sm ${className}`}
 		>
 			{initials}
 		</div>

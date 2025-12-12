@@ -1,18 +1,13 @@
-import type { Activity, Receipt } from "@/_mock/types";
+import type { Receipt } from "@shared/api/types/receipts";
+import type { Member } from "@shared/api/types/members";
 import ReceiptModal from "@/components/modals/receipt-modal";
 
 interface ModalsProps {
 	selectedReceipt: Receipt | null;
-	activity: Activity;
+	members: Member[];
 	setSelectedReceipt: (receipt: Receipt | null) => void;
 }
 
-export default function Modals({ selectedReceipt, activity, setSelectedReceipt }: ModalsProps) {
-	return (
-		<>
-			{selectedReceipt && (
-				<ReceiptModal receipt={selectedReceipt} participants={activity.participants} onClose={() => setSelectedReceipt(null)} />
-			)}
-		</>
-	);
+export default function Modals({ selectedReceipt, members, setSelectedReceipt }: ModalsProps) {
+	return <>{selectedReceipt && <ReceiptModal receipt={selectedReceipt} members={members} onClose={() => setSelectedReceipt(null)} />}</>;
 }

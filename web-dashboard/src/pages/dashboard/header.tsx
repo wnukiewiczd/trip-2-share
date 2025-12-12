@@ -6,7 +6,7 @@ interface HeaderProps {
 
 export default function Header({ onExit }: HeaderProps) {
 	return (
-		<header className="h-16 border-b border-border bg-background/95 backdrop-blur-md px-4 md:px-6 flex items-center justify-between shrink-0 z-30 sticky top-0 lg:relative">
+		<header className="h-16 border-b border-border bg-background/95 backdrop-blur-md md:py-10 px-4 md:px-6 flex items-center justify-between shrink-0 z-30 sticky top-0 lg:relative">
 			<div onClick={onExit} className="flex items-center gap-3 cursor-pointer hover:opacity-80 transition-opacity">
 				<img src="/playstore_notext.png" alt="Trip2Share" className="w-12 h-12" />
 				<span className="font-bold text-lg text-text hidden sm:block">Trip2Share</span>
