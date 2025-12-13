@@ -20,7 +20,6 @@ export default function Settings() {
                 <UserCardView />
                 <ThemeSelectView />
                 <LogoutButton />
-                <Text style={styles.versionText}>Wersja 1.0.0</Text>
             </View>
         </ScrollView>
     );
@@ -49,11 +48,5 @@ const makeStyles = (colors: any) =>
         },
         content: {
             padding: 20,
-        },
-        versionText: {
-            textAlign: "center",
-            marginTop: 16,
-            fontSize: 14,
-            color: colors.textSecondary,
         },
     });

@@ -6,7 +6,7 @@ import { User } from "@shared/api/types/users";
 
 interface UserDetailsModalProps {
     visible: boolean;
-    userData: User | null;
+    userData: User | undefined;
     onClose: () => void;
 }
 

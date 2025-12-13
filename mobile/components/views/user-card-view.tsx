@@ -11,7 +11,7 @@ export default function UserCardView() {
     const { colors } = useTheme();
     const styles = makeStyles(colors);
     const [isModalVisible, setIsModalVisible] = useState(false);
-    const [userData, setUserData] = useState<User>({ email: null, firebase_uid: null });
+    const [userData, setUserData] = useState<User>();
 
     useEffect(() => {
         loadUserData();
@@ -21,7 +21,9 @@ export default function UserCardView() {
         try {
             const email = await authStorage.getEmail();
             const firebase_uid = await authStorage.getFirebaseId();
-            setUserData({ email, firebase_uid });
+            if (email && firebase_uid) {
+                setUserData({ email, firebase_uid });
+            }
         } catch (error) {
             Toast.show({
                 type: "error",
@@ -44,7 +46,7 @@ export default function UserCardView() {
                     </View>
                     <View style={styles.profileInfo}>
                         <Text style={styles.profileEmail} numberOfLines={1}>
-                            {userData.email || "Brak danych"}
+                            {userData?.email || "Brak danych"}
                         </Text>
                     </View>
                 </View>
