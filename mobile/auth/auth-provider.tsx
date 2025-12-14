@@ -31,7 +31,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 			const hasTokens = !!idToken && !!refreshToken;
 
 			if (!hasTokens) {
-				authStorage.clearCurrentUserCredentials();
+				await authStorage.clearCurrentUserCredentials();
 			}
 
 			setIsLoggedIn(hasTokens);
