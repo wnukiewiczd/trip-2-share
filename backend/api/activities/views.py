@@ -1,6 +1,9 @@
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
-from .methods import getActivities, createActivity, getActivity, deleteActivity, updateActivity, joinActivity
+from rest_framework.response import Response
+from rest_framework import status
+from .methods import getActivities, createActivity, getActivity, deleteActivity, updateActivity, performActivityJoin
+
 
 @api_view(['GET', 'POST'])
 def activities(request):
@@ -11,7 +14,12 @@ def activities(request):
         if request.user and request.user.is_authenticated:
             return createActivity(request.data, request.user)
         else:
-            return Response({"detail": "Authentication credentials were not provided."}, status=401)
+            return Response({
+                "message": "Authentication credentials were not provided.",
+                "data": {},
+                "status": status.HTTP_401_UNAUTHORIZED
+            }, status=status.HTTP_401_UNAUTHORIZED)
+
 
 @api_view(['GET', 'PUT', 'DELETE'])
 @permission_classes([IsAuthenticated])
@@ -28,5 +36,5 @@ def activity(request, activity_id):
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
-def join_activity(request):
-    return joinActivity(request)
+def activityJoin(request):
+    return performActivityJoin(request.data, request.user)

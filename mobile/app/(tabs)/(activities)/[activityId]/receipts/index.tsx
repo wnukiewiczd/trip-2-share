@@ -119,7 +119,7 @@ export default function ReceiptList() {
 		);
 	}
 
-	const linkToShare = activityId ? `${WEB_BASE_URL}/${activityId}` : "";
+	const activityShareLink = activityId ? `${WEB_BASE_URL}/${activityId}` : "";
 
 	return (
 		<View style={styles.container}>
@@ -180,7 +180,7 @@ export default function ReceiptList() {
 				visible={isShareModalVisible}
 				onClose={() => setIsShareModalVisible(false)}
 				activityTitle={activity?.title || "Aktywność"}
-				linkToShare={linkToShare}
+				linkToShare={activityShareLink}
 			/>
 		</View>
 	);

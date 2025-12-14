@@ -32,11 +32,11 @@ export default function JoinActivityModal({ visible, onClose, onJoin, isLoading,
 					</View>
 
 					<Text style={styles.title}>Dołącz do aktywności</Text>
-					<Text style={styles.message}>Wklej pełny link do aktywności udostępniony przez innego użytkownika.</Text>
+					<Text style={styles.message}>Wklej link do aktywności</Text>
 
 					<TextInput
 						style={styles.linkInput}
-						placeholder="Wklej link udostępniania..."
+						placeholder="Wklej link do aktywności..."
 						placeholderTextColor={colors.secondary}
 						value={link}
 						onChangeText={setLink}

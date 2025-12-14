@@ -35,7 +35,7 @@ export async function deleteActivity(activityId: string) {
 }
 
 export async function joinActivity(activityId: string) {
-	return BackendClient.post<{ activity_id: string; activity_title: string }>({
+	return BackendClient.post<Pick<Activity, "id" | "title">>({
 		url: ApiEndpoints.Activities + "join/",
 		data: {
 			activity_id: activityId,
