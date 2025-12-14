@@ -6,7 +6,7 @@ from .config import auth, FIREBASE_API_KEY
 from backend.models import Users
 from firebase_admin import auth as admin_auth
 import re
-from django.http import HttpResponseRedirect
+from django.http import HttpResponseRedirect, HttpResponse
 import os
 import logging
 
@@ -445,27 +445,15 @@ def passwordResetUser(request):
                 "data": None
             }, status=status.HTTP_404_NOT_FOUND)
     
-        
         try:
-            from firebase_admin import auth as admin_auth
-            import requests
-            action_code_settings = admin_auth.ActionCodeSettings(
-                url="http://localhost:8081/reset-password", 
-                handle_code_in_app=True
-            )
-            
-            reset_link = admin_auth.generate_password_reset_link(
-                email,
-                action_code_settings
-            )
-            
-            oob_code = _extract_oob_code_from_url(reset_link)
-            
             url = f"https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key={FIREBASE_API_KEY}"
+            
+            ngrok_url = "https://nonharmoniously-indusial-tristian.ngrok-free.dev"
             
             payload = {
                 "requestType": "PASSWORD_RESET",
-                "email": email
+                "email": email,
+                "continueUrl": ngrok_url
             }
             
             response = requests.post(url, json=payload, timeout=10)
@@ -483,23 +471,17 @@ def passwordResetUser(request):
             return Response({
                 "status": status.HTTP_200_OK,
                 "message": "Email do resetowania hasła został wysłany.",
-                "data": {
-                    "oobCode": oob_code
-                }
+                "data": None
             }, status=status.HTTP_200_OK)
             
         except Exception as e:
-            import traceback
-            
             return Response({
                 "status": status.HTTP_500_INTERNAL_SERVER_ERROR,
-                "message": f"Błąd wysyłania emaila: {str(e)}",
+                "message": f"Błąd połączenia: {str(e)}",
                 "data": None
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
     
     except Exception as e:
-        import traceback
-        
         return Response({
             "status": status.HTTP_500_INTERNAL_SERVER_ERROR,
             "message": f"Błąd: {str(e)}",
@@ -799,34 +781,41 @@ def signInUserWithAuthorizationCode(request):
         )
 
 
-def handleEmailVerificationLanding(request):
+def handleVerificationLanding(request):
     mode = request.GET.get('mode')
     oob_code = request.GET.get('oobCode')
     api_key = os.getenv('FIREBASE_API_KEY')
 
-    EXPO_SERVER_URL = "192.168.1.86:8081" # do usuniecia w produkcji
-    deep_link = f"exp://{EXPO_SERVER_URL}/--/login?verified=true" # do usuniecia w produkcji
-    
-    # deep_link = f"{APP_SCHEME}://login?verified=true" # do odkomentowania w produkcji
-    
+    EXPO_SERVER_URL = "192.168.1.86:8081" 
+
     if mode == 'verifyEmail' and oob_code:
+        deep_link = f"exp://{EXPO_SERVER_URL}/--/login?verified=true"
+        # PROD: deep_link = f"{APP_SCHEME}://login?verified=true"
+
         try:
             url = f"https://identitytoolkit.googleapis.com/v1/accounts:update?key={api_key}"
             payload = {"oobCode": oob_code}
             
             response = requests.post(url, json=payload, timeout=10)
             
-            data = response.json()
-            verified_email = data.get("email")
+            if response.status_code == 200:
+                data = response.json()
+                verified_email = data.get("email")
                 
-            if verified_email:
-                Users.objects.filter(email=verified_email).update(verified=True)
+                if verified_email:
+                    Users.objects.filter(email=verified_email).update(verified=True)
                 
-            return HttpResponseRedirect(deep_link)
+                return HttpResponseRedirect(deep_link)
+            else:
+                return HttpResponse("Błąd weryfikacji linku.", status=400)
 
         except Exception as e:
             return HttpResponse(f"Wystąpił błąd serwera: {str(e)}", status=500)
-            
-    return HttpResponse("Nieprawidłowe żądanie.", status=400)
 
-    
+    elif mode == 'resetPassword' and oob_code:
+        deep_link = f"exp://{EXPO_SERVER_URL}/--/reset-password?oobCode={oob_code}"
+        # PROD: deep_link = f"{APP_SCHEME}://reset-password?oobCode={oob_code}"
+        
+        return HttpResponseRedirect(deep_link)
+
+    return HttpResponse("Nieprawidłowe żądanie.", status=400)
