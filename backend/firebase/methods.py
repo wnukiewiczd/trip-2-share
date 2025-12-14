@@ -350,21 +350,29 @@ def resendVerificationEmail(request):
             )
         
         try:
-            action_code_settings = admin_auth.ActionCodeSettings(
-                url="https://nonharmoniously-indusial-tristian.ngrok-free.dev",
-                handle_code_in_app=True
-            )
+            if not user.firebase_uid:
+                 return Response({"status": status.HTTP_500_INTERNAL_SERVER_ERROR, "message": "Brak firebase_uid w bazie.", "data": None}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+            custom_token = admin_auth.create_custom_token(user.firebase_uid)
+            custom_token_str = custom_token.decode('utf-8') if isinstance(custom_token, bytes) else custom_token
+
+            exchange_url = f"https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key={FIREBASE_API_KEY}"
+            exchange_payload = {
+                "token": custom_token_str,
+                "returnSecureToken": True
+            }
+            exchange_response = requests.post(exchange_url, json=exchange_payload, timeout=10)
             
-            verification_link = admin_auth.generate_email_verification_link(
-                email,
-                action_code_settings
-            )
+            if exchange_response.status_code != 200:
+                 return Response({"status": status.HTTP_500_INTERNAL_SERVER_ERROR, "message": f"Błąd autoryzacji technicznej: {exchange_response.text}", "data": None}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
             
+            id_token = exchange_response.json().get("idToken")
+
             url = f"https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key={FIREBASE_API_KEY}"
             
             payload = {
                 "requestType": "VERIFY_EMAIL",
-                "email": email,
+                "idToken": id_token,
                 "continueUrl": "https://nonharmoniously-indusial-tristian.ngrok-free.dev" 
             }
 
@@ -373,8 +381,10 @@ def resendVerificationEmail(request):
             if response.status_code != 200:
                 error_data = response.json()
                 error_msg = error_data.get("error", {}).get("message", "Nieznany błąd")
+                
                 if "TOO_MANY_ATTEMPTS" in error_msg:
-                     return Response({"status": status.HTTP_429_TOO_MANY_REQUESTS, "message": "Przed kolejnym wysłaniem maila musisz chwilę odczekać. Spróbuj ponownie za kilka minut.", "data": None}, status=status.HTTP_429_TOO_MANY_REQUESTS)
+                      return Response({"status": status.HTTP_429_TOO_MANY_REQUESTS, "message": "Przed kolejnym wysłaniem maila musisz chwilę odczekać. Spróbuj ponownie za kilka minut.", "data": None}, status=status.HTTP_429_TOO_MANY_REQUESTS)
+                
                 return Response({"status": status.HTTP_400_BAD_REQUEST, "message": f"Błąd Firebase: {error_msg}", "data": None}, status=status.HTTP_400_BAD_REQUEST)
             
             return Response(
@@ -388,31 +398,10 @@ def resendVerificationEmail(request):
             
         except Exception as e:
             error_str = str(e)
-            
-            if "No user record found" in error_str:
-                return Response(
-                    {
-                        "status": status.HTTP_404_NOT_FOUND,
-                        "message": "Użytkownik nie znaleziony w Firebase.",
-                        "data": None
-                    },
-                    status=status.HTTP_404_NOT_FOUND
-                )
-            
-            if "TOO_MANY_ATTEMPTS" in error_str or "TOO_MANY_ATTEMPTS_TRY_LATER" in error_str:
-                return Response(
-                    {
-                        "status": status.HTTP_429_TOO_MANY_REQUESTS,
-                        "message": "Przed kolejnym wysłaniem maila musisz chwilę odczekać. Spróbuj ponownie za minutę.",
-                        "data": None
-                    },
-                    status=status.HTTP_429_TOO_MANY_REQUESTS
-                )
-            
             return Response(
                 {
                     "status": status.HTTP_500_INTERNAL_SERVER_ERROR,
-                    "message": f"Błąd wysyłania emaila: {error_str}",
+                    "message": f"Błąd operacji: {error_str}",
                     "data": None
                 },
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
