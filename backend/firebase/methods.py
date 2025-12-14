@@ -17,6 +17,8 @@ CLIENT_ID = os.getenv('FIREBASE_CLIENT_ID')
 CLIENT_SECRET = os.getenv('FIREBASE_CLIENT_SECRET')
 PRODUCTION_URL = os.getenv('PRODUCTION_URL')
 
+APP_SCHEME = "trip2share"
+
 def fbError(e):
     try:
         payload = e.args[1]
@@ -42,8 +44,7 @@ def signUpUser(request):
             status=status.HTTP_400_BAD_REQUEST
         )
 
-    existing_user = Users.objects.get(email=email)
-    if not existing_user:
+    if Users.objects.filter(email=email).exists():
         return Response(
             {
                 "status": status.HTTP_409_CONFLICT,
@@ -154,6 +155,21 @@ def signInUser(request):
                 "data": None
             },
             status=status.HTTP_400_BAD_REQUEST
+        )
+
+    user_db = Users.objects.filter(email=email).first()
+    
+    if user_db and not user_db.verified:
+        return Response(
+            {
+                "status": status.HTTP_403_FORBIDDEN,
+                "message": "Konto nie jest zweryfikowane. Sprawdź email.",
+                "data": {
+                    "requiresVerification": True,
+                    "email": email
+                }
+            },
+            status=status.HTTP_403_FORBIDDEN
         )
 
     try:
@@ -267,7 +283,7 @@ def verifyEmailFromCode(request):
                 return Response(
                     {
                         "status": status.HTTP_400_BAD_REQUEST,
-                        "message": "Kod weryfikacyjny już został użyty. Jeśli potrzebujesz nowego kodu, poproś o ponowne wysłanie emaila.",
+                        "message": "Kod weryfikacyjny już został użyty lub wygasł.",
                         "data": None
                     },
                     status=status.HTTP_400_BAD_REQUEST
@@ -282,11 +298,17 @@ def verifyEmailFromCode(request):
                 status=status.HTTP_400_BAD_REQUEST
             )
         
+        response_data = response.json()
+        verified_email = response_data.get("email")
+
+        if verified_email:
+            Users.objects.filter(email=verified_email).update(verified=True)
+        
         return Response(
             {
                 "status": status.HTTP_200_OK,
                 "message": "Email został pomyślnie zweryfikowany! Teraz możesz się zalogować.",
-                "data": response.json()
+                "data": response_data
             },
             status=status.HTTP_200_OK
         )
@@ -328,10 +350,8 @@ def resendVerificationEmail(request):
             )
         
         try:
-            firebase_user = admin_auth.get_user_by_email(email)
-            
             action_code_settings = admin_auth.ActionCodeSettings(
-                url="http://localhost:8081/?mode=verifyEmail",
+                url="https://nonharmoniously-indusial-tristian.ngrok-free.dev",
                 handle_code_in_app=True
             )
             
@@ -345,32 +365,17 @@ def resendVerificationEmail(request):
             payload = {
                 "requestType": "VERIFY_EMAIL",
                 "email": email,
+                "continueUrl": "https://nonharmoniously-indusial-tristian.ngrok-free.dev" 
             }
-            
+
             response = requests.post(url, json=payload, timeout=10)
             
             if response.status_code != 200:
                 error_data = response.json()
                 error_msg = error_data.get("error", {}).get("message", "Nieznany błąd")
-                
-                if "TOO_MANY_ATTEMPTS" in error_msg or "TOO_MANY_ATTEMPTS_TRY_LATER" in error_msg:
-                    return Response(
-                        {
-                            "status": status.HTTP_429_TOO_MANY_REQUESTS,
-                            "message": "Przed kolejnym wysłaniem maila musisz chwilę odczekać. Spróbuj ponownie za kilka minut.",
-                            "data": None
-                        },
-                        status=status.HTTP_429_TOO_MANY_REQUESTS
-                    )
-                
-                return Response(
-                    {
-                        "status": status.HTTP_400_BAD_REQUEST,
-                        "message": f"Błąd Firebase: {error_msg}",
-                        "data": None
-                    },
-                    status=status.HTTP_400_BAD_REQUEST
-                )
+                if "TOO_MANY_ATTEMPTS" in error_msg:
+                     return Response({"status": status.HTTP_429_TOO_MANY_REQUESTS, "message": "Przed kolejnym wysłaniem maila musisz chwilę odczekać. Spróbuj ponownie za kilka minut.", "data": None}, status=status.HTTP_429_TOO_MANY_REQUESTS)
+                return Response({"status": status.HTTP_400_BAD_REQUEST, "message": f"Błąd Firebase: {error_msg}", "data": None}, status=status.HTTP_400_BAD_REQUEST)
             
             return Response(
                 {
@@ -769,10 +774,15 @@ def signInUserWithAuthorizationCode(request):
 
         user, created = Users.objects.get_or_create(
             firebase_uid=fb_uid,
-            defaults={"email": email},
+            defaults={
+                "email": email,
+                "verified": True
+            },
         )
         if not created:
             user.email = email
+            if not user.verified:
+                user.verified = True
             user.save()
 
         return Response(
@@ -798,3 +808,36 @@ def signInUserWithAuthorizationCode(request):
             },
             status=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
+
+
+def handleEmailVerificationLanding(request):
+    mode = request.GET.get('mode')
+    oob_code = request.GET.get('oobCode')
+    api_key = os.getenv('FIREBASE_API_KEY')
+
+    EXPO_SERVER_URL = "192.168.1.86:8081" # do usuniecia w produkcji
+    deep_link = f"exp://{EXPO_SERVER_URL}/--/login?verified=true" # do usuniecia w produkcji
+    
+    # deep_link = f"{APP_SCHEME}://login?verified=true" # do odkomentowania w produkcji
+    
+    if mode == 'verifyEmail' and oob_code:
+        try:
+            url = f"https://identitytoolkit.googleapis.com/v1/accounts:update?key={api_key}"
+            payload = {"oobCode": oob_code}
+            
+            response = requests.post(url, json=payload, timeout=10)
+            
+            data = response.json()
+            verified_email = data.get("email")
+                
+            if verified_email:
+                Users.objects.filter(email=verified_email).update(verified=True)
+                
+            return HttpResponseRedirect(deep_link)
+
+        except Exception as e:
+            return HttpResponse(f"Wystąpił błąd serwera: {str(e)}", status=500)
+            
+    return HttpResponse("Nieprawidłowe żądanie.", status=400)
+
+    
