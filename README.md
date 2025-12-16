@@ -17,4 +17,4 @@ Aplikacja dostępna jest w dwóch wersjach:
 
 **Wersja mobilna:** Wymaga rejestracji i utworzenia konta użytkownika.
 
-**Wersja webowa:** Można z niej korzystać bez rejestracji, używając specjalnego linku udostępnionego przez organizatora. Użytkownicy mogą również zalogować się na swoje konto w wersji webowej.
+**Wersja webowa:** Można z niej korzystać bez rejestracji, używając specjalnego linku udostępnionego przez organizatora.
