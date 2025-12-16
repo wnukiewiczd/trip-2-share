@@ -1,6 +1,7 @@
 from rest_framework import serializers
-from backend.models import Activity, Member, ActivityMember
+from backend.models import Activity, Member, ActivityMember, ActivityUser
 from api.members.serializers import MemberSerializer
+from backend.models import Users 
 
 class ActivitySerializer(serializers.ModelSerializer):
     members_ids = serializers.PrimaryKeyRelatedField(
@@ -24,9 +25,16 @@ class ActivitySerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         members = validated_data.pop("members", [])
+        creator_user_instance = validated_data.pop("creator", None) 
+        
         activity = Activity.objects.create(**validated_data)
+        
         for member in members:
             ActivityMember.objects.create(activity=activity, member=member)
+            
+        if creator_user_instance:
+            ActivityUser.objects.create(activity=activity, user=creator_user_instance)
+            
         return activity
 
     def update(self, instance, validated_data):

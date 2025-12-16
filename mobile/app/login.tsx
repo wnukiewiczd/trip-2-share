@@ -1,7 +1,8 @@
+import { useAuth } from "@/auth/auth-provider";
 import GoogleButton from "@/components/buttons/google-button";
-import { useGoogleAuth } from "@shared/hooks/useGoogleAuth.native";
 import { useTheme } from "@/theme/theme-provider";
 import { signInWithEmailAndPassword } from "@shared/api/services/firebase-service";
+import { useGoogleAuth } from "@shared/hooks/useGoogleAuth.native";
 import { useRouter } from "expo-router";
 import { Eye, EyeOff } from "lucide-react-native";
 import React, { useState } from "react";
@@ -18,7 +19,6 @@ import {
 	View,
 } from "react-native";
 import Toast from "react-native-toast-message";
-import { useAuth } from "@/auth/auth-provider";
 
 export default function Login() {
 	const router = useRouter();
@@ -49,8 +49,6 @@ export default function Login() {
 				password: password,
 			});
 
-			logInAuth();
-
 			Toast.show({
 				type: "success",
 				text1: "Sukces",
@@ -58,6 +56,7 @@ export default function Login() {
 			});
 
 			setTimeout(() => {
+				logInAuth();
 				router.push("/(tabs)");
 			}, 500);
 		} catch (error: unknown) {
@@ -125,8 +124,6 @@ export default function Login() {
 		try {
 			await googleSignIn();
 
-			logInAuth();
-
 			Toast.show({
 				type: "success",
 				text1: "Zalogowano!",
@@ -134,6 +131,7 @@ export default function Login() {
 			});
 
 			setTimeout(() => {
+				logInAuth();
 				router.push("/(tabs)");
 			}, 500);
 		} catch (error) {
