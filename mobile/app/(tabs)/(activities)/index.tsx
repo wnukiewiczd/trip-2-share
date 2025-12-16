@@ -1,12 +1,12 @@
-import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, RefreshControl } from "react-native";
-import { useRouter, useFocusEffect } from "expo-router";
-import { Plus, Users, Calendar, ChevronRight } from "lucide-react-native";
-import Toast from "react-native-toast-message";
+import JoinActivityModal from "@/components/modals/join-activity-modal";
 import { useTheme } from "@/theme/theme-provider";
-import { getActivities } from "@shared/api/services/activity-service";
+import { getActivities, joinActivity } from "@shared/api/services/activity-service";
 import { Activity } from "@shared/api/types/activities";
-
+import { useFocusEffect, useRouter } from "expo-router";
+import { Calendar, ChevronRight, Plus, Users } from "lucide-react-native";
+import React, { useState } from "react";
+import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import Toast from "react-native-toast-message";
 
 export default function Activities() {
 	const router = useRouter();
@@ -16,6 +16,15 @@ export default function Activities() {
 	const [activities, setActivities] = useState<Activity[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [refreshing, setRefreshing] = useState(false);
+	const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+	const [isJoinModalVisible, setIsJoinModalVisible] = useState(false);
+	const [joinLoading, setJoinLoading] = useState(false);
+	const [joinError, setJoinError] = useState<string | null>(null);
+
+	const handleFabPress = () => {
+		setIsMenuOpen(!isMenuOpen);
+	};
 
 	const fetchActivities = async (isRefreshing = false) => {
 		try {
@@ -36,10 +45,44 @@ export default function Activities() {
 		}
 	};
 
+	const handleJoinActivity = async (link: string) => {
+		setJoinLoading(true);
+		setJoinError(null);
+
+		const segments = link.split("/");
+		const activityId = segments.pop();
+
+		if (!activityId || activityId.length !== 36) {
+			setJoinError("Link jest nieprawidłowy. Upewnij się, że zawiera ID aktywności.");
+			setJoinLoading(false);
+			return;
+		}
+
+		try {
+			const response = await joinActivity(activityId);
+
+			Toast.show({
+				type: "success",
+				text1: "Sukces",
+				text2: `Dołączono do aktywności: ${response.activity_title}`,
+			});
+
+			setIsJoinModalVisible(false);
+			router.push(`/(tabs)/(activities)/${activityId}`);
+		} catch (error: any) {
+			console.error("Błąd podczas dołączania:", error);
+
+			const errorMessage = error?.response?.data?.message || "Nie udało się dołączyć do aktywności. Sprawdź link.";
+			setJoinError(errorMessage);
+		} finally {
+			setJoinLoading(false);
+		}
+	};
+
 	useFocusEffect(
 		React.useCallback(() => {
 			fetchActivities();
-		}, []),
+		}, [])
 	);
 
 	const onRefresh = () => {
@@ -128,9 +171,57 @@ export default function Activities() {
 				</View>
 			)}
 
-			<TouchableOpacity style={styles.fab} onPress={() => router.push("/(tabs)/(activities)/create")} activeOpacity={0.8}>
+			{isMenuOpen && (
+				<View style={styles.fabSubMenuContainer}>
+					<TouchableOpacity
+						style={styles.fabOptionCard}
+						onPress={() => {
+							setIsMenuOpen(false);
+							setIsJoinModalVisible(true);
+						}}
+						activeOpacity={0.8}
+					>
+						<View style={styles.fabOptionIcon}>
+							<Users color={colors.primary} size={28} />
+						</View>
+						<View style={styles.fabOptionTextContainer}>
+							<Text style={styles.fabOptionTitle}>Dołącz do istniejącej</Text>
+							<Text style={styles.fabOptionDescription}>Wprowadź link i dołącz</Text>
+						</View>
+					</TouchableOpacity>
+					<TouchableOpacity
+						style={[styles.fabOptionCard, { marginTop: 16 }]}
+						onPress={() => {
+							setIsMenuOpen(false);
+							router.push("/(tabs)/(activities)/create");
+						}}
+						activeOpacity={0.8}
+					>
+						<View style={styles.fabOptionIcon}>
+							<Plus color={colors.primary} size={28} />
+						</View>
+						<View style={styles.fabOptionTextContainer}>
+							<Text style={styles.fabOptionTitle}>Utwórz nową aktywność</Text>
+							<Text style={styles.fabOptionDescription}>Rozpocznij nowe rozliczenie</Text>
+						</View>
+					</TouchableOpacity>
+				</View>
+			)}
+			<TouchableOpacity style={styles.fab} onPress={handleFabPress} activeOpacity={0.8}>
 				<Plus color={colors.onPrimary} size={24} />
 			</TouchableOpacity>
+
+			<JoinActivityModal
+				visible={isJoinModalVisible}
+				onClose={() => {
+					setIsJoinModalVisible(false);
+					setJoinError(null);
+					setJoinLoading(false);
+				}}
+				onJoin={handleJoinActivity}
+				isLoading={joinLoading}
+				error={joinError}
+			/>
 		</View>
 	);
 }
@@ -250,5 +341,74 @@ const makeStyles = (colors: any) =>
 			color: colors.onPrimary,
 			fontSize: 16,
 			fontWeight: "600",
+		},
+
+		fabSubMenu: {
+			position: "absolute",
+			right: 24,
+			bottom: 90,
+			backgroundColor: colors.surface,
+			borderRadius: 12,
+			padding: 8,
+			elevation: 6,
+			shadowColor: "#000",
+			shadowOffset: { width: 0, height: 3 },
+			shadowOpacity: 0.3,
+			shadowRadius: 4.65,
+			width: 250,
+		},
+		subMenuButton: {
+			paddingVertical: 12,
+			paddingHorizontal: 16,
+			borderRadius: 8,
+		},
+		subMenuText: {
+			color: colors.text,
+			fontSize: 16,
+			fontWeight: "500",
+		},
+
+		fabSubMenuContainer: {
+			position: "absolute",
+			right: 24,
+			bottom: 90,
+			width: 280,
+			zIndex: 10,
+		},
+		fabOptionCard: {
+			backgroundColor: colors.background,
+			borderRadius: 16,
+			padding: 16,
+			flexDirection: "row",
+			alignItems: "center",
+			borderWidth: 2,
+			borderColor: colors.border,
+			elevation: 4,
+			shadowColor: "#000",
+			shadowOffset: { width: 0, height: 2 },
+			shadowOpacity: 0.2,
+			shadowRadius: 3.84,
+		},
+		fabOptionIcon: {
+			width: 56,
+			height: 56,
+			borderRadius: 28,
+			backgroundColor: colors.primaryLight,
+			justifyContent: "center",
+			alignItems: "center",
+			marginRight: 16,
+		},
+		fabOptionTextContainer: {
+			flex: 1,
+		},
+		fabOptionTitle: {
+			fontSize: 18,
+			fontWeight: "600",
+			color: colors.text,
+			marginBottom: 4,
+		},
+		fabOptionDescription: {
+			fontSize: 13,
+			color: colors.secondary,
 		},
 	});

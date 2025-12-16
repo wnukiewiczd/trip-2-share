@@ -33,3 +33,12 @@ export async function deleteActivity(activityId: string) {
 		url: ApiEndpoints.Activities + activityId,
 	});
 }
+
+export async function joinActivity(activityId: string) {
+	return BackendClient.post<Pick<Activity, "id" | "title">>({
+		url: ApiEndpoints.Activities + "join/",
+		data: {
+			activity_id: activityId,
+		},
+	});
+}
