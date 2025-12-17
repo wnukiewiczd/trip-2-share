@@ -5,12 +5,8 @@ import MemberSplitSummarizeModal from "@/components/modals/member-split-summariz
 import ProductSplitModal, { MemberSplit } from "@/components/modals/product-split-modal";
 import ReceiptPercentageSplitView from "@/components/views/receipt-percentage-split-view";
 import { useTheme } from "@/theme/theme-provider";
-import {
-	distributePercentagesIdeally,
-	handleNumericInput,
-	parseNumberToDB,
-	recoverPrecisePercentages,
-} from "@/utils/helpers/form-helper-methods";
+import { handleNumericInput, parseNumberToDB } from "@/utils/helpers/form-helper-methods";
+import { distributePercentagesIdeally, recoverPrecisePercentages } from "@/utils/helpers/split-helper-methods";
 import { getActivity, updateActivity } from "@shared/api/services/activity-service";
 import { createMember } from "@shared/api/services/member-service";
 import { getReceipt, updateReceipt } from "@shared/api/services/receipt-service";
