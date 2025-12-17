@@ -34,10 +34,6 @@ export default function Login() {
 	const { googleSignIn, loading: googleLoading } = useGoogleAuth();
 
 	useEffect(() => {
-		const handleDeepLink = (event: { url: string }) => {
-			handleUrl(event.url);
-		};
-
 		const handleUrl = (url: string | null) => {
 			if (!url) return;
 
@@ -55,17 +51,14 @@ export default function Login() {
 			}
 		};
 
-		Linking.getInitialURL().then((url) => {
-			handleUrl(url);
-		});
+		Linking.getInitialURL().then(handleUrl);
 
-		const subscription = Linking.addEventListener("url", handleDeepLink);
+		const subscription = Linking.addEventListener("url", (event) => handleUrl(event.url));
 
 		return () => {
 			subscription.remove();
 		};
 	}, []);
-
 	const handleLogin = async () => {
 		if (!email || !password) {
 			Toast.show({

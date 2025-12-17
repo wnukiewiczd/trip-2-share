@@ -1,10 +1,9 @@
 from django.urls import path, include
-from firebase.views import VerificationLanding
-
+from firebase.views import authActionRedirectView
 
 urlpatterns = [
     path('api/', include('api.urls')),
     path('firebase/', include('firebase.urls')),
-    path('', VerificationLanding, name='email-verification-landing'),
+    path('', authActionRedirectView, name='email-verification-landing'),
 ]
 
