@@ -6,7 +6,7 @@ import { getReceipt } from "@shared/api/services/receipt-service";
 import { Member } from "@shared/api/types/members";
 import { Product, Receipt } from "@shared/api/types/receipts";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, Calendar, Split, Store, User } from "lucide-react-native";
+import { ArrowLeft, Calendar, Info, Split, Store, User } from "lucide-react-native";
 import React, { useState } from "react";
 import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
@@ -214,6 +214,13 @@ export default function ReceiptDetails() {
 							) : (
 								<Text style={styles.detailValue}>Brak wpłacającego</Text>
 							)}
+							<View style={styles.detailItem}>
+								<View style={styles.detailLabel}>
+									<Info color={colors.textSecondary} size={16} />
+									<Text style={styles.detailLabelText}>Status podziału</Text>
+								</View>
+								<Text style={styles.detailValue}>{isDivided ? "Podzielony" : "Niepodzielony"}</Text>
+							</View>
 						</View>
 					</View>
 				</View>
@@ -355,7 +362,7 @@ const makeStyles = (colors: ThemePallete) =>
 		},
 		detailsGrid: {
 			gap: 16,
-			marginBottom: 20,
+			marginBottom: 4,
 		},
 		detailItem: {
 			gap: 8,
