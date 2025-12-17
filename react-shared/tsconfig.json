@@ -1,9 +1,9 @@
 {
 	"compilerOptions": {
 		"baseUrl": ".",
-		"typeRoots": ["../mobile/node_modules/@types", "../web/node_modules/@types"],
+		"typeRoots": ["../mobile/node_modules/@types", "../web-dashboard/node_modules/@types"],
 		"paths": {
-			"*": ["../mobile/node_modules/*", "../web/node_modules/*"]
+			"*": ["../mobile/node_modules/*", "../web-dashboard/node_modules/*"]
 		},
 		"target": "ES2020",
 		"lib": ["ES2020", "DOM"],
