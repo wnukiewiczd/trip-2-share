@@ -20,7 +20,7 @@ export default function MemberNameDisplay({ member }: { member: Member }) {
 	return (
 		<View>
 			<Text style={styles.nickname}>{member.nickname}</Text>
-			<Text style={styles.fullName}>@{[member.first_name, member.last_name].filter(Boolean).join(" ")}</Text>
+			<Text style={styles.fullName}>{[member.first_name, member.last_name].filter(Boolean).join(" ")}</Text>
 		</View>
 	);
 }
