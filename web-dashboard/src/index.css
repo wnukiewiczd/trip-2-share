@@ -1,0 +1,70 @@
+@import "tailwindcss";
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+	--color-primary: #10b981;
+	--color-onPrimary: #ffffff;
+	--color-secondary: #52525b;
+	--color-onSecondary: #18181b;
+	--color-background: #fafafa;
+	--color-text: #18181b;
+	--color-textSecondary: #71717a;
+	--color-placeholder: #a1a1aa;
+	--color-border: #e4e4e7;
+	--color-error: #ef4444;
+	--color-onError: #ffffff;
+	--color-success: #10b981;
+	--color-warning: #eab308;
+	--color-danger: #ef4444;
+	--color-disabled: #d4d4d8;
+}
+
+body {
+	font-family: "Inter", sans-serif;
+	background-color: var(--color-background);
+	color: var(--color-text);
+	transition: background-color 0.3s, color 0.3s;
+}
+
+/* Custom Scrollbar for dashboard panels */
+::-webkit-scrollbar {
+	width: 8px;
+	height: 8px;
+}
+
+::-webkit-scrollbar-track {
+	background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+	background: var(--color-border);
+	border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+	background: var(--color-secondary);
+}
+
+html.dark {
+	color-scheme: dark;
+}
+
+html.dark body {
+	--color-primary: #10b981;
+	--color-onPrimary: #ffffff;
+	--color-secondary: #e4e4e7;
+	--color-onSecondary: #fafafa;
+	--color-background: #09090b;
+	--color-text: #fafafa;
+	--color-textSecondary: #a1a1aa;
+	--color-placeholder: #71717a;
+	--color-border: #27272a;
+	--color-error: #ef4444;
+	--color-onError: #ffffff;
+	--color-success: #10b981;
+	--color-warning: #facc15;
+	--color-danger: #ef4444;
+	--color-disabled: #3f3f46;
+}
