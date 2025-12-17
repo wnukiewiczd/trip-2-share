@@ -300,6 +300,8 @@ export default function SplitCosts() {
 			const newSplitData = { ...splitData, [selectedProduct.id]: { split_method: splitMethod, member_splits: productSplitData } };
 			setSplitData(newSplitData);
 
+			const allProductsDivided = products.every((prod) => newSplitData[prod.id]);
+
 			const updatedData = {
 				activity_id: String(activityId),
 				title: receipt.title || "",
@@ -307,9 +309,8 @@ export default function SplitCosts() {
 				date: receipt.date || new Date().toISOString(),
 				total: receipt.total || 0,
 				products: receipt.products || [],
-				is_divided: false,
+				is_divided: allProductsDivided,
 			};
-			updatedData.is_divided = true;
 			await updateReceipt(String(receiptId), updatedData);
 
 			closeSplitModal();
