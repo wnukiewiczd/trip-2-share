@@ -86,7 +86,7 @@ export default function ResetPassword() {
 			Toast.show({
 				type: "success",
 				text1: "Sukces!",
-				text2: "Hasło zostało pomyślnie zmienione. Następuje przekierowanie do strony logowania...",
+				text2: "Hasło zostało pomyślnie zmienione.",
 				visibilityTime: 1500,
 			});
 
