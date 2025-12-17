@@ -11,14 +11,11 @@ def activities(request):
         return getActivities(request.user)
 
     elif request.method == 'POST':
-        if request.user and request.user.is_authenticated:
-            return createActivity(request.data, request.user)
-        else:
-            return Response({
-                "message": "Authentication credentials were not provided.",
-                "data": {},
-                "status": status.HTTP_401_UNAUTHORIZED
-            }, status=status.HTTP_401_UNAUTHORIZED)
+        auth_response = demandAuthentication(request)
+        if auth_response:
+            return auth_response
+        
+        return createActivity(request.data, request.user)
 
 
 @api_view(['GET', 'PUT', 'DELETE'])
