@@ -5,14 +5,15 @@ import { getActivity } from "@shared/api/services/activity-service";
 import { getReceipt } from "@shared/api/services/receipt-service";
 import { Member } from "@shared/api/types/members";
 import { Product, Receipt } from "@shared/api/types/receipts";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, Calendar, Split, Store, User } from "lucide-react-native";
-import React, { useState } from "react";
+import { useFocusEffect, useLocalSearchParams, useRouter, useNavigation } from "expo-router";
+import { Calendar, Split, Store, User, SquarePen } from "lucide-react-native";
+import React, { useState, useLayoutEffect } from "react";
 import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
 
 export default function ReceiptDetails() {
 	const router = useRouter();
+	const navigation = useNavigation();
 	const { activityId, receiptId, logged_as_member } = useLocalSearchParams();
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
@@ -20,6 +21,17 @@ export default function ReceiptDetails() {
 	const [receipt, setReceipt] = useState<Receipt | null>(null);
 	const [members, setMembers] = useState<Member[]>([]);
 	const [loading, setLoading] = useState(true);
+
+	useLayoutEffect(() => {
+		const isDivided = receipt?.is_divided ?? false;
+		navigation.setOptions({
+			headerRight: () => (
+				<TouchableOpacity onPress={handleEdit} style={styles.editButton} activeOpacity={0.7} disabled={isDivided}>
+					<SquarePen size={24} color={isDivided ? colors.textSecondary : colors.primary} />
+				</TouchableOpacity>
+			),
+		});
+	}, [navigation, receipt, colors]);
 
 	const fetchData = async () => {
 		try {
@@ -150,16 +162,6 @@ export default function ReceiptDetails() {
 
 	return (
 		<View style={styles.container}>
-			<View style={styles.header}>
-				<TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-					<ArrowLeft color={colors.primary} size={24} />
-				</TouchableOpacity>
-				<Text style={styles.headerTitle}>Szczegóły paragonu</Text>
-				<TouchableOpacity onPress={handleEdit} style={[styles.editButton, isDivided && styles.editButtonDisabled]} activeOpacity={0.7}>
-					<Text style={[styles.editButtonText, isDivided && styles.editButtonTextDisabled]}>Edytuj</Text>
-				</TouchableOpacity>
-			</View>
-
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
 				<View style={styles.card}>
 					<View style={styles.receiptHeader}>
@@ -272,44 +274,8 @@ const makeStyles = (colors: ThemePallete) =>
 			fontSize: 14,
 			color: colors.textSecondary,
 		},
-		header: {
-			flexDirection: "row",
-			alignItems: "center",
-			justifyContent: "space-between",
-			paddingHorizontal: 16,
-			paddingTop: 60,
-			paddingBottom: 16,
-			backgroundColor: colors.background,
-			borderBottomWidth: 1,
-			borderBottomColor: colors.border,
-		},
 		editButton: {
-			flexDirection: "row",
-			alignItems: "center",
-			gap: 6,
-			backgroundColor: colors.primary,
-			padding: 8,
-			borderRadius: 8,
-		},
-		editButtonDisabled: {
-			backgroundColor: colors.textSecondary,
-			opacity: 0.5,
-		},
-		editButtonText: {
-			fontSize: 16,
-			fontWeight: "600",
-			color: colors.onPrimary,
-		},
-		editButtonTextDisabled: {
-			color: colors.background,
-		},
-		backButton: {
 			padding: 4,
-		},
-		headerTitle: {
-			fontSize: 18,
-			fontWeight: "600",
-			color: colors.primary,
 		},
 		content: {
 			flex: 1,

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { View, Text, Image, StyleSheet, TouchableOpacity, ActivityIndicator, Alert } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import { ArrowLeft, Camera, Upload as UploadIcon, Image as ImageIcon, Pencil as PencilIcon } from "lucide-react-native";
+import { Camera, Upload as UploadIcon, Image as ImageIcon, Pencil as PencilIcon } from "lucide-react-native";
 import * as ImagePicker from "expo-image-picker";
 import { useTheme } from "@/theme/theme-provider";
 import { extractReceiptData } from "@shared/api/services/receipt-service";
@@ -114,14 +114,6 @@ export default function UploadReceipt() {
 
 	return (
 		<View style={styles.container}>
-			<View style={styles.header}>
-				<TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-					<ArrowLeft color={colors.primary} size={24} />
-				</TouchableOpacity>
-				<Text style={styles.headerTitle}>Dodawanie paragonu</Text>
-				<View style={{ width: 24 }} />
-			</View>
-
 			<View style={styles.content}>
 				{!selectedImage ? (
 					<>
@@ -192,25 +184,6 @@ const makeStyles = (colors: any) =>
 		container: {
 			flex: 1,
 			backgroundColor: colors.background,
-		},
-		header: {
-			flexDirection: "row",
-			alignItems: "center",
-			justifyContent: "space-between",
-			paddingHorizontal: 16,
-			paddingTop: 60,
-			paddingBottom: 16,
-			backgroundColor: colors.background,
-			borderBottomWidth: 1,
-			borderBottomColor: colors.border,
-		},
-		backButton: {
-			padding: 4,
-		},
-		headerTitle: {
-			fontSize: 18,
-			fontWeight: "600",
-			color: colors.primary,
 		},
 		content: {
 			flex: 1,

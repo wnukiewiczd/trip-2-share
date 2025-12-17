@@ -14,7 +14,7 @@ import { Member } from "@shared/api/types/members";
 import { Product, Receipt } from "@shared/api/types/receipts";
 import { Split, SplitMethod } from "@shared/api/types/splits";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, Check, RotateCcw } from "lucide-react-native";
+import { Check, RotateCcw } from "lucide-react-native";
 import React, { useState } from "react";
 import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
@@ -502,14 +502,6 @@ export default function SplitCosts() {
 
 	return (
 		<View style={styles.container}>
-			<View style={styles.header}>
-				<TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-					<ArrowLeft color={colors.primary} size={24} />
-				</TouchableOpacity>
-				<Text style={styles.headerTitle}>Podział kosztów</Text>
-				<View style={{ width: 24 }} />
-			</View>
-
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
 				<View style={styles.section}>
 					<Text style={styles.sectionTitle}>Podsumowanie uczestników</Text>
@@ -656,27 +648,6 @@ const makeStyles = (colors: any) =>
 			marginTop: 12,
 			fontSize: 14,
 			color: colors.textSecondary,
-		},
-		header: {
-			flexDirection: "row",
-			alignItems: "center",
-			justifyContent: "space-between",
-			paddingHorizontal: 16,
-			paddingTop: 60,
-			paddingBottom: 16,
-			backgroundColor: colors.background,
-			borderBottomWidth: 1,
-			borderBottomColor: colors.border,
-		},
-		backButton: {
-			padding: 4,
-		},
-		headerTitle: {
-			fontSize: 18,
-			fontWeight: "600",
-			color: colors.primary,
-			flex: 1,
-			textAlign: "center",
 		},
 		content: {
 			flex: 1,

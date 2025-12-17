@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, TextInput, StyleSheet, ScrollView, TouchableOpacity, Alert, Platform } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import { ArrowLeft, Plus, Trash2, Calendar as CalendarIcon, X } from "lucide-react-native";
+import { Plus, Trash2, Calendar as CalendarIcon, X } from "lucide-react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
@@ -286,14 +286,6 @@ export default function CreateReceipt() {
 
 	return (
 		<View style={styles.container}>
-			<View style={styles.header}>
-				<TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-					<ArrowLeft color={colors.primary} size={24} />
-				</TouchableOpacity>
-				<Text style={styles.headerTitle}>Dodawanie paragonu</Text>
-				<View style={{ width: 24 }} />
-			</View>
-
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
 				<View style={styles.card}>
 					<Text style={styles.cardTitle}>Podstawowe informacje</Text>
@@ -548,23 +540,6 @@ const makeStyles = (colors: ThemePallete) =>
 		container: {
 			flex: 1,
 			backgroundColor: colors.background,
-		},
-		header: {
-			flexDirection: "row",
-			alignItems: "center",
-			padding: 16,
-			backgroundColor: colors.background,
-			borderBottomWidth: 1,
-			borderBottomColor: colors.border,
-		},
-		headerTitle: {
-			fontSize: 20,
-			fontWeight: "bold",
-			color: colors.primary,
-			marginLeft: 16,
-		},
-		backButton: {
-			padding: 8,
 		},
 		content: {
 			flex: 1,
