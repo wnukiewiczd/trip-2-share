@@ -71,8 +71,8 @@ export default function WhoAreYou() {
 
 		try {
 			const newMember = await createMember({
-				first_name: firstName,
-				last_name: lastName,
+				first_name: firstName || undefined,
+				last_name: lastName || undefined,
 				nickname: nickname,
 			});
 
