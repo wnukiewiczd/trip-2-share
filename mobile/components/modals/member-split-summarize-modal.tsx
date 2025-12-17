@@ -1,3 +1,5 @@
+import MemberNameDisplay from "@/components/common/member-name-display";
+import type { MemberSplit } from "@/components/modals/product-split-modal";
 import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
 import { handleNumericInput, parseNumberToDB } from "@/utils/helpers/form-helper-methods";
@@ -7,8 +9,6 @@ import { SplitMethod } from "@shared/api/types/splits";
 import { X } from "lucide-react-native";
 import React, { useMemo } from "react";
 import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-
-import type { MemberSplit } from "@/components/modals/product-split-modal";
 
 interface SplitData {
 	[productId: string]: {
@@ -134,7 +134,7 @@ export default function MemberSplitSummarizeModal({
 				<View style={styles.modalContainer}>
 					<View style={styles.modalHeader}>
 						<View style={styles.headerContent}>
-							<Text style={styles.modalTitle}>{member.nickname}</Text>
+							<Text style={styles.modalTitle}>{<MemberNameDisplay member={member} />}</Text>
 						</View>
 						<TouchableOpacity onPress={onClose} style={styles.closeButtonContainer}>
 							<X color={colors.textSecondary} size={24} />
