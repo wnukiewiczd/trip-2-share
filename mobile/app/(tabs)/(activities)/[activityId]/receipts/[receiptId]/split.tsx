@@ -5,7 +5,12 @@ import MemberSplitSummarizeModal from "@/components/modals/member-split-summariz
 import ProductSplitModal, { MemberSplit } from "@/components/modals/product-split-modal";
 import ReceiptPercentageSplitView from "@/components/views/receipt-percentage-split-view";
 import { useTheme } from "@/theme/theme-provider";
-import { handleNumericInput, parseNumberToDB } from "@/utils/helpers/form-helper-methods";
+import {
+	distributePercentagesIdeally,
+	handleNumericInput,
+	parseNumberToDB,
+	recoverPrecisePercentages,
+} from "@/utils/helpers/form-helper-methods";
 import { getActivity, updateActivity } from "@shared/api/services/activity-service";
 import { createMember } from "@shared/api/services/member-service";
 import { getReceipt, updateReceipt } from "@shared/api/services/receipt-service";
@@ -90,14 +95,16 @@ export default function SplitCosts() {
 					setPercentageSplitData({});
 					setSplitMode(SplitMode.Custom);
 				} else if (fetchedReceiptSplits.every((split) => !split.product_id)) {
-					const preparedPercentageSplitData = fetchedReceiptSplits.reduce((acc, item: Split) => {
+					const rawPercentageSplitData = fetchedReceiptSplits.reduce((acc, item: Split) => {
 						acc[item.member_id] = parseNumberToDB(item.coverage_percentage * 100);
-
 						return acc;
 					}, {} as PercentageSplitData);
+
+					const smoothedSplitData = recoverPrecisePercentages(rawPercentageSplitData);
+
 					setSplitData({});
 					setSplitMode(SplitMode.Percentage);
-					setPercentageSplitData(preparedPercentageSplitData);
+					setPercentageSplitData(smoothedSplitData);
 				}
 			}
 
@@ -376,10 +383,12 @@ export default function SplitCosts() {
 
 			setPercentageSplitData(newPercentageSplit);
 
-			const membersSplitData = Object.entries(newPercentageSplit).map(([memberId, assignedPercentage]) => {
+			const correctedSplits = distributePercentagesIdeally(newPercentageSplit);
+
+			const membersSplitData = Object.entries(correctedSplits).map(([memberId, correctedValue]) => {
 				return {
 					member_id: memberId,
-					coverage_percentage: parseNumberToDB(assignedPercentage / 100),
+					coverage_percentage: correctedValue,
 				};
 			});
 
