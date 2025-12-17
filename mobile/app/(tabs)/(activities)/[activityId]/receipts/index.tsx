@@ -1,3 +1,4 @@
+import ShareActivityModal from "@/components/modals/share-activity-modal";
 import { useTheme } from "@/theme/theme-provider";
 import { getActivity } from "@shared/api/services/activity-service";
 import { getMember } from "@shared/api/services/member-service";
@@ -5,6 +6,7 @@ import { getReceipts } from "@shared/api/services/receipt-service";
 import { Activity } from "@shared/api/types/activities";
 import { Member } from "@shared/api/types/members";
 import { Receipt } from "@shared/api/types/receipts";
+import { WEB_BASE_URL } from "@shared/config";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, ChevronRight, Plus, Receipt as ReceiptIcon, Share2 } from "lucide-react-native";
 import React, { useState } from "react";
@@ -23,6 +25,8 @@ export default function ReceiptList() {
 
 	const [activity, setActivity] = useState<Activity>();
 	const [member, setMember] = useState<Member>();
+
+	const [isShareModalVisible, setIsShareModalVisible] = useState(false);
 
 	const fetchData = async (isRefreshing = false) => {
 		try {
@@ -68,7 +72,7 @@ export default function ReceiptList() {
 	};
 
 	const handleShare = async () => {
-		// TODO do zrobienia udostepnianie
+		setIsShareModalVisible(true);
 	};
 
 	const renderReceipt = ({ item }: { item: Receipt }) => (
@@ -115,6 +119,8 @@ export default function ReceiptList() {
 		);
 	}
 
+	const activityShareLink = activityId ? `${WEB_BASE_URL}/${activityId}` : "";
+
 	return (
 		<View style={styles.container}>
 			<View style={styles.header}>
@@ -130,7 +136,7 @@ export default function ReceiptList() {
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
 				<TouchableOpacity onPress={handleShare} style={styles.shareButton}>
 					<Share2 color={colors.onPrimary} size={24} />
-					<Text style={styles.shareButtonText}>Udostępnij rozliczenie</Text>
+					<Text style={styles.shareButtonText}>Udostępnij</Text>
 				</TouchableOpacity>
 
 				<View style={styles.receiptsSection}>
@@ -169,6 +175,13 @@ export default function ReceiptList() {
 			>
 				<Plus color={colors.onPrimary} size={24} />
 			</TouchableOpacity>
+
+			<ShareActivityModal
+				visible={isShareModalVisible}
+				onClose={() => setIsShareModalVisible(false)}
+				activityTitle={activity?.title || "Aktywność"}
+				linkToShare={activityShareLink}
+			/>
 		</View>
 	);
 }

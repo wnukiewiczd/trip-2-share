@@ -62,3 +62,10 @@ export async function refreshAuthToken(refreshToken: string) {
 		data: { refreshToken },
 	});
 }
+
+export async function logout(firebaseUid: string) {
+    return BackendClient.post<AuthResponse>({
+        url: FirebaseEndpoints.Logout,
+        data: { firebaseUid },
+    });
+}

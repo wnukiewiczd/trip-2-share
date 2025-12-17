@@ -15,7 +15,8 @@ from .methods import (
     passwordResetUser,
     confirmPasswordResetUser,
     startGoogleAuthentication,
-    handleGoogleAuthenticationCallback
+    handleGoogleAuthenticationCallback,
+    handleAuthActionRedirect
 )
 import requests
 from django.shortcuts import redirect
@@ -101,3 +102,7 @@ def googleOAuthStart(request):
 @authentication_classes([])
 def googleOauthCallback(request):
     return handleGoogleAuthenticationCallback(request)
+
+
+def authActionRedirectView(request):
+    return handleAuthActionRedirect(request)

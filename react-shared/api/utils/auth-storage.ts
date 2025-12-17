@@ -53,11 +53,29 @@ export const authStorage = {
 		}
 	},
 
+    async saveFirebaseId(firebaseId: string) {
+        try {
+            await storage.setItem(StorageKeys.USER_FIREBASE_ID, firebaseId);
+        } catch (error) {
+            throw error;
+        }
+    },
+
+    async getFirebaseId(): Promise<string | null> {
+        try {
+            const firebaseId = await storage.getItem(StorageKeys.USER_FIREBASE_ID);
+            return firebaseId;
+        } catch (error) {
+            throw error;
+        }
+    },
+
 	async clearCurrentUserCredentials() {
 		try {
 			await storage.removeItem(StorageKeys.USER_TOKEN_KEY);
 			await storage.removeItem(StorageKeys.USER_REFRESH_TOKEN_KEY);
 			await storage.removeItem(StorageKeys.USER_EMAIL_KEY);
+            await storage.removeItem(StorageKeys.USER_FIREBASE_ID);
 		} catch (error) {
 			throw error;
 		}

@@ -1,14 +1,16 @@
+import { useAuth } from "@/auth/auth-provider";
 import GoogleButton from "@/components/buttons/google-button";
-import { useGoogleAuth } from "@shared/hooks/useGoogleAuth.native";
 import { useTheme } from "@/theme/theme-provider";
 import { signInWithEmailAndPassword } from "@shared/api/services/firebase-service";
+import { useGoogleAuth } from "@shared/hooks/useGoogleAuth.native";
 import { useRouter } from "expo-router";
 import { Eye, EyeOff } from "lucide-react-native";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
 	ActivityIndicator,
 	Image,
 	KeyboardAvoidingView,
+	Linking,
 	Platform,
 	ScrollView,
 	StyleSheet,
@@ -18,7 +20,6 @@ import {
 	View,
 } from "react-native";
 import Toast from "react-native-toast-message";
-import { useAuth } from "@/auth/auth-provider";
 
 export default function Login() {
 	const router = useRouter();
@@ -32,6 +33,32 @@ export default function Login() {
 	const [isLoading, setIsLoading] = useState(false);
 	const { googleSignIn, loading: googleLoading } = useGoogleAuth();
 
+	useEffect(() => {
+		const handleUrl = (url: string | null) => {
+			if (!url) return;
+
+			try {
+				if (url.includes("verified=true")) {
+					Toast.show({
+						type: "success",
+						text1: "Konto zweryfikowane",
+						text2: "Możesz się teraz zalogować.",
+						visibilityTime: 5000,
+					});
+				}
+			} catch (e) {
+				console.log("Błąd parsowania URL:", e);
+			}
+		};
+
+		Linking.getInitialURL().then(handleUrl);
+
+		const subscription = Linking.addEventListener("url", (event) => handleUrl(event.url));
+
+		return () => {
+			subscription.remove();
+		};
+	}, []);
 	const handleLogin = async () => {
 		if (!email || !password) {
 			Toast.show({
@@ -44,12 +71,28 @@ export default function Login() {
 
 		setIsLoading(true);
 		try {
-			await signInWithEmailAndPassword({
+			const response = await signInWithEmailAndPassword({
 				email: email.trim(),
 				password: password,
 			});
 
-			logInAuth();
+			if (!response) {
+				throw {
+					response: {
+						status: 403,
+						data: { message: "Account not verified" },
+					},
+				};
+			}
+
+			const respArgs = response as any;
+
+			if (respArgs?.status && respArgs.status >= 400) {
+				throw {
+					response: respArgs,
+					config: {},
+				};
+			}
 
 			Toast.show({
 				type: "success",
@@ -58,29 +101,31 @@ export default function Login() {
 			});
 
 			setTimeout(() => {
+				logInAuth();
 				router.push("/(tabs)");
 			}, 500);
 		} catch (error: unknown) {
-			if (error && typeof error === "object" && "response" in error && "config" in error) {
+			if (error && typeof error === "object" && "response" in error) {
 				const axiosError = error as any;
+
 				const status = axiosError.response?.status;
 				const message = axiosError.response?.data?.message || "";
-				const data = axiosError.response?.data?.data;
+				const responseData = axiosError.response?.data?.data || axiosError.response?.data;
 
-				if (status === 403 && data?.requiresVerification) {
+				if (status === 403) {
 					Toast.show({
-						type: "error",
-						text1: "Email nie zweryfikowany",
-						text2: "Sprawdź swoją skrzynkę email i kliknij na link weryfikacyjny",
+						type: "info",
+						text1: "Weryfikacja wymagana",
+						text2: "Musisz najpierw zweryfikować konto na mailu, aby móc się zalogować.",
 						visibilityTime: 5000,
 					});
 
-					setTimeout(() => {
-						router.push({
-							pathname: "/email-sent",
-							params: { email: data?.email || email },
-						});
-					}, 1500);
+					router.push({
+						pathname: "/email-sent",
+						params: { email: responseData?.email || email },
+					});
+
+					return;
 				} else if (status === 401 || message === "INVALID_LOGIN_CREDENTIALS") {
 					Toast.show({
 						type: "error",
@@ -125,8 +170,6 @@ export default function Login() {
 		try {
 			await googleSignIn();
 
-			logInAuth();
-
 			Toast.show({
 				type: "success",
 				text1: "Zalogowano!",
@@ -134,6 +177,7 @@ export default function Login() {
 			});
 
 			setTimeout(() => {
+				logInAuth();
 				router.push("/(tabs)");
 			}, 500);
 		} catch (error) {

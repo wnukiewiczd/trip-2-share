@@ -4,7 +4,7 @@ import { getActivity } from "@shared/api/services/activity-service";
 import { Activity } from "@shared/api/types/activities";
 import { Member } from "@shared/api/types/members";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, Calendar, Users } from "lucide-react-native";
+import { ArrowLeft, Calendar, Users, Clock } from "lucide-react-native";
 import React, { useState } from "react";
 import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
@@ -44,17 +44,27 @@ export default function ActivityDetails() {
 		}, [activityId])
 	);
 
-	const formatDate = (dateString: string) => {
-		if (!dateString) return "Brak daty";
-		const date = new Date(dateString);
-		return date.toLocaleDateString("pl-PL", {
-			day: "numeric",
-			month: "long",
-			year: "numeric",
-		});
-	};
+    const formatDate = (dateString: string) => {
+        if (!dateString) return "Brak daty";
+        const date = new Date(dateString);
+        return date.toLocaleDateString("pl-PL", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+        });
+    };
 
-	const handleEdit = () => {
+    const formatTime = (dateString: string) => {
+        if (!dateString) return "Brak godziny";
+        const date = new Date(dateString);
+        return date.toLocaleTimeString("pl-PL", {
+            hour: "2-digit",
+            minute: "2-digit",
+        });
+    };
+
+
+    const handleEdit = () => {
 		router.push(`/(tabs)/(activities)/${activityId}/edit`);
 	};
 
@@ -99,20 +109,23 @@ export default function ActivityDetails() {
 			</View>
 
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-				<View style={styles.card}>
-					<View style={styles.infoSection}>
-						<Text style={styles.label}>Nazwa aktywności</Text>
-						<Text style={styles.value}>{activity.title}</Text>
-					</View>
+                <View style={styles.card}>
+                    <View style={styles.infoSection}>
+                        <View style={styles.iconLabel}>
+                            <Calendar size={16} color={colors.primary} />
+                            <Text style={styles.label}>Data</Text>
+                        </View>
+                        <Text style={styles.value}>{formatDate(activity.date)}</Text>
+                    </View>
 
-					<View style={styles.infoSection}>
-						<View style={styles.iconLabel}>
-							<Calendar color={colors.textSecondary} size={16} />
-							<Text style={styles.label}>Data</Text>
-						</View>
-						<Text style={styles.value}>{formatDate(activity.date)}</Text>
-					</View>
-				</View>
+                    <View style={styles.infoSection}>
+                        <View style={styles.iconLabel}>
+                            <Clock size={16} color={colors.primary} />
+                            <Text style={styles.label}>Godzina</Text>
+                        </View>
+                        <Text style={styles.value}>{formatTime(activity.date)}</Text>
+                    </View>
+                </View>
 
 				<View style={styles.card}>
 					<View style={styles.membersHeader}>

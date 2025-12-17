@@ -5,6 +5,7 @@ from . import views
 # GET /api/activities/{id} (public), PUT /api/activities/{id} , DELETE /api/activities/{id} (authenticated)
 
 urlpatterns = [
+    path('join/', views.activityJoin),
     path('', views.activities),                         
     path('<str:activity_id>', views.activity),
 ]
