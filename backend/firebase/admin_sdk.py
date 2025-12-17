@@ -56,48 +56,25 @@ def refreshIdToken(refresh_token: str):
         "issuedAt": timezone.now(),
     }
 
-def sendEmailVerification(id_token: str):
+def sendEmailVerification(id_token: str, continue_url: str = None):
     url = f"https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key={FIREBASE_API_KEY}"
     
     payload = {
         "requestType": "VERIFY_EMAIL",
         "idToken": id_token
     }
+    if continue_url:
+        payload["continueUrl"] = continue_url
+
     try:
         response = requests.post(url, json=payload, timeout=10)
         
         if response.status_code != 200:
-            raise ValueError(f"Błąd wysyłania emaila: {response.text}")
+            raise ValueError(f"Firebase error: {response.text}")
         
         result = response.json()
-        print(f"[DEBUG] Success response: {result}")
         return result
     
     except Exception as e:
-        print(f"[ERROR] sendEmailVerification error: {str(e)}")
-        raise
 
-
-def sendEmailVerificationLink(email: str):
-    url = f"https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key={FIREBASE_API_KEY}"
-    
-    payload = {
-        "requestType": "VERIFY_EMAIL",
-        "email": email
-    }
-    
-    try:
-        response = requests.post(url, json=payload, timeout=10)
-        
-        if response.status_code != 200:
-            error_data = response.json()
-            error_msg = error_data.get("error", {}).get("message", "Nieznany błąd")
-            raise ValueError(f"Firebase error: {error_msg}")
-        
-        result = response.json()
-        print(f"[DEBUG] Email verification sent successfully: {result}")
-        return result
-    
-    except Exception as e:
-        print(f"[ERROR] sendEmailVerificationLink error: {str(e)}")
-        raise
+        raise e

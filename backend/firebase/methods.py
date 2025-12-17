@@ -6,7 +6,7 @@ from .config import auth, FIREBASE_API_KEY
 from backend.models import Users
 from firebase_admin import auth as admin_auth
 import re
-from django.http import HttpResponseRedirect
+from django.http import HttpResponseRedirect, HttpResponse
 import os
 import logging
 
@@ -16,6 +16,13 @@ FIREBASE_API_KEY = os.getenv('FIREBASE_API_KEY')
 CLIENT_ID = os.getenv('FIREBASE_CLIENT_ID')
 CLIENT_SECRET = os.getenv('FIREBASE_CLIENT_SECRET')
 PRODUCTION_URL = os.getenv('PRODUCTION_URL')
+
+APP_SCHEME = os.getenv('APP_SCHEME')
+EXPO_DEV_IP = os.getenv('EXPO_DEV_IP')
+
+ACTION_HANDLER_URL = f"{PRODUCTION_URL}/firebase/auth-action/"
+EXPO_LOGIN_PAGE_URL = f"{APP_SCHEME}://{EXPO_DEV_IP}/--/login"
+EXPO_RESET_PASSWORD_URL = f"{APP_SCHEME}://{EXPO_DEV_IP}/--/reset-password"
 
 def fbError(e):
     try:
@@ -33,25 +40,10 @@ def signUpUser(request):
     password = request.data.get("password")
 
     if not email or not password:
-        return Response(
-            {
-                "status": status.HTTP_400_BAD_REQUEST,
-                "message": "Email i hasło są wymagane.",
-                "data": None
-            },
-            status=status.HTTP_400_BAD_REQUEST
-        )
+        return Response({"status": status.HTTP_400_BAD_REQUEST, "message": "Email i hasło są wymagane.", "data": None}, status=status.HTTP_400_BAD_REQUEST)
 
-    existing_user = Users.objects.get(email=email)
-    if not existing_user:
-        return Response(
-            {
-                "status": status.HTTP_409_CONFLICT,
-                "message": "Email już istnieje.",
-                "data": None
-            },
-            status=status.HTTP_409_CONFLICT
-        )
+    if Users.objects.filter(email=email).exists():
+        return Response({"status": status.HTTP_409_CONFLICT, "message": "Email już istnieje.", "data": None}, status=status.HTTP_409_CONFLICT)
 
     try:
         fb_user = auth.create_user_with_email_and_password(email, password)
@@ -59,61 +51,23 @@ def signUpUser(request):
         id_token = fb_user.get("idToken")
     except Exception as e:
         err = fbError(e)
-        
         if "EMAIL_EXISTS" in err:
-            return Response(
-                {
-                    "status": status.HTTP_409_CONFLICT,
-                    "message": "Email już istnieje.",
-                    "data": None
-                },
-                status=status.HTTP_409_CONFLICT
-            )
+            return Response({"status": status.HTTP_409_CONFLICT, "message": "Email już istnieje.", "data": None}, status=status.HTTP_409_CONFLICT)
         elif "INVALID_EMAIL" in err:
-            return Response(
-                {
-                    "status": status.HTTP_400_BAD_REQUEST,
-                    "message": "INVALID_EMAIL",
-                    "data": None
-                },
-                status=status.HTTP_400_BAD_REQUEST
-            )
+            return Response({"status": status.HTTP_400_BAD_REQUEST, "message": "INVALID_EMAIL", "data": None}, status=status.HTTP_400_BAD_REQUEST)
         elif "WEAK_PASSWORD" in err:
-            return Response(
-                {
-                    "status": status.HTTP_400_BAD_REQUEST,
-                    "message": "WEAK_PASSWORD",
-                    "data": None
-                },
-                status=status.HTTP_400_BAD_REQUEST
-            )
+            return Response({"status": status.HTTP_400_BAD_REQUEST, "message": "WEAK_PASSWORD", "data": None}, status=status.HTTP_400_BAD_REQUEST)
         
-        return Response(
-            {
-                "status": status.HTTP_400_BAD_REQUEST,
-                "message": err,
-                "data": None
-            },
-            status=status.HTTP_400_BAD_REQUEST
-        )
+        return Response({"status": status.HTTP_400_BAD_REQUEST, "message": err, "data": None}, status=status.HTTP_400_BAD_REQUEST)
 
     if not fb_uid:
-        return Response(
-            {
-                "status": status.HTTP_502_BAD_GATEWAY,
-                "message": "Firebase nie zwrócił localId.",
-                "data": None
-            },
-            status=status.HTTP_502_BAD_GATEWAY
-        )
+        return Response({"status": status.HTTP_502_BAD_GATEWAY, "message": "Firebase nie zwrócił localId.", "data": None}, status=status.HTTP_502_BAD_GATEWAY)
 
-    db_user, _ = Users.objects.get_or_create(
-        firebase_uid=fb_uid,
-        defaults={"email": email},
-    )
+    db_user, _ = Users.objects.get_or_create(firebase_uid=fb_uid, defaults={"email": email})
+
 
     try:
-        sendEmailVerification(id_token)
+        sendEmailVerification(id_token, continue_url=ACTION_HANDLER_URL)
     except Exception as e:
         error_str = str(e)
         import traceback
@@ -130,12 +84,12 @@ def signUpUser(request):
     return Response(
         {
             "status": status.HTTP_201_CREATED,
-            "message": "Rejestracja pomyślna. Sprawdź swój email, aby potwierdzić adres.",
+            "message": "Rejestracja pomyślna. Sprawdź swój email.",
             "data": {
                 "localId": fb_uid,
                 "email": email,
                 "emailVerified": False,
-                "message": "Email weryfikacyjny został wysłany na Twój adres."
+                "message": "Email weryfikacyjny został wysłany."
             }
         },
         status=status.HTTP_201_CREATED
@@ -154,6 +108,21 @@ def signInUser(request):
                 "data": None
             },
             status=status.HTTP_400_BAD_REQUEST
+        )
+
+    user_db = Users.objects.filter(email=email).first()
+    
+    if user_db and not user_db.verified:
+        return Response(
+            {
+                "status": status.HTTP_403_FORBIDDEN,
+                "message": "Konto nie jest zweryfikowane. Sprawdź email.",
+                "data": {
+                    "requiresVerification": True,
+                    "email": email
+                }
+            },
+            status=status.HTTP_403_FORBIDDEN
         )
 
     try:
@@ -267,7 +236,7 @@ def verifyEmailFromCode(request):
                 return Response(
                     {
                         "status": status.HTTP_400_BAD_REQUEST,
-                        "message": "Kod weryfikacyjny już został użyty. Jeśli potrzebujesz nowego kodu, poproś o ponowne wysłanie emaila.",
+                        "message": "Kod weryfikacyjny już został użyty lub wygasł.",
                         "data": None
                     },
                     status=status.HTTP_400_BAD_REQUEST
@@ -282,11 +251,17 @@ def verifyEmailFromCode(request):
                 status=status.HTTP_400_BAD_REQUEST
             )
         
+        response_data = response.json()
+        verified_email = response_data.get("email")
+
+        if verified_email:
+            Users.objects.filter(email=verified_email).update(verified=True)
+        
         return Response(
             {
                 "status": status.HTTP_200_OK,
                 "message": "Email został pomyślnie zweryfikowany! Teraz możesz się zalogować.",
-                "data": response.json()
+                "data": response_data
             },
             status=status.HTTP_200_OK
         )
@@ -304,125 +279,44 @@ def verifyEmailFromCode(request):
 
 def resendVerificationEmail(request):
     email = request.data.get("email")
-    
     if not email:
-        return Response(
-            {
-                "status": status.HTTP_400_BAD_REQUEST,
-                "message": "Email jest wymagany.",
-                "data": None
-            },
-            status=status.HTTP_400_BAD_REQUEST
-        )
+        return Response({"status": status.HTTP_400_BAD_REQUEST, "message": "Email jest wymagany.", "data": None}, status=status.HTTP_400_BAD_REQUEST)
     
     try:
         user = Users.objects.filter(email=email).first()
         if not user:
-            return Response(
-                {
-                    "status": status.HTTP_404_NOT_FOUND,
-                    "message": "Użytkownik nie znaleziony.",
-                    "data": None
-                },
-                status=status.HTTP_404_NOT_FOUND
-            )
+            return Response({"status": status.HTTP_404_NOT_FOUND, "message": "Użytkownik nie znaleziony.", "data": None}, status=status.HTTP_404_NOT_FOUND)
         
         try:
-            firebase_user = admin_auth.get_user_by_email(email)
+            if not user.firebase_uid:
+                 return Response({"status": status.HTTP_500_INTERNAL_SERVER_ERROR, "message": "Brak firebase_uid w bazie.", "data": None}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+            custom_token = admin_auth.create_custom_token(user.firebase_uid)
+            custom_token_str = custom_token.decode('utf-8') if isinstance(custom_token, bytes) else custom_token
+
+            exchange_url = f"https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key={FIREBASE_API_KEY}"
+            exchange_response = requests.post(exchange_url, json={"token": custom_token_str, "returnSecureToken": True}, timeout=10)
             
-            action_code_settings = admin_auth.ActionCodeSettings(
-                url="http://localhost:8081/?mode=verifyEmail",
-                handle_code_in_app=True
-            )
+            if exchange_response.status_code != 200:
+                 return Response({"status": status.HTTP_500_INTERNAL_SERVER_ERROR, "message": "Błąd autoryzacji technicznej.", "data": None}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
             
-            verification_link = admin_auth.generate_email_verification_link(
-                email,
-                action_code_settings
-            )
+            id_token = exchange_response.json().get("idToken")
+
+            sendEmailVerification(id_token, continue_url=ACTION_HANDLER_URL)
             
-            url = f"https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key={FIREBASE_API_KEY}"
+            return Response({"status": status.HTTP_200_OK, "message": "Email weryfikacyjny został wysłany ponownie.", "data": None}, status=status.HTTP_200_OK)
             
-            payload = {
-                "requestType": "VERIFY_EMAIL",
-                "email": email,
-            }
-            
-            response = requests.post(url, json=payload, timeout=10)
-            
-            if response.status_code != 200:
-                error_data = response.json()
-                error_msg = error_data.get("error", {}).get("message", "Nieznany błąd")
-                
-                if "TOO_MANY_ATTEMPTS" in error_msg or "TOO_MANY_ATTEMPTS_TRY_LATER" in error_msg:
-                    return Response(
-                        {
-                            "status": status.HTTP_429_TOO_MANY_REQUESTS,
-                            "message": "Przed kolejnym wysłaniem maila musisz chwilę odczekać. Spróbuj ponownie za kilka minut.",
-                            "data": None
-                        },
-                        status=status.HTTP_429_TOO_MANY_REQUESTS
-                    )
-                
-                return Response(
-                    {
-                        "status": status.HTTP_400_BAD_REQUEST,
-                        "message": f"Błąd Firebase: {error_msg}",
-                        "data": None
-                    },
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-            
-            return Response(
-                {
-                    "status": status.HTTP_200_OK,
-                    "message": "Email weryfikacyjny został wysłany ponownie.",
-                    "data": None
-                },
-                status=status.HTTP_200_OK
-            )
-            
+        except ValueError as ve:
+             err_msg = str(ve)
+             if "TOO_MANY_ATTEMPTS" in err_msg:
+                 return Response({"status": status.HTTP_429_TOO_MANY_REQUESTS, "message": "Zbyt wiele prób. Odczekaj chwilę.", "data": None}, status=status.HTTP_429_TOO_MANY_REQUESTS)
+             return Response({"status": status.HTTP_400_BAD_REQUEST, "message": f"Błąd Firebase: {err_msg}", "data": None}, status=status.HTTP_400_BAD_REQUEST)
+
         except Exception as e:
-            error_str = str(e)
-            
-            if "No user record found" in error_str:
-                return Response(
-                    {
-                        "status": status.HTTP_404_NOT_FOUND,
-                        "message": "Użytkownik nie znaleziony w Firebase.",
-                        "data": None
-                    },
-                    status=status.HTTP_404_NOT_FOUND
-                )
-            
-            if "TOO_MANY_ATTEMPTS" in error_str or "TOO_MANY_ATTEMPTS_TRY_LATER" in error_str:
-                return Response(
-                    {
-                        "status": status.HTTP_429_TOO_MANY_REQUESTS,
-                        "message": "Przed kolejnym wysłaniem maila musisz chwilę odczekać. Spróbuj ponownie za minutę.",
-                        "data": None
-                    },
-                    status=status.HTTP_429_TOO_MANY_REQUESTS
-                )
-            
-            return Response(
-                {
-                    "status": status.HTTP_500_INTERNAL_SERVER_ERROR,
-                    "message": f"Błąd wysyłania emaila: {error_str}",
-                    "data": None
-                },
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
+            return Response({"status": status.HTTP_500_INTERNAL_SERVER_ERROR, "message": f"Błąd operacji: {str(e)}", "data": None}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
     
     except Exception as e:
-        return Response(
-            {
-                "status": status.HTTP_500_INTERNAL_SERVER_ERROR,
-                "message": f"Błąd: {str(e)}",
-                "data": None
-            },
-            status=status.HTTP_500_INTERNAL_SERVER_ERROR
-        )
-
+        return Response({"status": status.HTTP_500_INTERNAL_SERVER_ERROR, "message": f"Błąd: {str(e)}", "data": None}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 def _extract_oob_code_from_url(url):
@@ -434,44 +328,21 @@ def _extract_oob_code_from_url(url):
 
 def passwordResetUser(request):
     email = request.data.get("email")
-    
     if not email:
-        return Response({
-            "status": status.HTTP_400_BAD_REQUEST,
-            "message": "Email jest wymagany.",
-            "data": None
-        }, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"status": status.HTTP_400_BAD_REQUEST, "message": "Email jest wymagany.", "data": None}, status=status.HTTP_400_BAD_REQUEST)
     
     try:
         user = Users.objects.filter(email=email).first()
         if not user:
-            return Response({
-                "status": status.HTTP_404_NOT_FOUND,
-                "message": "Użytkownik nie znaleziony.",
-                "data": None
-            }, status=status.HTTP_404_NOT_FOUND)
+            return Response({"status": status.HTTP_404_NOT_FOUND, "message": "Użytkownik nie znaleziony.", "data": None}, status=status.HTTP_404_NOT_FOUND)
     
-        
         try:
-            from firebase_admin import auth as admin_auth
-            import requests
-            action_code_settings = admin_auth.ActionCodeSettings(
-                url="http://localhost:8081/reset-password", 
-                handle_code_in_app=True
-            )
-            
-            reset_link = admin_auth.generate_password_reset_link(
-                email,
-                action_code_settings
-            )
-            
-            oob_code = _extract_oob_code_from_url(reset_link)
-            
             url = f"https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key={FIREBASE_API_KEY}"
             
             payload = {
                 "requestType": "PASSWORD_RESET",
-                "email": email
+                "email": email,
+                "continueUrl": ACTION_HANDLER_URL
             }
             
             response = requests.post(url, json=payload, timeout=10)
@@ -479,38 +350,14 @@ def passwordResetUser(request):
             if response.status_code != 200:
                 data = response.json()
                 error_msg = data.get("error", {}).get("message", "Błąd wysyłania emaila")
-                
-                return Response({
-                    "status": status.HTTP_500_INTERNAL_SERVER_ERROR,
-                    "message": f"Błąd wysyłania emaila: {error_msg}",
-                    "data": None
-                }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+                return Response({"status": status.HTTP_500_INTERNAL_SERVER_ERROR, "message": f"Błąd wysyłania emaila: {error_msg}", "data": None}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
             
-            return Response({
-                "status": status.HTTP_200_OK,
-                "message": "Email do resetowania hasła został wysłany.",
-                "data": {
-                    "oobCode": oob_code
-                }
-            }, status=status.HTTP_200_OK)
+            return Response({"status": status.HTTP_200_OK, "message": "Email do resetowania hasła został wysłany.", "data": None}, status=status.HTTP_200_OK)
             
         except Exception as e:
-            import traceback
-            
-            return Response({
-                "status": status.HTTP_500_INTERNAL_SERVER_ERROR,
-                "message": f"Błąd wysyłania emaila: {str(e)}",
-                "data": None
-            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
+            return Response({"status": status.HTTP_500_INTERNAL_SERVER_ERROR, "message": f"Błąd połączenia: {str(e)}", "data": None}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
     except Exception as e:
-        import traceback
-        
-        return Response({
-            "status": status.HTTP_500_INTERNAL_SERVER_ERROR,
-            "message": f"Błąd: {str(e)}",
-            "data": None
-        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        return Response({"status": status.HTTP_500_INTERNAL_SERVER_ERROR, "message": f"Błąd: {str(e)}", "data": None}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 def confirmPasswordResetUser(request):
     oob_code = request.data.get("oobCode")
@@ -769,10 +616,15 @@ def signInUserWithAuthorizationCode(request):
 
         user, created = Users.objects.get_or_create(
             firebase_uid=fb_uid,
-            defaults={"email": email},
+            defaults={
+                "email": email,
+                "verified": True
+            },
         )
         if not created:
             user.email = email
+            if not user.verified:
+                user.verified = True
             user.save()
 
         return Response(
@@ -798,3 +650,34 @@ def signInUserWithAuthorizationCode(request):
             },
             status=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
+
+
+def handleAuthActionRedirect(request):
+    mode = request.GET.get('mode')
+    oob_code = request.GET.get('oobCode')
+
+    if mode == 'verifyEmail' and oob_code:
+        deep_link = f"{EXPO_LOGIN_PAGE_URL}?verified=true"
+
+        try:
+            url = f"https://identitytoolkit.googleapis.com/v1/accounts:update?key={FIREBASE_API_KEY}"
+            payload = {"oobCode": oob_code}
+            response = requests.post(url, json=payload, timeout=10)
+            
+            if response.status_code == 200:
+                data = response.json()
+                verified_email = data.get("email")
+                if verified_email:
+                    Users.objects.filter(email=verified_email).update(verified=True)
+                
+                return HttpResponseRedirect(deep_link)
+            else:
+                return HttpResponse("Błąd weryfikacji linku.", status=400)
+        except Exception as e:
+            return HttpResponse(f"Wystąpił błąd serwera: {str(e)}", status=500)
+
+    elif mode == 'resetPassword' and oob_code:
+        deep_link = f"{EXPO_RESET_PASSWORD_URL}?oobCode={oob_code}"
+        return HttpResponseRedirect(deep_link)
+
+    return HttpResponse("Nieprawidłowe żądanie.", status=400)
