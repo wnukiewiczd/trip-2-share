@@ -14,4 +14,5 @@ urlpatterns = [
     path("refresh/", views.firebaseRefresh),
     path("logout/", views.firebaseLogout),
     path("ping/", views.authPing),
+    path("auth-action/", views.authActionRedirectView, name="auth_action_redirect"),
 ]

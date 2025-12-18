@@ -180,7 +180,10 @@ export default function CreateReceipt() {
 			return;
 		}
 
-		if (getPaidByTotalAmount() < totalAmount) {
+		const paidSum = Number(getPaidByTotalAmount().toFixed(2));
+		const receiptTotal = Number(totalAmount.toFixed(2));
+
+		if (paidSum < receiptTotal) {
 			Alert.alert("Błąd", "Kwota wpłaty jest mniejsza niż kwota całego paragonu");
 			return;
 		}

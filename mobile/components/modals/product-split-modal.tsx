@@ -1,4 +1,5 @@
 import AssignedSplitDisplay from "@/components/common/assigned-split-display";
+import MemberNameDisplay from "@/components/common/member-name-display";
 import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
 import { handleNumericInput, parseNumberToDB } from "@/utils/helpers/form-helper-methods";
@@ -440,10 +441,7 @@ export default function ProductSplitModal({
 												{isSelected && <Check color="#FFFFFF" size={16} />}
 											</View>
 											<View style={styles.memberTextInfo}>
-												<Text style={styles.memberName}>
-													{member.first_name} {member.last_name}
-												</Text>
-												<Text style={styles.memberNickname}>@{member.nickname}</Text>
+												<MemberNameDisplay member={member} />
 											</View>
 										</TouchableOpacity>
 
@@ -684,10 +682,6 @@ const makeStyles = (colors: ThemePallete) =>
 			backgroundColor: colors.primary,
 			borderColor: colors.primary,
 		},
-		memberName: {
-			fontSize: 16,
-			color: colors.text,
-		},
 		inputContainer: {
 			flexDirection: "row",
 			alignItems: "center",
@@ -848,11 +842,6 @@ const makeStyles = (colors: ThemePallete) =>
 		},
 		memberTextInfo: {
 			marginLeft: 12,
-		},
-		memberNickname: {
-			fontSize: 12,
-			color: colors.textSecondary,
-			marginTop: 2,
 		},
 		amountContainer: {
 			flexDirection: "row",

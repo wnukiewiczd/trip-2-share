@@ -1,9 +1,10 @@
 import AssignedSplitDisplay from "@/components/common/assigned-split-display";
+import MemberNameDisplay from "@/components/common/member-name-display";
 import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
 import { handleNumericInput, parseNumberToDB } from "@/utils/helpers/form-helper-methods";
 import { Member } from "@shared/api/types/members";
-import { Users, Eraser } from "lucide-react-native";
+import { Eraser, Users } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 
@@ -132,40 +133,40 @@ export default function ReceiptPercentageSplitView({ members, totalAmount, initi
 					<View key={member.id} style={styles.memberContainer}>
 						<View style={styles.memberRow}>
 							<View style={styles.memberInfo}>
-								<Text style={styles.memberName}>
-									{member.first_name} {member.last_name}
-								</Text>
-								<Text style={styles.memberNickname}>@{member.nickname}</Text>
+								<MemberNameDisplay member={member} />
 							</View>
-							<View style={styles.inputContainer}>
-								{editingValue !== "" && editingValue !== "0,00" && (
-									<TouchableOpacity style={styles.clearButton} onPress={() => handleClearInput(member.id)}>
-										<Eraser color={colors.primary} size={16} />
-									</TouchableOpacity>
-								)}
 
-								<View style={styles.inputGroup}>
-									<TextInput
-										style={styles.input}
-										value={editingValue}
-										onChangeText={(value) => handlePercentageChange(member.id, value)}
-										onBlur={() => {
-											setEditingValues({
-												...editingValues,
-												[member.id]: handleNumericInput(parseNumberToDB(percentage).toFixed(2)),
-											});
-										}}
-										keyboardType="decimal-pad"
-										placeholder="0,00"
-										placeholderTextColor={colors.placeholder}
-									/>
-									<Text style={styles.inputUnit}>%</Text>
+							<View style={styles.rightSideContainer}>
+								<View style={styles.inputContainer}>
+									{editingValue !== "" && editingValue !== "0,00" && (
+										<TouchableOpacity style={styles.clearButton} onPress={() => handleClearInput(member.id)}>
+											<Eraser color={colors.primary} size={14} />
+										</TouchableOpacity>
+									)}
+
+									<View style={styles.inputGroup}>
+										<TextInput
+											style={styles.input}
+											value={editingValue}
+											onChangeText={(value) => handlePercentageChange(member.id, value)}
+											onBlur={() => {
+												setEditingValues({
+													...editingValues,
+													[member.id]: handleNumericInput(parseNumberToDB(percentage).toFixed(2)),
+												});
+											}}
+											keyboardType="decimal-pad"
+											placeholder="0,00"
+											placeholderTextColor={colors.placeholder}
+										/>
+										<Text style={styles.inputUnit}>%</Text>
+									</View>
+								</View>
+								<View style={styles.amountContainer}>
+									<Text style={styles.amountLabel}>Do zapłaty: </Text>
+									<Text style={styles.memberAmount}>{handleNumericInput(parseNumberToDB(amount).toFixed(2))}</Text>
 								</View>
 							</View>
-						</View>
-						<View style={styles.amountContainer}>
-							<Text style={styles.amountLabel}>Do zapłaty: </Text>
-							<Text style={styles.memberAmount}>{handleNumericInput(parseNumberToDB(amount).toFixed(2))}</Text>
 						</View>
 					</View>
 				);
@@ -214,10 +215,7 @@ const makeStyles = (colors: ThemePallete) =>
 			marginBottom: 16,
 		},
 		memberContainer: {
-			flexDirection: "column",
-			gap: 4,
-			marginBottom: 16,
-			paddingBottom: 16,
+			paddingVertical: 12,
 			borderBottomWidth: 1,
 			borderBottomColor: colors.border,
 		},
@@ -230,30 +228,22 @@ const makeStyles = (colors: ThemePallete) =>
 			flex: 1,
 			marginRight: 12,
 		},
-		memberName: {
-			fontSize: 16,
-			fontWeight: "600",
-			color: colors.text,
-			marginBottom: 2,
-		},
-		memberNickname: {
-			fontSize: 14,
-			color: colors.textSecondary,
-			marginBottom: 4,
+		rightSideContainer: {
+			alignItems: "flex-end",
+			gap: 4,
 		},
 		amountContainer: {
 			flexDirection: "row",
 			alignItems: "center",
-			alignSelf: "flex-end",
 		},
 		amountLabel: {
-			fontSize: 12,
+			fontSize: 11,
 			color: colors.textSecondary,
 		},
 		memberAmount: {
-			fontSize: 14,
+			fontSize: 12,
 			color: colors.success,
-			fontWeight: "500",
+			fontWeight: "600",
 		},
 		inputContainer: {
 			flexDirection: "row",
@@ -267,31 +257,33 @@ const makeStyles = (colors: ThemePallete) =>
 			borderColor: colors.primary,
 			borderRadius: 8,
 			backgroundColor: colors.background,
-			paddingHorizontal: 6,
+			paddingHorizontal: 8,
+			width: 100,
+			height: 40,
 		},
 		input: {
 			flex: 1,
-			height: 40,
-			width: 70,
-			paddingLeft: 6,
+			height: "100%",
 			fontSize: 16,
 			color: colors.text,
+			paddingVertical: 0,
+			textAlign: "right",
 		},
 		inputUnit: {
-			fontSize: 16,
+			fontSize: 14,
 			fontWeight: "600",
-			color: colors.text,
-			marginLeft: 4,
+			color: colors.textSecondary,
+			marginLeft: 6,
 		},
-
 		clearButton: {
-			width: 32,
-			height: 32,
-			borderRadius: 16,
+			width: 24,
+			height: 24,
+			borderRadius: 12,
 			borderWidth: 1,
 			borderColor: colors.primary,
 			justifyContent: "center",
 			alignItems: "center",
+			backgroundColor: colors.background,
 		},
 		applyButton: {
 			height: 56,

@@ -10,7 +10,7 @@ import { Member } from "@shared/api/types/members";
 import { Product, Receipt, ReceiptPayerDisplay } from "@shared/api/types/receipts";
 import { useFocusEffect, useLocalSearchParams, useRouter, useNavigation } from "expo-router";
 import { Calendar as CalendarIcon, Plus, Trash2, X } from "lucide-react-native";
-import React, { useState, useEffect, useLayoutEffect } from "react";
+import React, { useEffect, useState, useLayoutEffect } from "react";
 import { ActivityIndicator, Alert, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
 
@@ -178,8 +178,10 @@ export default function EditReceipt() {
 				Alert.alert("Błąd", "Dodaj co najmniej jeden produkt");
 				return;
 			}
+			const paidSum = Number(getPaidByTotalAmount().toFixed(2));
+			const receiptTotal = Number(totalAmount.toFixed(2));
 
-			if (getPaidByTotalAmount() < totalAmount) {
+			if (paidSum < receiptTotal) {
 				Alert.alert("Błąd", "Kwota wpłaty jest mniejsza niż kwota całego paragonu");
 				return;
 			}
