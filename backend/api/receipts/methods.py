@@ -3,7 +3,7 @@ from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
 from backend.models import Receipt
 from .serializers import ReceiptSerializer
-from api.ocr_reader.methods import extractReceiptDataFromImageUsingEasyOCR
+# from api.ocr_reader.methods import extractReceiptDataFromImageUsingEasyOCR
 from api.ocr_reader.easy_ocr.helpers import mergeOcrData 
 from api.ocr_reader.methods import extractReceiptDataFromImageUsingGeminiAI
 
