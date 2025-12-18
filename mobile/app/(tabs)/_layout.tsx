@@ -27,14 +27,14 @@ export default function TabsLayout() {
 			<Tabs.Screen
 				name="(activities)"
 				options={{
-					title: "Home",
+					title: "Aktywności",
 					tabBarIcon: ({ color, size }) => <Home color={color} size={size} />,
 				}}
 			/>
 			<Tabs.Screen
 				name="(settings)"
 				options={{
-					title: "Settings",
+					title: "Ustawienia",
 					tabBarIcon: ({ color, size }) => <SettingsIcon color={color} size={size} />,
 				}}
 			/>

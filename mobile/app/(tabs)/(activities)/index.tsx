@@ -1,11 +1,24 @@
 import JoinActivityModal from "@/components/modals/join-activity-modal";
+import ConfirmationModal from "@/components/modals/confirmation-modal";
+import PopoverMenu, { PopoverMenuItem } from "@/components/ui/popover-menu";
 import { useTheme } from "@/theme/theme-provider";
-import { getActivities, joinActivity } from "@shared/api/services/activity-service";
+import { getActivities, joinActivity, deleteActivity } from "@shared/api/services/activity-service";
 import { Activity } from "@shared/api/types/activities";
 import { useFocusEffect, useRouter } from "expo-router";
-import { Calendar, ChevronRight, Plus, Users } from "lucide-react-native";
-import React, { useState } from "react";
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Calendar, ChevronRight, Plus, Users, Trash2 } from "lucide-react-native";
+import React, { useState, useRef, useCallback } from "react";
+import {
+	ActivityIndicator,
+	FlatList,
+	RefreshControl,
+	StyleSheet,
+	Text,
+	TouchableOpacity,
+	View,
+	TouchableWithoutFeedback,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { BlurView } from "expo-blur";
 import Toast from "react-native-toast-message";
 
 export default function Activities() {
@@ -21,6 +34,13 @@ export default function Activities() {
 	const [isJoinModalVisible, setIsJoinModalVisible] = useState(false);
 	const [joinLoading, setJoinLoading] = useState(false);
 	const [joinError, setJoinError] = useState<string | null>(null);
+
+	const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+	const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | undefined>(undefined);
+	const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+	const [activityToDelete, setActivityToDelete] = useState<{ id: string; title: string } | null>(null);
+
+	const cardRefs = useRef<Map<string, View>>(new Map());
 
 	const handleFabPress = () => {
 		setIsMenuOpen(!isMenuOpen);
@@ -64,7 +84,7 @@ export default function Activities() {
 			Toast.show({
 				type: "success",
 				text1: "Sukces",
-				text2: `Dołączono do aktywności: ${response.activity_title}`,
+				text2: `Dołączono do aktywności: ${response.title}`,
 			});
 
 			setIsJoinModalVisible(false);
@@ -78,6 +98,50 @@ export default function Activities() {
 			setJoinLoading(false);
 		}
 	};
+
+	const handleDeleteActivity = async () => {
+		if (!activityToDelete) return;
+
+		try {
+			await deleteActivity(activityToDelete.id);
+			Toast.show({
+				type: "success",
+				text1: "Sukces",
+				text2: "Aktywność została usunięta",
+			});
+			setDeleteModalVisible(false);
+			setActivityToDelete(null);
+			fetchActivities();
+		} catch (error) {
+			console.error("Error deleting activity:", error);
+			Toast.show({
+				type: "error",
+				text1: "Błąd",
+				text2: "Nie udało się usunąć aktywności",
+			});
+		}
+	};
+
+	const handleOpenMenu = useCallback((activityId: string) => {
+		const cardRef = cardRefs.current.get(activityId);
+		if (!cardRef) {
+			setOpenMenuId(activityId);
+			return;
+		}
+
+		cardRef.measure((x, y, width, height, pageX, pageY) => {
+			setMenuPosition({
+				x: pageX + width / 2,
+				y: pageY + height / 2,
+			});
+			setOpenMenuId(activityId);
+		});
+	}, []);
+
+	const handleCloseMenu = useCallback(() => {
+		setOpenMenuId(null);
+		setMenuPosition(undefined);
+	}, []);
 
 	useFocusEffect(
 		React.useCallback(() => {
@@ -99,62 +163,94 @@ export default function Activities() {
 		});
 	};
 
-	const renderActivity = ({ item }: { item: Activity }) => (
-		<TouchableOpacity
-			style={styles.activityCard}
-			onPress={() => {
-				router.push(`/(tabs)/(activities)/${item.id}/who-are-you`);
-			}}
-			activeOpacity={0.7}
-		>
-			<View style={styles.activityHeader}>
-				<Text style={styles.activityName}>{item.title}</Text>
-				<ChevronRight color={colors.primary} size={20} />
-			</View>
+	const renderActivity = useCallback(
+		({ item }: { item: Activity }) => {
+			const menuItems: PopoverMenuItem[] = [
+				{
+					icon: <ChevronRight color={colors.primary} size={20} />,
+					label: "Szczegóły",
+					onPress: () => {
+						handleCloseMenu();
+						router.push(`/(tabs)/(activities)/${item.id}`);
+					},
+				},
+				{
+					icon: <Trash2 color={colors.danger} size={20} />,
+					label: "Usuń",
+					textColor: colors.danger,
+					onPress: () => {
+						handleCloseMenu();
+						setActivityToDelete({ id: item.id, title: item.title });
+						setDeleteModalVisible(true);
+					},
+				},
+			];
 
-			<View style={styles.activityInfo}>
-				<View style={styles.infoRow}>
-					<Calendar color={colors.primary} size={16} />
-					<Text style={styles.infoText}>{formatDate(item.date)}</Text>
-				</View>
+			return (
+				<>
+					<TouchableOpacity
+						ref={(ref) => {
+							if (ref) {
+								cardRefs.current.set(item.id, ref);
+							} else {
+								cardRefs.current.delete(item.id);
+							}
+						}}
+						style={styles.activityCard}
+						onPress={() => router.push(`/(tabs)/(activities)/${item.id}/who-are-you`)}
+						activeOpacity={0.7}
+					>
+						<View style={styles.activityHeader}>
+							<Text style={styles.activityName}>{item.title}</Text>
+							<ChevronRight color={colors.primary} size={20} />
+						</View>
 
-				<View style={styles.infoRow}>
-					<Users color={colors.primary} size={16} />
-					<Text style={styles.infoText}>{item.members.length} uczestników</Text>
-				</View>
-			</View>
+						<View style={styles.activityInfo}>
+							<View style={styles.infoRow}>
+								<Calendar color={colors.primary} size={16} />
+								<Text style={styles.infoText}>{formatDate(item.date)}</Text>
+							</View>
 
-			<TouchableOpacity
-				style={styles.detailsButton}
-				onPress={(e) => {
-					e.stopPropagation();
-					router.push(`/(tabs)/(activities)/${item.id}`);
-				}}
-				activeOpacity={0.8}
-			>
-				<Text style={styles.detailsButtonText}>Szczegóły</Text>
-			</TouchableOpacity>
-		</TouchableOpacity>
+							<View style={styles.infoRow}>
+								<Users color={colors.primary} size={16} />
+								<Text style={styles.infoText}>{item.members.length} uczestników</Text>
+							</View>
+						</View>
+
+						<TouchableOpacity
+							style={styles.moreButton}
+							onPress={(e) => {
+								e.stopPropagation();
+								openMenuId === item.id ? handleCloseMenu() : handleOpenMenu(item.id);
+							}}
+							activeOpacity={0.8}
+						>
+							<Text style={styles.moreButtonText}>Więcej</Text>
+						</TouchableOpacity>
+					</TouchableOpacity>
+
+					<PopoverMenu visible={openMenuId === item.id} onClose={handleCloseMenu} items={menuItems} anchorPosition={menuPosition} />
+				</>
+			);
+		},
+		[colors, openMenuId, menuPosition, handleCloseMenu, handleOpenMenu, router]
 	);
 
 	if (loading) {
 		return (
-			<View style={[styles.container, styles.centered]}>
+			<SafeAreaView style={[styles.container, styles.centered]}>
 				<ActivityIndicator size="large" color={colors.primary} />
 				<Text style={styles.loadingText}>Ładowanie aktywności...</Text>
-			</View>
+			</SafeAreaView>
 		);
 	}
 
 	return (
-		<View style={styles.container}>
+		<SafeAreaView style={styles.container}>
 			<View style={styles.header}>
-				<View>
-					<Text style={styles.title}>Aktywności</Text>
-					<Text style={styles.subtitle}>Zarządzaj swoimi grupowymi wydatkami</Text>
-				</View>
+				<Text style={styles.title}>Aktywności</Text>
+				<Text style={styles.subtitle}>Zarządzaj swoimi aktywnościami</Text>
 			</View>
-
 			{activities.length > 0 ? (
 				<FlatList
 					data={activities}
@@ -172,40 +268,45 @@ export default function Activities() {
 			)}
 
 			{isMenuOpen && (
-				<View style={styles.fabSubMenuContainer}>
-					<TouchableOpacity
-						style={styles.fabOptionCard}
-						onPress={() => {
-							setIsMenuOpen(false);
-							setIsJoinModalVisible(true);
-						}}
-						activeOpacity={0.8}
-					>
-						<View style={styles.fabOptionIcon}>
-							<Users color={colors.primary} size={28} />
-						</View>
-						<View style={styles.fabOptionTextContainer}>
-							<Text style={styles.fabOptionTitle}>Dołącz do istniejącej</Text>
-							<Text style={styles.fabOptionDescription}>Wprowadź link i dołącz</Text>
-						</View>
-					</TouchableOpacity>
-					<TouchableOpacity
-						style={[styles.fabOptionCard, { marginTop: 16 }]}
-						onPress={() => {
-							setIsMenuOpen(false);
-							router.push("/(tabs)/(activities)/create");
-						}}
-						activeOpacity={0.8}
-					>
-						<View style={styles.fabOptionIcon}>
-							<Plus color={colors.primary} size={28} />
-						</View>
-						<View style={styles.fabOptionTextContainer}>
-							<Text style={styles.fabOptionTitle}>Utwórz nową aktywność</Text>
-							<Text style={styles.fabOptionDescription}>Rozpocznij nowe rozliczenie</Text>
-						</View>
-					</TouchableOpacity>
-				</View>
+				<>
+					<TouchableWithoutFeedback onPress={() => setIsMenuOpen(false)}>
+						<BlurView intensity={20} style={styles.blurOverlay} tint="dark" />
+					</TouchableWithoutFeedback>
+					<View style={styles.fabSubMenuContainer}>
+						<TouchableOpacity
+							style={styles.fabOptionCard}
+							onPress={() => {
+								setIsMenuOpen(false);
+								setIsJoinModalVisible(true);
+							}}
+							activeOpacity={0.8}
+						>
+							<View style={styles.fabOptionIcon}>
+								<Users color={colors.primary} size={28} />
+							</View>
+							<View style={styles.fabOptionTextContainer}>
+								<Text style={styles.fabOptionTitle}>Dołącz do istniejącej</Text>
+								<Text style={styles.fabOptionDescription}>Wprowadź link i dołącz</Text>
+							</View>
+						</TouchableOpacity>
+						<TouchableOpacity
+							style={[styles.fabOptionCard, { marginTop: 16 }]}
+							onPress={() => {
+								setIsMenuOpen(false);
+								router.push("/(tabs)/(activities)/create");
+							}}
+							activeOpacity={0.8}
+						>
+							<View style={styles.fabOptionIcon}>
+								<Plus color={colors.primary} size={28} />
+							</View>
+							<View style={styles.fabOptionTextContainer}>
+								<Text style={styles.fabOptionTitle}>Utwórz nową aktywność</Text>
+								<Text style={styles.fabOptionDescription}>Rozpocznij nowe rozliczenie</Text>
+							</View>
+						</TouchableOpacity>
+					</View>
+				</>
 			)}
 			<TouchableOpacity style={styles.fab} onPress={handleFabPress} activeOpacity={0.8}>
 				<Plus color={colors.onPrimary} size={24} />
@@ -222,7 +323,21 @@ export default function Activities() {
 				isLoading={joinLoading}
 				error={joinError}
 			/>
-		</View>
+
+			<ConfirmationModal
+				visible={deleteModalVisible}
+				type="danger"
+				title="Usuń aktywność"
+				message={`Czy na pewno chcesz usunąć aktywność "${
+					activityToDelete?.title || ""
+				}"? Zostaną usunięte również wszystkie powiązane paragony. Ta operacja jest nieodwracalna.`}
+				onConfirm={handleDeleteActivity}
+				onCancel={() => {
+					setDeleteModalVisible(false);
+					setActivityToDelete(null);
+				}}
+			/>
+		</SafeAreaView>
 	);
 }
 
@@ -242,12 +357,12 @@ const makeStyles = (colors: any) =>
 			color: colors.secondary,
 		},
 		header: {
+			paddingHorizontal: 20,
+			paddingTop: 20,
+			paddingBottom: 16,
 			backgroundColor: colors.background,
-			paddingHorizontal: 24,
-			paddingTop: 60,
-			paddingBottom: 24,
 			borderBottomWidth: 1,
-			borderBottomColor: colors.border,
+			borderBottomColor: colors.border || colors.secondary + "20",
 		},
 		title: {
 			fontSize: 32,
@@ -328,7 +443,7 @@ const makeStyles = (colors: any) =>
 			shadowOpacity: 0.25,
 			shadowRadius: 3.84,
 		},
-		detailsButton: {
+		moreButton: {
 			width: "100%",
 			paddingVertical: 14,
 			borderRadius: 8,
@@ -337,7 +452,7 @@ const makeStyles = (colors: any) =>
 			marginTop: 12,
 			backgroundColor: colors.primary,
 		},
-		detailsButtonText: {
+		moreButtonText: {
 			color: colors.onPrimary,
 			fontSize: 16,
 			fontWeight: "600",
@@ -368,6 +483,14 @@ const makeStyles = (colors: any) =>
 			fontWeight: "500",
 		},
 
+		blurOverlay: {
+			position: "absolute",
+			top: 0,
+			left: 0,
+			right: 0,
+			bottom: 0,
+			zIndex: 9,
+		},
 		fabSubMenuContainer: {
 			position: "absolute",
 			right: 24,

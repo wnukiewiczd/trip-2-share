@@ -3,20 +3,20 @@ import AddProductModal from "@/components/modals/add-product-modal";
 import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
 import { handleIntegerInput, handleNumericInput, parseNumberToDB } from "@/utils/helpers/form-helper-methods";
-import ConfirmationModal from "@components/modals/confirmation-modal";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { getActivity } from "@shared/api/services/activity-service";
-import { deleteReceipt, getReceipt, updateReceipt } from "@shared/api/services/receipt-service";
+import { getReceipt, updateReceipt } from "@shared/api/services/receipt-service";
 import { Member } from "@shared/api/types/members";
 import { Product, Receipt, ReceiptPayerDisplay } from "@shared/api/types/receipts";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, Calendar as CalendarIcon, Plus, Trash2, X } from "lucide-react-native";
-import React, { useEffect, useState } from "react";
+import { useFocusEffect, useLocalSearchParams, useRouter, useNavigation } from "expo-router";
+import { Calendar as CalendarIcon, Plus, Trash2, X } from "lucide-react-native";
+import React, { useEffect, useState, useLayoutEffect } from "react";
 import { ActivityIndicator, Alert, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
 
 export default function EditReceipt() {
 	const router = useRouter();
+	const navigation = useNavigation();
 	const { activityId, receiptId, logged_as_member } = useLocalSearchParams();
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
@@ -38,7 +38,15 @@ export default function EditReceipt() {
 	const [products, setProducts] = useState<Product[]>([]);
 	const [addingProduct, setAddingProduct] = useState(false);
 
-	const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+	useLayoutEffect(() => {
+		navigation.setOptions({
+			headerRight: () => (
+				<TouchableOpacity style={styles.saveButton} onPress={handleSave} disabled={saving}>
+					{saving ? <ActivityIndicator size="small" color={colors.primary} /> : <Text style={styles.saveButtonText}>Zapisz</Text>}
+				</TouchableOpacity>
+			),
+		});
+	}, [navigation, saving, colors]);
 
 	useEffect(() => {
 		if (getAvailableMembers().length === 0) {
@@ -102,31 +110,6 @@ export default function EditReceipt() {
 			fetchData();
 		}, [receiptId, activityId])
 	);
-
-	const handleDeleteReceipt = async () => {
-		try {
-			await deleteReceipt(String(receiptId));
-			Toast.show({
-				type: "success",
-				text1: "Sukces",
-				text2: "Paragon został usunięty",
-			});
-			setDeleteModalVisible(false);
-			router.replace({
-				pathname: "/(tabs)/(activities)/[activityId]/receipts",
-				params: {
-					activityId: String(activityId),
-					logged_as_member: String(logged_as_member),
-				},
-			});
-		} catch (error) {
-			Toast.show({
-				type: "error",
-				text1: "Błąd",
-				text2: "Nie udało się usunąć paragonu",
-			});
-		}
-	};
 
 	const updateProduct = (id: string, field: keyof Product, value: string | number) => {
 		setProducts(
@@ -325,29 +308,6 @@ export default function EditReceipt() {
 
 	return (
 		<View style={styles.container}>
-			<View style={styles.header}>
-				<View style={styles.headerTitleContainer}>
-					<TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-						<ArrowLeft color={colors.primary} size={24} />
-					</TouchableOpacity>
-					<Text style={styles.headerTitle}>Edycja paragonu</Text>
-				</View>
-
-				<View style={styles.headerButtonsContainer}>
-					<TouchableOpacity onPress={() => setDeleteModalVisible(true)} style={styles.headerDeleteButton}>
-						<Text style={styles.headerDeleteButtonText}>Usuń paragon</Text>
-					</TouchableOpacity>
-					<View style={{ width: 6 }} />
-					<TouchableOpacity style={styles.saveButton} onPress={handleSave} disabled={saving}>
-						{saving ? (
-							<ActivityIndicator size="small" color={colors.onPrimary} />
-						) : (
-							<Text style={styles.saveButtonText}>Zapisz zmiany</Text>
-						)}
-					</TouchableOpacity>
-				</View>
-			</View>
-
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
 				<View style={styles.card}>
 					<Text style={styles.cardTitle}>Podstawowe informacje</Text>
@@ -587,14 +547,6 @@ export default function EditReceipt() {
 				</View>
 			</ScrollView>
 			<AddProductModal visible={addingProduct} onClose={() => setAddingProduct(false)} onAdd={addProduct} />
-			<ConfirmationModal
-				visible={deleteModalVisible}
-				type="danger"
-				title="Usuń paragon"
-				message="Czy na pewno chcesz usunąć ten paragon? Wszystkie przypisane produkty i podziały również zostaną usunięte. Ta operacja jest nieodwracalna."
-				onConfirm={handleDeleteReceipt}
-				onCancel={() => setDeleteModalVisible(false)}
-			/>
 		</View>
 	);
 }
@@ -613,47 +565,6 @@ const makeStyles = (colors: ThemePallete) =>
 			marginTop: 12,
 			fontSize: 14,
 			color: colors.textSecondary,
-		},
-		header: {
-			flexDirection: "column",
-			borderBottomWidth: 1,
-			borderBottomColor: colors.border,
-			paddingBottom: 8,
-		},
-		headerTitleContainer: {
-			flexDirection: "row",
-			alignItems: "center",
-			paddingHorizontal: 16,
-			paddingTop: 60,
-			backgroundColor: colors.background,
-		},
-		backButton: {
-			padding: 4,
-		},
-		headerTitle: {
-			fontSize: 18,
-			fontWeight: "600",
-			color: colors.primary,
-			flexGrow: 1,
-			textAlign: "center",
-			marginRight: 32,
-		},
-		headerButtonsContainer: {
-			flexDirection: "row",
-			alignItems: "center",
-			justifyContent: "center",
-			padding: 8,
-			gap: 8,
-		},
-		headerDeleteButton: {
-			backgroundColor: colors.danger,
-			padding: 8,
-			borderRadius: 8,
-		},
-		headerDeleteButtonText: {
-			fontSize: 16,
-			fontWeight: "600",
-			color: colors.onPrimary,
 		},
 		content: {
 			flex: 1,
@@ -900,19 +811,12 @@ const makeStyles = (colors: ThemePallete) =>
 			color: colors.primary,
 		},
 		saveButton: {
-			flexDirection: "row",
-			alignItems: "center",
-			gap: 6,
-			backgroundColor: colors.primary,
-			padding: 8,
-			borderRadius: 8,
-			minWidth: 70,
-			justifyContent: "center",
+			paddingHorizontal: 8,
 		},
 		saveButtonText: {
-			fontSize: 16,
+			fontSize: 17,
 			fontWeight: "600",
-			color: colors.onPrimary,
+			color: colors.primary,
 		},
 		paidTotalRow: {
 			flexDirection: "row",
