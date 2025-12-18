@@ -1,6 +1,25 @@
 import { storage } from "../../storage";
 import { StorageKeys } from "../types/constants";
 
+type AuthEventListener = () => void;
+
+class AuthEventEmitter {
+	private listeners: AuthEventListener[] = [];
+
+	on(listener: AuthEventListener) {
+		this.listeners.push(listener);
+		return () => {
+			this.listeners = this.listeners.filter((l) => l !== listener);
+		};
+	}
+
+	emit() {
+		this.listeners.forEach((listener) => listener());
+	}
+}
+
+export const authEvents = new AuthEventEmitter();
+
 export const authStorage = {
 	async saveToken(token: string) {
 		try {
@@ -53,29 +72,29 @@ export const authStorage = {
 		}
 	},
 
-    async saveFirebaseId(firebaseId: string) {
-        try {
-            await storage.setItem(StorageKeys.USER_FIREBASE_ID, firebaseId);
-        } catch (error) {
-            throw error;
-        }
-    },
+	async saveFirebaseId(firebaseId: string) {
+		try {
+			await storage.setItem(StorageKeys.USER_FIREBASE_ID, firebaseId);
+		} catch (error) {
+			throw error;
+		}
+	},
 
-    async getFirebaseId(): Promise<string | null> {
-        try {
-            const firebaseId = await storage.getItem(StorageKeys.USER_FIREBASE_ID);
-            return firebaseId;
-        } catch (error) {
-            throw error;
-        }
-    },
+	async getFirebaseId(): Promise<string | null> {
+		try {
+			const firebaseId = await storage.getItem(StorageKeys.USER_FIREBASE_ID);
+			return firebaseId;
+		} catch (error) {
+			throw error;
+		}
+	},
 
 	async clearCurrentUserCredentials() {
 		try {
 			await storage.removeItem(StorageKeys.USER_TOKEN_KEY);
 			await storage.removeItem(StorageKeys.USER_REFRESH_TOKEN_KEY);
 			await storage.removeItem(StorageKeys.USER_EMAIL_KEY);
-            await storage.removeItem(StorageKeys.USER_FIREBASE_ID);
+			await storage.removeItem(StorageKeys.USER_FIREBASE_ID);
 		} catch (error) {
 			throw error;
 		}

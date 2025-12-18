@@ -1,6 +1,6 @@
 import { createContext, useContext, PropsWithChildren, useEffect, useState, useCallback } from "react";
 import { AppState, AppStateStatus } from "react-native";
-import { authStorage } from "@shared/api/utils/auth-storage";
+import { authStorage, authEvents } from "@shared/api/utils/auth-storage";
 
 type AuthContextType = {
 	isLoggedIn: boolean;
@@ -58,6 +58,15 @@ export function AuthProvider({ children }: PropsWithChildren) {
 			subscription.remove();
 		};
 	}, [checkAuth]);
+
+	useEffect(() => {
+		const unsubscribe = authEvents.on(() => {
+			console.log("Session expired event received, logging out");
+			setIsLoggedIn(false);
+		});
+
+		return unsubscribe;
+	}, []);
 
 	const logInAuth = () => {
 		setIsLoggedIn(true);

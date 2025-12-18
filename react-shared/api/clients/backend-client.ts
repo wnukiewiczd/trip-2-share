@@ -5,7 +5,7 @@ import { FirebaseEndpoints } from "../types/endpoints";
 import { refreshAuthToken } from "../services/firebase-service";
 import { BACKEND_BASE_URL } from "../../config";
 import { StorageKeys } from "../types/constants";
-import { authStorage } from "../utils/auth-storage";
+import { authStorage, authEvents } from "../utils/auth-storage";
 
 const axiosInstance = axios.create({
 	baseURL: BACKEND_BASE_URL,
@@ -78,13 +78,12 @@ async function handleReceivedFirebaseToken(response: AxiosResponse<Result<any>>)
 		if (response.data?.data?.refreshToken) {
 			await authStorage.saveRefreshToken(response.data.data.refreshToken);
 		}
-        if (response.data?.data?.email) {
-            await authStorage.saveEmail(response.data.data.email);
-        }
-        // localId on backend is firebase id
-        if (response.data?.data?.localId) {
-            await authStorage.saveFirebaseId(response.data.data.localId);
-        }
+		if (response.data?.data?.email) {
+			await authStorage.saveEmail(response.data.data.email);
+		}
+		if (response.data?.data?.localId) {
+			await authStorage.saveFirebaseId(response.data.data.localId);
+		}
 	}
 }
 
@@ -92,6 +91,7 @@ async function handleAuthError(error: AxiosError<Result>, originalRequest: Axios
 	try {
 		const refreshToken = await authStorage.getRefreshToken();
 		if (!refreshToken) {
+			await handleExpiredSession();
 			throw new Error("Brak refresh tokena");
 		}
 
@@ -113,6 +113,27 @@ async function handleAuthError(error: AxiosError<Result>, originalRequest: Axios
 
 		return axiosInstance.request(originalRequest);
 	} catch (refreshError: any) {
-		console.error("Nie udało się odświeżyć tokena." + refreshError?.message || "");
+		console.error("Refresh error:", refreshError?.response?.data || refreshError?.message || "");
+
+		const errorData = refreshError?.response?.data;
+		if (
+			errorData?.message === "REFRESH_TOKEN_EXPIRED" ||
+			errorData?.data?.requiresReauth === true ||
+			refreshError?.message?.includes("TOKEN_EXPIRED")
+		) {
+			console.log("Refresh token expired, logging out user");
+			await handleExpiredSession();
+		}
+
+		throw refreshError;
+	}
+}
+
+async function handleExpiredSession() {
+	try {
+		await authStorage.clearCurrentUserCredentials();
+		authEvents.emit();
+	} catch (error) {
+		console.error("Error handling expired session:", error);
 	}
 }
