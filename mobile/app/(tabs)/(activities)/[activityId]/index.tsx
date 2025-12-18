@@ -3,14 +3,15 @@ import { useTheme } from "@/theme/theme-provider";
 import { getActivity } from "@shared/api/services/activity-service";
 import { Activity } from "@shared/api/types/activities";
 import { Member } from "@shared/api/types/members";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, Calendar, Users, Clock } from "lucide-react-native";
-import React, { useState } from "react";
+import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
+import { Calendar, Users, Clock, SquarePen } from "lucide-react-native";
+import React, { useLayoutEffect, useState } from "react";
 import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
 
 export default function ActivityDetails() {
 	const router = useRouter();
+	const navigation = useNavigation();
 	const { activityId } = useLocalSearchParams();
 
 	const { colors } = useTheme();
@@ -19,6 +20,16 @@ export default function ActivityDetails() {
 	const [activity, setActivity] = useState<Activity | null>(null);
 	const [members, setMembers] = useState<Member[]>([]);
 	const [loading, setLoading] = useState(true);
+
+	useLayoutEffect(() => {
+		navigation.setOptions({
+			headerRight: () => (
+				<TouchableOpacity onPress={handleEdit} style={styles.editButton} activeOpacity={0.7}>
+					<SquarePen size={24} color={colors.primary} />
+				</TouchableOpacity>
+			),
+		});
+	}, [navigation, activity, colors]);
 
 	const fetchData = async () => {
 		try {
@@ -44,27 +55,26 @@ export default function ActivityDetails() {
 		}, [activityId])
 	);
 
-    const formatDate = (dateString: string) => {
-        if (!dateString) return "Brak daty";
-        const date = new Date(dateString);
-        return date.toLocaleDateString("pl-PL", {
-            day: "numeric",
-            month: "long",
-            year: "numeric",
-        });
-    };
+	const formatDate = (dateString: string) => {
+		if (!dateString) return "Brak daty";
+		const date = new Date(dateString);
+		return date.toLocaleDateString("pl-PL", {
+			day: "numeric",
+			month: "long",
+			year: "numeric",
+		});
+	};
 
-    const formatTime = (dateString: string) => {
-        if (!dateString) return "Brak godziny";
-        const date = new Date(dateString);
-        return date.toLocaleTimeString("pl-PL", {
-            hour: "2-digit",
-            minute: "2-digit",
-        });
-    };
+	const formatTime = (dateString: string) => {
+		if (!dateString) return "Brak godziny";
+		const date = new Date(dateString);
+		return date.toLocaleTimeString("pl-PL", {
+			hour: "2-digit",
+			minute: "2-digit",
+		});
+	};
 
-
-    const handleEdit = () => {
+	const handleEdit = () => {
 		router.push(`/(tabs)/(activities)/${activityId}/edit`);
 	};
 
@@ -98,34 +108,24 @@ export default function ActivityDetails() {
 
 	return (
 		<View style={styles.container}>
-			<View style={styles.header}>
-				<TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-					<ArrowLeft color={colors.primary} size={24} />
-				</TouchableOpacity>
-				<Text style={styles.headerTitle}>Szczegóły aktywności</Text>
-				<TouchableOpacity onPress={handleEdit} style={styles.editButton}>
-					<Text style={styles.editButtonText}>Edytuj</Text>
-				</TouchableOpacity>
-			</View>
-
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-                <View style={styles.card}>
-                    <View style={styles.infoSection}>
-                        <View style={styles.iconLabel}>
-                            <Calendar size={16} color={colors.primary} />
-                            <Text style={styles.label}>Data</Text>
-                        </View>
-                        <Text style={styles.value}>{formatDate(activity.date)}</Text>
-                    </View>
+				<View style={styles.card}>
+					<View style={styles.infoSection}>
+						<View style={styles.iconLabel}>
+							<Calendar size={16} color={colors.primary} />
+							<Text style={styles.label}>Data</Text>
+						</View>
+						<Text style={styles.value}>{formatDate(activity.date)}</Text>
+					</View>
 
-                    <View style={styles.infoSection}>
-                        <View style={styles.iconLabel}>
-                            <Clock size={16} color={colors.primary} />
-                            <Text style={styles.label}>Godzina</Text>
-                        </View>
-                        <Text style={styles.value}>{formatTime(activity.date)}</Text>
-                    </View>
-                </View>
+					<View style={styles.infoSection}>
+						<View style={styles.iconLabel}>
+							<Clock size={16} color={colors.primary} />
+							<Text style={styles.label}>Godzina</Text>
+						</View>
+						<Text style={styles.value}>{formatTime(activity.date)}</Text>
+					</View>
+				</View>
 
 				<View style={styles.card}>
 					<View style={styles.membersHeader}>
@@ -168,25 +168,6 @@ const makeStyles = (colors: any) =>
 			marginTop: 12,
 			fontSize: 14,
 			color: colors.textSecondary,
-		},
-		header: {
-			flexDirection: "row",
-			alignItems: "center",
-			justifyContent: "space-between",
-			paddingHorizontal: 16,
-			paddingTop: 60,
-			paddingBottom: 16,
-			backgroundColor: colors.background,
-			borderBottomWidth: 1,
-			borderBottomColor: colors.border,
-		},
-		backButton: {
-			padding: 4,
-		},
-		headerTitle: {
-			fontSize: 18,
-			fontWeight: "600",
-			color: colors.primary,
 		},
 		content: {
 			flex: 1,
@@ -280,16 +261,6 @@ const makeStyles = (colors: any) =>
 			paddingVertical: 24,
 		},
 		editButton: {
-			flexDirection: "row",
-			alignItems: "center",
-			gap: 6,
-			backgroundColor: colors.primary,
-			padding: 8,
-			borderRadius: 8,
-		},
-		editButtonText: {
-			fontSize: 16,
-			fontWeight: "600",
-			color: colors.onPrimary,
+			padding: 4,
 		},
 	});

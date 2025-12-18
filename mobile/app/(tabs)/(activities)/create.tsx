@@ -9,7 +9,7 @@ import { createMember } from "@shared/api/services/member-service";
 import { type ActivityRequest } from "@shared/api/types/activities";
 import { type Member } from "@shared/api/types/members";
 import { useRouter } from "expo-router";
-import { ArrowLeft, Calendar, Edit2, Trash2, Clock } from "lucide-react-native";
+import { Calendar, Edit2, Trash2, Clock } from "lucide-react-native";
 import React, { useState } from "react";
 import { ActivityIndicator, FlatList, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
@@ -21,10 +21,10 @@ export default function CreateActivity() {
 
 	const [activityName, setActivityName] = useState("");
 	const [activityDate, setActivityDate] = useState(new Date());
-    const [activityTime, setActivityTime] = useState(new Date());
-    const [showDatePicker, setShowDatePicker] = useState(false);
-    const [showTimePicker, setShowTimePicker] = useState(false);
-    const [members, setMembers] = useState<Member[]>([]);
+	const [activityTime, setActivityTime] = useState(new Date());
+	const [showDatePicker, setShowDatePicker] = useState(false);
+	const [showTimePicker, setShowTimePicker] = useState(false);
+	const [members, setMembers] = useState<Member[]>([]);
 	const [editingMember, setEditingMember] = useState<Member | null>(null);
 	const [isCreating, setIsCreating] = useState(false);
 
@@ -122,18 +122,18 @@ export default function CreateActivity() {
 				}
 			}
 
-            const combinedDateTime = new Date(activityDate);
-            combinedDateTime.setHours(activityTime.getHours());
-            combinedDateTime.setMinutes(activityTime.getMinutes());
-            combinedDateTime.setSeconds(activityTime.getSeconds());
+			const combinedDateTime = new Date(activityDate);
+			combinedDateTime.setHours(activityTime.getHours());
+			combinedDateTime.setMinutes(activityTime.getMinutes());
+			combinedDateTime.setSeconds(activityTime.getSeconds());
 
-            const activityData: ActivityRequest = {
-                title: activityName.trim(),
-                date: combinedDateTime.toISOString(),
-                members_ids: memberIds,
-            };
+			const activityData: ActivityRequest = {
+				title: activityName.trim(),
+				date: combinedDateTime.toISOString(),
+				members_ids: memberIds,
+			};
 
-            const createdActivity = await createActivity(activityData);
+			const createdActivity = await createActivity(activityData);
 			Toast.show({
 				type: "success",
 				text1: "Sukces",
@@ -153,21 +153,21 @@ export default function CreateActivity() {
 		}
 	};
 
-    const onDateChange = (event: any, selectedDate?: Date) => {
-        setShowDatePicker(Platform.OS === "ios");
-        if (selectedDate) {
-            setActivityDate(selectedDate);
-        }
-    };
+	const onDateChange = (event: any, selectedDate?: Date) => {
+		setShowDatePicker(Platform.OS === "ios");
+		if (selectedDate) {
+			setActivityDate(selectedDate);
+		}
+	};
 
-    const onTimeChange = (event: any, selectedTime?: Date) => {
-        setShowTimePicker(Platform.OS === "ios");
-        if (selectedTime) {
-            setActivityTime(selectedTime);
-        }
-    };
+	const onTimeChange = (event: any, selectedTime?: Date) => {
+		setShowTimePicker(Platform.OS === "ios");
+		if (selectedTime) {
+			setActivityTime(selectedTime);
+		}
+	};
 
-    const isFormValid = activityName.trim() && members.length > 0;
+	const isFormValid = activityName.trim() && members.length > 0;
 
 	const renderMember = ({ item }: { item: Member }) => (
 		<View style={styles.memberItem}>
@@ -195,14 +195,6 @@ export default function CreateActivity() {
 
 	return (
 		<View style={styles.container}>
-			<View style={styles.header}>
-				<TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-					<ArrowLeft color={colors.primary} size={24} />
-				</TouchableOpacity>
-				<Text style={styles.headerTitle}>Nowa aktywność</Text>
-				<View style={{ width: 24 }} />
-			</View>
-
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
 				<View style={styles.card}>
 					<Text style={styles.cardTitle}>Informacje podstawowe</Text>
@@ -242,22 +234,28 @@ export default function CreateActivity() {
 						/>
 					)}
 
-                    <View style={styles.inputGroup}>
-                        <Text style={styles.label}>Godzina aktywności</Text>
-                        <TouchableOpacity style={styles.dateButton} onPress={() => setShowTimePicker(true)} disabled={isCreating}>
-                            <Clock size={20} color={colors.text} />
-                            <Text style={styles.dateText}>
-                                {activityTime.toLocaleTimeString("pl-PL", {
-                                    hour: "2-digit",
-                                    minute: "2-digit",
-                                })}
-                            </Text>
-                        </TouchableOpacity>
-                        {showTimePicker && (
-                            <DateTimePicker value={activityTime} mode="time" display={Platform.OS === "ios" ? "spinner" : "default"} onChange={onTimeChange} is24Hour={true} />
-                        )}
-                    </View>
-                </View>
+					<View style={styles.inputGroup}>
+						<Text style={styles.label}>Godzina aktywności</Text>
+						<TouchableOpacity style={styles.dateButton} onPress={() => setShowTimePicker(true)} disabled={isCreating}>
+							<Clock size={20} color={colors.text} />
+							<Text style={styles.dateText}>
+								{activityTime.toLocaleTimeString("pl-PL", {
+									hour: "2-digit",
+									minute: "2-digit",
+								})}
+							</Text>
+						</TouchableOpacity>
+						{showTimePicker && (
+							<DateTimePicker
+								value={activityTime}
+								mode="time"
+								display={Platform.OS === "ios" ? "spinner" : "default"}
+								onChange={onTimeChange}
+								is24Hour={true}
+							/>
+						)}
+					</View>
+				</View>
 
 				<View style={styles.card}>
 					<View style={styles.membersHeader}>
@@ -317,25 +315,6 @@ const makeStyles = (colors: any) =>
 		container: {
 			flex: 1,
 			backgroundColor: colors.background,
-		},
-		header: {
-			flexDirection: "row",
-			alignItems: "center",
-			justifyContent: "space-between",
-			paddingHorizontal: 16,
-			paddingTop: 60,
-			paddingBottom: 16,
-			backgroundColor: colors.background,
-			borderBottomWidth: 1,
-			borderBottomColor: colors.border,
-		},
-		backButton: {
-			padding: 4,
-		},
-		headerTitle: {
-			fontSize: 18,
-			fontWeight: "600",
-			color: colors.primary,
 		},
 		content: {
 			flex: 1,

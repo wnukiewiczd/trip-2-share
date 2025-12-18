@@ -1,20 +1,23 @@
 import ShareActivityModal from "@/components/modals/share-activity-modal";
+import ConfirmationModal from "@/components/modals/confirmation-modal";
+import PopoverMenu, { PopoverMenuItem } from "@/components/ui/popover-menu";
 import { useTheme } from "@/theme/theme-provider";
 import { getActivity } from "@shared/api/services/activity-service";
 import { getMember } from "@shared/api/services/member-service";
-import { getReceipts } from "@shared/api/services/receipt-service";
+import { getReceipts, deleteReceipt } from "@shared/api/services/receipt-service";
 import { Activity } from "@shared/api/types/activities";
 import { Member } from "@shared/api/types/members";
 import { Receipt } from "@shared/api/types/receipts";
 import { WEB_BASE_URL } from "@shared/config";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, ChevronRight, Plus, Receipt as ReceiptIcon, Share2 } from "lucide-react-native";
-import React, { useState } from "react";
+import { useFocusEffect, useLocalSearchParams, useRouter, useNavigation } from "expo-router";
+import { ChevronRight, Plus, Receipt as ReceiptIcon, Share2, Trash2, Split } from "lucide-react-native";
+import React, { useState, useLayoutEffect, useRef, useCallback } from "react";
 import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
 
 export default function ReceiptList() {
 	const router = useRouter();
+	const navigation = useNavigation();
 	const { activityId, logged_as_member } = useLocalSearchParams();
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
@@ -27,6 +30,26 @@ export default function ReceiptList() {
 	const [member, setMember] = useState<Member>();
 
 	const [isShareModalVisible, setIsShareModalVisible] = useState(false);
+
+	const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+	const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | undefined>(undefined);
+	const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+	const [receiptToDelete, setReceiptToDelete] = useState<{ id: string; title: string } | null>(null);
+
+	const cardRefs = useRef<Map<string, View>>(new Map());
+
+	useLayoutEffect(() => {
+		if (activity && member) {
+			navigation.setOptions({
+				headerTitle: () => (
+					<View style={{ alignItems: "center" }}>
+						<Text style={{ fontSize: 18, fontWeight: "600", color: colors.primary }}>Przegląd</Text>
+						<Text style={{ fontSize: 14, color: colors.textSecondary, marginTop: 2 }}>{member.nickname}</Text>
+					</View>
+				),
+			});
+		}
+	}, [activity, member, navigation, colors]);
 
 	const fetchData = async (isRefreshing = false) => {
 		try {
@@ -53,7 +76,7 @@ export default function ReceiptList() {
 	};
 
 	useFocusEffect(
-		React.useCallback(() => {
+		useCallback(() => {
 			fetchData();
 		}, [])
 	);
@@ -75,39 +98,139 @@ export default function ReceiptList() {
 		setIsShareModalVisible(true);
 	};
 
-	const renderReceipt = ({ item }: { item: Receipt }) => (
-		<TouchableOpacity
-			style={styles.receiptCard}
-			onPress={() =>
-				router.push({
-					pathname: "/(tabs)/(activities)/[activityId]/receipts/[receiptId]",
-					params: {
-						activityId: String(activityId),
-						receiptId: item.id,
-						logged_as_member,
-					},
-				})
-			}
-			activeOpacity={0.7}
-		>
-			<View style={styles.receiptHeader}>
-				<View style={styles.receiptIcon}>
-					<ReceiptIcon color={colors.onPrimary} size={20} />
-				</View>
-				<View style={styles.receiptInfo}>
-					<Text style={styles.receiptName}>{item.title}</Text>
-					<Text style={styles.receiptDate}>{formatDate(item.date)}</Text>
-				</View>
-				<ChevronRight color={colors.primary} size={20} />
-			</View>
+	const handleOpenMenu = useCallback((receiptId: string) => {
+		const cardRef = cardRefs.current.get(receiptId);
+		if (!cardRef) {
+			setOpenMenuId(receiptId);
+			return;
+		}
 
-			<View style={styles.receiptFooter}>
-				<Text style={styles.receiptStatus}>Status podziału</Text>
-				<Text style={[styles.receiptDivided, { color: item.is_divided ? colors.primary : colors.danger }]}>
-					{item.is_divided ? "Podzielony" : "Niepodzielony"}
-				</Text>
-			</View>
-		</TouchableOpacity>
+		cardRef.measure((x, y, width, height, pageX, pageY) => {
+			setMenuPosition({
+				x: pageX + width / 2,
+				y: pageY + height / 2,
+			});
+			setOpenMenuId(receiptId);
+		});
+	}, []);
+
+	const handleCloseMenu = useCallback(() => {
+		setOpenMenuId(null);
+		setMenuPosition(undefined);
+	}, []);
+
+	const handleDeleteReceipt = async () => {
+		if (!receiptToDelete) return;
+
+		try {
+			await deleteReceipt(String(receiptToDelete.id));
+			Toast.show({
+				type: "success",
+				text1: "Sukces",
+				text2: "Paragon został usunięty",
+			});
+			setDeleteModalVisible(false);
+			setReceiptToDelete(null);
+			fetchData();
+		} catch (error) {
+			console.error("Error deleting receipt:", error);
+			Toast.show({
+				type: "error",
+				text1: "Błąd",
+				text2: "Nie udało się usunąć paragonu",
+			});
+		}
+	};
+
+	const renderReceipt = useCallback(
+		({ item }: { item: Receipt }) => {
+			const menuItems: PopoverMenuItem[] = [
+				{
+					icon: <Split color={colors.primary} size={20} />,
+					label: "Podział kosztów",
+					onPress: () => {
+						handleCloseMenu();
+						router.push({
+							pathname: "/(tabs)/(activities)/[activityId]/receipts/[receiptId]/split",
+							params: {
+								activityId: String(activityId),
+								receiptId: item.id,
+								logged_as_member,
+							},
+						});
+					},
+				},
+				{
+					icon: <Trash2 color={colors.danger} size={20} />,
+					label: "Usuń",
+					textColor: colors.danger,
+					onPress: () => {
+						handleCloseMenu();
+						setReceiptToDelete({ id: item.id, title: item.title });
+						setDeleteModalVisible(true);
+					},
+				},
+			];
+			return (
+				<>
+					<TouchableOpacity
+						ref={(ref) => {
+							if (ref) {
+								cardRefs.current.set(item.id, ref);
+							} else {
+								cardRefs.current.delete(item.id);
+							}
+						}}
+						style={styles.receiptCard}
+						onPress={() =>
+							router.push({
+								pathname: "/(tabs)/(activities)/[activityId]/receipts/[receiptId]",
+								params: {
+									activityId: String(activityId),
+									receiptId: item.id,
+									logged_as_member,
+								},
+							})
+						}
+						activeOpacity={0.7}
+					>
+						<View style={styles.receiptHeader}>
+							<View style={styles.receiptIcon}>
+								<ReceiptIcon color={colors.onPrimary} size={20} />
+							</View>
+							<View style={styles.receiptInfo}>
+								<Text style={styles.receiptName}>{item.title}</Text>
+								<Text style={styles.receiptDate}>{formatDate(item.date)}</Text>
+							</View>
+							<ChevronRight color={colors.primary} size={20} />
+						</View>
+
+						<View style={styles.receiptFooter}>
+							<Text style={styles.receiptStatus}>Status podziału</Text>
+							<Text style={[styles.receiptDivided, { color: item.is_divided ? colors.primary : colors.danger }]}>
+								{item.is_divided ? "Podzielony" : "Niepodzielony"}
+							</Text>
+						</View>
+
+						<View style={styles.divider} />
+
+						<TouchableOpacity
+							style={styles.moreButton}
+							onPress={(e) => {
+								e.stopPropagation();
+								openMenuId === item.id ? handleCloseMenu() : handleOpenMenu(item.id);
+							}}
+							activeOpacity={0.8}
+						>
+							<Text style={styles.moreButtonText}>Więcej</Text>
+						</TouchableOpacity>
+					</TouchableOpacity>
+
+					<PopoverMenu visible={openMenuId === item.id} onClose={handleCloseMenu} items={menuItems} anchorPosition={menuPosition} />
+				</>
+			);
+		},
+		[colors, openMenuId, menuPosition, handleCloseMenu, handleOpenMenu, router, activityId, logged_as_member]
 	);
 
 	if (loading) {
@@ -123,16 +246,6 @@ export default function ReceiptList() {
 
 	return (
 		<View style={styles.container}>
-			<View style={styles.header}>
-				<TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-					<ArrowLeft color={colors.primary} size={24} />
-				</TouchableOpacity>
-				<View style={styles.headerTitleContainer}>
-					<Text style={styles.headerTitle}>{activity?.title}</Text>
-					<Text style={styles.headerSubtitle}>{`${member?.nickname}`}</Text>
-				</View>
-			</View>
-
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
 				<TouchableOpacity onPress={handleShare} style={styles.shareButton}>
 					<Share2 color={colors.onPrimary} size={24} />
@@ -182,44 +295,28 @@ export default function ReceiptList() {
 				activityTitle={activity?.title || "Aktywność"}
 				linkToShare={activityShareLink}
 			/>
+
+			<ConfirmationModal
+				visible={deleteModalVisible}
+				onConfirm={handleDeleteReceipt}
+				onCancel={() => {
+					setDeleteModalVisible(false);
+					setReceiptToDelete(null);
+				}}
+				type="danger"
+				title="Usuń paragon"
+				message={`Czy na pewno chcesz usunąć paragon "${receiptToDelete?.title}"? Tej operacji nie można cofnąć.`}
+				confirmText="Usuń"
+				cancelText="Anuluj"
+			/>
 		</View>
 	);
 }
-
 const makeStyles = (colors: any) =>
 	StyleSheet.create({
 		container: {
 			flex: 1,
 			backgroundColor: colors.background,
-		},
-		header: {
-			flexDirection: "row",
-			alignItems: "center",
-			justifyContent: "space-between",
-			paddingHorizontal: 16,
-			paddingTop: 60,
-			paddingBottom: 16,
-			backgroundColor: colors.background,
-			borderBottomWidth: 1,
-			borderBottomColor: colors.border,
-		},
-		backButton: {
-			padding: 4,
-		},
-		headerTitleContainer: {
-			flex: 1,
-			alignItems: "center",
-		},
-		headerTitle: {
-			fontSize: 18,
-			fontWeight: "600",
-			color: colors.primary,
-		},
-		headerSubtitle: {
-			fontSize: 14,
-			color: colors.secondary,
-			marginTop: 2,
-			alignItems: "flex-start",
 		},
 		shareButton: {
 			width: "100%",
@@ -305,8 +402,6 @@ const makeStyles = (colors: any) =>
 			flexDirection: "row",
 			justifyContent: "space-between",
 			paddingTop: 12,
-			borderTopWidth: 1,
-			borderTopColor: colors.border,
 		},
 		receiptStatus: {
 			fontSize: 12,
@@ -365,5 +460,24 @@ const makeStyles = (colors: any) =>
 		centered: {
 			justifyContent: "center",
 			alignItems: "center",
+		},
+		divider: {
+			height: 1,
+			backgroundColor: colors.border,
+			marginTop: 12,
+			marginBottom: 12,
+		},
+		moreButton: {
+			width: "100%",
+			paddingVertical: 14,
+			borderRadius: 8,
+			alignItems: "center",
+			justifyContent: "center",
+			backgroundColor: colors.primary,
+		},
+		moreButtonText: {
+			color: colors.onPrimary,
+			fontSize: 16,
+			fontWeight: "600",
 		},
 	});

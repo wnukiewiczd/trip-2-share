@@ -1,7 +1,6 @@
 import AddMemberButton from "@/components/buttons/add-member-button";
 import { useTheme } from "@/theme/theme-provider";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
@@ -57,7 +56,7 @@ export default function WhoAreYou() {
 	const handleSelectMember = (memberId: string) => {
 		if (!activityId || typeof activityId !== "string") return;
 
-		router.push({
+		router.replace({
 			pathname: "/(tabs)/(activities)/[activityId]/receipts",
 			params: {
 				activityId,
@@ -119,17 +118,6 @@ export default function WhoAreYou() {
 
 	return (
 		<View style={styles.container}>
-			<View style={styles.header}>
-				<TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-					<ArrowLeft color={colors.primary} size={24} />
-				</TouchableOpacity>
-				<View style={styles.headerTitleContainer}>
-					<Text style={styles.headerTitle}>Kim jesteś?</Text>
-					<Text style={styles.headerSubtitle}>{activity.title}</Text>
-				</View>
-				<View style={{ width: 24 }} />
-			</View>
-
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
 				<Text style={styles.description}>Wybierz swoje imię z listy uczestników</Text>
 
@@ -172,34 +160,6 @@ const makeStyles = (colors: any) =>
 			marginTop: 12,
 			fontSize: 14,
 			color: colors.secondary,
-		},
-		header: {
-			flexDirection: "row",
-			alignItems: "center",
-			justifyContent: "space-between",
-			paddingHorizontal: 16,
-			paddingTop: 60,
-			paddingBottom: 16,
-			backgroundColor: colors.background,
-			borderBottomWidth: 1,
-			borderBottomColor: colors.border,
-		},
-		backButton: {
-			padding: 4,
-		},
-		headerTitleContainer: {
-			flex: 1,
-			alignItems: "center",
-		},
-		headerTitle: {
-			fontSize: 18,
-			fontWeight: "600",
-			color: colors.primary,
-		},
-		headerSubtitle: {
-			fontSize: 14,
-			color: colors.secondary,
-			marginTop: 2,
 		},
 		content: {
 			flex: 1,
