@@ -9,7 +9,7 @@ export async function extractReceiptData(imageUri: string) {
 	formData.append("receipt_image", {
 		uri: imageUri,
 		name: getFileNameFromUri(imageUri),
-		type: "image/jpeg",
+		type: "image/*",
 	} as any);
 
 	return BackendClient.post<Receipt>({
