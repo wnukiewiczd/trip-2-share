@@ -65,14 +65,12 @@ export default function WhoAreYou() {
 		});
 	};
 
-	const handleAddMember = async (firstName: string, lastName: string, nickname: string) => {
+	const handleAddMember = async (name: string) => {
 		if (!activityId || typeof activityId !== "string" || !activity) return;
 
 		try {
 			const newMember = await createMember({
-				first_name: firstName || undefined,
-				last_name: lastName || undefined,
-				nickname: nickname,
+				name: name,
 			});
 
 			const updatedMemberIds = [...members.map((m) => m.id), newMember.id];
@@ -126,7 +124,7 @@ export default function WhoAreYou() {
 						{members.map((member) => (
 							<TouchableOpacity key={member.id} style={styles.memberCard} onPress={() => handleSelectMember(member.id)} activeOpacity={0.7}>
 								<View style={styles.memberAvatar}>
-									<Text style={styles.memberAvatarText}>{member.nickname.charAt(0).toUpperCase()}</Text>
+									<Text style={styles.memberAvatarText}>{member.name.charAt(0).toUpperCase()}</Text>
 								</View>
 								<MemberNameDisplay member={member} />
 							</TouchableOpacity>

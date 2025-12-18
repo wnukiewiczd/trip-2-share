@@ -82,7 +82,7 @@ export default function ActivityDetails() {
 		<View style={styles.memberItem}>
 			<View style={styles.memberInfo}>
 				<View style={styles.avatar}>
-					<Text style={styles.avatarText}>{item.first_name?.charAt(0).toUpperCase() || item.nickname.charAt(0).toUpperCase()}</Text>
+					<Text style={styles.avatarText}>{item.name.charAt(0).toUpperCase()}</Text>
 				</View>
 				<MemberNameDisplay member={item} />
 			</View>
