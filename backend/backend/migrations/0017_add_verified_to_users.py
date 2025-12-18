@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('backend', '0015_fix_receipt_payer_cascade'),
+        ('backend', '0016_add_activity_user_table_and_remove_member_from_users'),
     ]
 
     operations = [
