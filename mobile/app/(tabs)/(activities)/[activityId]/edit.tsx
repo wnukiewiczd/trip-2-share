@@ -123,14 +123,12 @@ export default function EditActivity() {
 		}
 	};
 
-	const handleAddMember = async (firstName: string, lastName: string, nickname: string) => {
+	const handleAddMember = async (name: string) => {
 		if (!activityId || typeof activityId !== "string" || !activity) return;
 
 		try {
 			const newMember = await createMember({
-				first_name: firstName || undefined,
-				last_name: lastName || undefined,
-				nickname,
+				name,
 			});
 
 			const updatedMemberIds = [...activity.members.map((m) => m.id), newMember.id];
@@ -163,14 +161,11 @@ export default function EditActivity() {
 		setEditMemberModalVisible(true);
 	};
 
-	const handleUpdateMember = async (firstName: string = "", lastName: string = "", nickname: string) => {
+	const handleUpdateMember = async (name: string) => {
 		try {
 			const payload: MemberRequest = {
-				nickname: nickname.trim(),
+				name: name.trim(),
 			};
-
-			if (firstName.trim()) payload.first_name = firstName.trim();
-			if (lastName.trim()) payload.last_name = lastName.trim();
 
 			await updateMember(String(selectedMember?.id), payload);
 			Toast.show({
@@ -327,10 +322,7 @@ export default function EditActivity() {
 								<TouchableOpacity style={styles.actionButton} onPress={() => handleEditMember(member)}>
 									<Edit2 size={20} color={colors.primary} />
 								</TouchableOpacity>
-								<TouchableOpacity
-									style={styles.actionButton}
-									onPress={() => handleDeleteMember(member.id, `${member.first_name} ${member.last_name}`)}
-								>
+								<TouchableOpacity style={styles.actionButton} onPress={() => handleDeleteMember(member.id, member.name)}>
 									<Trash2 size={20} color={colors.danger} />
 								</TouchableOpacity>
 							</View>
@@ -341,9 +333,7 @@ export default function EditActivity() {
 
 			<MemberModal
 				visible={editMemberModalVisible}
-				initialFirstName={selectedMember?.first_name ?? ""}
-				initialLastName={selectedMember?.last_name ?? ""}
-				initialNickname={selectedMember?.nickname ?? ""}
+				initialName={selectedMember?.name ?? ""}
 				onClose={() => {
 					setEditMemberModalVisible(false);
 					setSelectedMember(null);

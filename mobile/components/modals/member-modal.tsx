@@ -6,48 +6,32 @@ import { KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, TextInput, Tou
 interface MemberModalProps {
 	visible: boolean;
 	onClose: () => void;
-	onSave: (firstName: string, lastName: string, nickname: string) => void | Promise<void>;
+	onSave: (name: string) => void | Promise<void>;
 	title?: string;
-	initialFirstName?: string;
-	initialLastName?: string;
-	initialNickname?: string;
+	initialName?: string;
 }
 
-export default function MemberModal({
-	visible,
-	onClose,
-	onSave,
-	title = "Dodaj uczestnika",
-	initialFirstName = "",
-	initialLastName = "",
-	initialNickname = "",
-}: MemberModalProps) {
+export default function MemberModal({ visible, onClose, onSave, title = "Dodaj uczestnika", initialName = "" }: MemberModalProps) {
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
 
-	const [firstName, setFirstName] = useState(initialFirstName);
-	const [lastName, setLastName] = useState(initialLastName);
-	const [nickname, setNickname] = useState(initialNickname);
+	const [name, setName] = useState(initialName);
 
 	useEffect(() => {
 		if (visible) {
-			setFirstName(initialFirstName);
-			setLastName(initialLastName);
-			setNickname(initialNickname);
+			setName(initialName);
 		}
-	}, [visible, initialFirstName, initialLastName, initialNickname]);
+	}, [visible, initialName]);
 
 	const handleSave = () => {
-		if (nickname.trim()) {
-			onSave(firstName.trim(), lastName.trim(), nickname.trim());
+		if (name.trim()) {
+			onSave(name.trim());
 			handleClose();
 		}
 	};
 
 	const handleClose = () => {
-		setFirstName("");
-		setLastName("");
-		setNickname("");
+		setName("");
 		onClose();
 	};
 
@@ -63,42 +47,20 @@ export default function MemberModal({
 					</View>
 
 					<View style={styles.inputGroup}>
-						<Text style={styles.label}>Imię</Text>
+						<Text style={styles.label}>Nazwa uczestnika</Text>
 						<TextInput
 							style={styles.input}
-							value={firstName}
-							onChangeText={setFirstName}
-							placeholder="Imię"
-							placeholderTextColor={colors.placeholder}
-						/>
-					</View>
-
-					<View style={styles.inputGroup}>
-						<Text style={styles.label}>Nazwisko</Text>
-						<TextInput
-							style={styles.input}
-							value={lastName}
-							onChangeText={setLastName}
-							placeholder="Nazwisko"
-							placeholderTextColor={colors.placeholder}
-						/>
-					</View>
-
-					<View style={styles.inputGroup}>
-						<Text style={styles.label}>Pseudonim</Text>
-						<TextInput
-							style={styles.input}
-							value={nickname}
-							onChangeText={setNickname}
-							placeholder="Pseudonim"
+							value={name}
+							onChangeText={setName}
+							placeholder="Nazwa uczestnika"
 							placeholderTextColor={colors.placeholder}
 						/>
 					</View>
 
 					<TouchableOpacity
-						style={[styles.saveButton, !nickname.trim() && styles.saveButtonDisabled]}
+						style={[styles.saveButton, !name.trim() && styles.saveButtonDisabled]}
 						onPress={handleSave}
-						disabled={!nickname.trim()}
+						disabled={!name.trim()}
 					>
 						<Text style={styles.saveButtonText}>Zapisz</Text>
 					</TouchableOpacity>

@@ -5,7 +5,7 @@ import { useTheme } from "@/theme/theme-provider";
 import MemberModal from "@/components/modals/member-modal";
 
 interface AddMemberButtonProps {
-	onMemberAdd: (firstName: string, lastName: string, nickname: string) => void;
+	onMemberAdd: (name: string) => void;
 }
 
 export default function AddMemberButton({ onMemberAdd }: AddMemberButtonProps) {
@@ -13,8 +13,8 @@ export default function AddMemberButton({ onMemberAdd }: AddMemberButtonProps) {
 	const styles = makeStyles(colors);
 	const [modalVisible, setModalVisible] = useState(false);
 
-	const handleSave = (firstName: string, lastName: string, nickname: string) => {
-		onMemberAdd(firstName, lastName, nickname);
+	const handleSave = (name: string) => {
+		onMemberAdd(name);
 		setModalVisible(false);
 	};
 

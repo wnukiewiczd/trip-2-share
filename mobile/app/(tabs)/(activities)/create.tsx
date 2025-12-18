@@ -31,26 +31,22 @@ export default function CreateActivity() {
 	const [deleteMemberModalVisible, setDeleteMemberModalVisible] = useState(false);
 	const [memberToDelete, setMemberToDelete] = useState<{ id: string; name: string } | null>(null);
 
-	const handleAddMember = (firstName: string, lastName: string, nickname: string) => {
+	const handleAddMember = (name: string) => {
 		const newMember: Member = {
 			id: Date.now().toString(),
-			first_name: firstName.trim() || undefined,
-			last_name: lastName.trim() || undefined,
-			nickname: nickname.trim(),
+			name: name.trim(),
 		};
 		setMembers([...members, newMember]);
 	};
 
-	const handleEditMember = (firstName: string, lastName: string, nickname: string) => {
+	const handleEditMember = (name: string) => {
 		if (editingMember) {
 			setMembers(
 				members.map((m) =>
 					m.id === editingMember.id
 						? {
 								...m,
-								first_name: firstName.trim() || undefined,
-								last_name: lastName.trim() || undefined,
-								nickname: nickname.trim(),
+								name: name.trim(),
 						  }
 						: m
 				)
@@ -106,16 +102,14 @@ export default function CreateActivity() {
 			for (const member of members) {
 				try {
 					const createdMember = await createMember({
-						first_name: member.first_name,
-						last_name: member.last_name,
-						nickname: member.nickname,
+						name: member.name,
 					});
 					memberIds.push(createdMember.id);
 				} catch (error) {
 					Toast.show({
 						type: "error",
 						text1: "Błąd",
-						text2: `Nie udało się utworzyć uczestnika: ${member.nickname}`,
+						text2: `Nie udało się utworzyć uczestnika: ${member.name}`,
 					});
 					setIsCreating(false);
 					return;
@@ -173,7 +167,7 @@ export default function CreateActivity() {
 		<View style={styles.memberItem}>
 			<View style={styles.memberInfo}>
 				<View style={styles.avatar}>
-					<Text style={styles.avatarText}>{item.nickname.charAt(0).toUpperCase()}</Text>
+					<Text style={styles.avatarText}>{item.name.charAt(0).toUpperCase()}</Text>
 				</View>
 				<MemberNameDisplay member={item} />
 			</View>
@@ -183,10 +177,7 @@ export default function CreateActivity() {
 					<Edit2 color={colors.primary} size={18} />
 				</TouchableOpacity>
 
-				<TouchableOpacity
-					onPress={() => handleDeleteMember(item.id, `${item.first_name ?? ""} ${item.last_name ?? ""}`.trim())}
-					style={styles.actionButton}
-				>
+				<TouchableOpacity onPress={() => handleDeleteMember(item.id, item.name)} style={styles.actionButton}>
 					<Trash2 color={colors.danger} size={18} />
 				</TouchableOpacity>
 			</View>
@@ -293,9 +284,7 @@ export default function CreateActivity() {
 				onClose={() => setEditingMember(null)}
 				onSave={handleEditMember}
 				title="Edytuj uczestnika"
-				initialFirstName={editingMember?.first_name ?? ""}
-				initialLastName={editingMember?.last_name ?? ""}
-				initialNickname={editingMember?.nickname ?? ""}
+				initialName={editingMember?.name ?? ""}
 			/>
 
 			<ConfirmationModal
