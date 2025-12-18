@@ -44,7 +44,7 @@ export default function ReceiptList() {
 				headerTitle: () => (
 					<View style={{ alignItems: "center" }}>
 						<Text style={{ fontSize: 18, fontWeight: "600", color: colors.primary }}>Przegląd</Text>
-						<Text style={{ fontSize: 14, color: colors.textSecondary, marginTop: 2 }}>{member.nickname}</Text>
+						<Text style={{ fontSize: 14, color: colors.textSecondary, marginTop: 2 }}>{member.name}</Text>
 					</View>
 				),
 			});

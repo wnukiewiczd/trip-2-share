@@ -11,11 +11,7 @@ export default function Avatar({ member, fallbackName, className = "", size = "m
 	let initials = "?";
 
 	if (member) {
-		if (member.first_name && member.last_name) {
-			initials = `${member.first_name[0]}${member.last_name[0]}`.toUpperCase();
-		} else {
-			initials = member.nickname[0].toUpperCase();
-		}
+		initials = member.name[0].toUpperCase();
 	} else if (fallbackName) {
 		initials = fallbackName[0].toUpperCase();
 	}

@@ -29,7 +29,7 @@ export default function PaymentsPanel({ payments, members }: { payments: object[
 									<div className="text-xs text-textSecondary uppercase font-medium">Od</div>
 									<div className="font-bold text-text flex items-center gap-2">
 										<Avatar member={fromUser} size="sm" />
-										<span className="truncate text-sm">{fromUser?.nickname}</span>
+										<span className="truncate text-sm">{fromUser?.name}</span>
 									</div>
 								</div>
 
@@ -41,7 +41,7 @@ export default function PaymentsPanel({ payments, members }: { payments: object[
 								<div className="flex flex-col gap-1 items-end flex-1">
 									<div className="text-xs text-textSecondary uppercase font-medium">Do</div>
 									<div className="font-bold text-text flex items-center gap-2 justify-end">
-										<span className="truncate text-sm">{toUser?.nickname}</span>
+										<span className="truncate text-sm">{toUser?.name}</span>
 										<Avatar member={toUser} size="sm" />
 									</div>
 								</div>

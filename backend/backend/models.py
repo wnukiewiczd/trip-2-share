@@ -3,9 +3,7 @@ from django.db import models
 
 class Member(models.Model):
     id = models.CharField(primary_key=True, default=uuid.uuid4, editable=False, max_length=36)
-    first_name = models.CharField(max_length=100, null=True)
-    last_name = models.CharField(max_length=100, null=True)
-    nickname = models.CharField(max_length=100)
+    name = models.CharField(max_length=100)
 
     class Meta:
         db_table = 'members'

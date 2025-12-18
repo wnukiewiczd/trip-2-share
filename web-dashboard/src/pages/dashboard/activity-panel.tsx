@@ -56,12 +56,7 @@ export default function ActivityPanel({ activity }: { activity: Activity }) {
 								<div key={member.id} className="flex items-center gap-3 p-2 rounded-lg">
 									<Avatar member={member} />
 									<div className="flex flex-col">
-										<span className="font-semibold text-text">{member.nickname}</span>
-										{member.first_name && member.last_name && (
-											<span className="text-xs text-textSecondary">
-												{member.first_name} {member.last_name}
-											</span>
-										)}
+										<span className="font-semibold text-text">{member.name}</span>
 									</div>
 								</div>
 							))}

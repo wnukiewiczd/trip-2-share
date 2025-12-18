@@ -147,15 +147,13 @@ export default function SplitCosts() {
 		setDividedConfirmationVisible(false);
 	};
 
-	const handleAddMember = async (firstName: string, lastName: string, nickname: string) => {
+	const handleAddMember = async (name: string) => {
 		if (!activityId || typeof activityId !== "string") return;
 
 		const performAddMember = async () => {
 			try {
 				const newMember = await createMember({
-					first_name: firstName || undefined,
-					last_name: lastName || undefined,
-					nickname,
+					name,
 				});
 
 				const updatedMemberIds = [...members.map((m) => m.id), newMember.id];
@@ -471,7 +469,7 @@ export default function SplitCosts() {
 				activeOpacity={0.7}
 			>
 				<View style={styles.summaryAvatar}>
-					<Text style={styles.summaryAvatarText}>{item.first_name?.charAt(0).toUpperCase() || item.nickname.charAt(0).toUpperCase()}</Text>
+					<Text style={styles.summaryAvatarText}>{item.name.charAt(0).toUpperCase()}</Text>
 				</View>
 				<View style={styles.summaryInfo}>
 					<Text style={styles.summaryName}>
