@@ -18,7 +18,8 @@
 				"foregroundImage": "./assets/images/playstore_notext.png",
 				"backgroundColor": "#ffffff"
 			},
-			"edgeToEdgeEnabled": true
+			"edgeToEdgeEnabled": true,
+			"package": "com.trip2share.mobile"
 		},
 		"plugins": [
 			["expo-router"],

@@ -55,7 +55,7 @@ export default function UploadReceipt() {
 
 		const result = await ImagePicker.launchImageLibraryAsync({
 			mediaTypes: ["images"],
-			allowsEditing: true,
+			allowsEditing: false,
 			quality: 1,
 		});
 
@@ -98,10 +98,16 @@ export default function UploadReceipt() {
 			});
 		} catch (error: any) {
 			console.error("Błąd podczas przetwarzania obrazu:", error);
+			console.error("Error response:", error?.response);
+			console.error("Error message:", error?.message);
+			console.error("Image URI:", selectedImage);
+
+			const errorMessage = error?.response?.data?.message || error?.message || "Nie udało się przetworzyć paragonu";
+
 			Toast.show({
 				type: "error",
 				text1: "Błąd",
-				text2: error?.response?.data?.message,
+				text2: errorMessage,
 			});
 		} finally {
 			setIsProcessing(false);
