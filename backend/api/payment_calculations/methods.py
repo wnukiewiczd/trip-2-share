@@ -5,6 +5,9 @@ from collections import defaultdict
 
 from backend.models import Receipt, Split, ReceiptPayer, Member, PaymentCalculation
 
+from api.payments.methods import updateSuggestedPayments
+
+
 def recalculatePaymentCalculationsForReceipt(receipt_id: str) -> None:
     try:
         receipt = Receipt.objects.get(id=receipt_id)
@@ -26,6 +29,10 @@ def recalculatePaymentCalculationsForReceipt(receipt_id: str) -> None:
     member_ids: Set[str] = set()
     for split in splits:
         member_ids.add(split.member.id)
+
+    for payer_record in payers:
+        if payer_record.amount > 0:
+            member_ids.add(payer_record.payer.id)
 
     if not member_ids:
         return
@@ -86,3 +93,6 @@ def recalculatePaymentCalculationsForReceipt(receipt_id: str) -> None:
 
     if calculations_to_create:
         PaymentCalculation.objects.bulk_create(calculations_to_create)
+
+    receipt = Receipt.objects.get(id=receipt_id)
+    updateSuggestedPayments(receipt.activity_id)
