@@ -2,6 +2,8 @@ from backend.models import Split
 from rest_framework.response import Response
 from rest_framework import status
 from .serializers import SplitSerializer
+from api.payment_calculations.methods import recalculatePaymentCalculationsForReceipt
+
 
 def getSplit(split_id):
     try:
@@ -49,6 +51,16 @@ def deleteReceiptSplit(request, receipt_id):
             splits = Split.objects.filter(receipt_id=receipt_id)
         
         splits.delete()
+
+        try:
+            recalculatePaymentCalculationsForReceipt(receipt_id)
+        except Exception as calc_error:
+            return Response({
+                'message': 'Error during payment recalculation.',
+                'data': str(calc_error),
+                'status': status.HTTP_500_INTERNAL_SERVER_ERROR
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
         return Response({
                 'message': 'Splits deleted successfully.',
                 'data': {},
@@ -100,6 +112,16 @@ def upsertSplits(data):
     serializer = SplitSerializer(data=split_data, many=True)
     if serializer.is_valid():
         serializer.save()
+
+        try:
+            recalculatePaymentCalculationsForReceipt(receipt_id)
+        except Exception as calc_error:
+            return Response({
+                'message': 'Error during payment recalculation.',
+                'data': str(calc_error),
+                'status': status.HTTP_500_INTERNAL_SERVER_ERROR
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
         return Response({
                 'message': 'Split created successfully.',
                 'data': serializer.data,

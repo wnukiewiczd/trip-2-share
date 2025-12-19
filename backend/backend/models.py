@@ -93,8 +93,8 @@ class ReceiptPayer(models.Model):
 
     class Meta:
         db_table = 'receipts_payers'
-     
-        
+
+
 class ActivityUser(models.Model):
     id = models.CharField(primary_key=True, default=uuid.uuid4, editable=False, max_length=36)
     activity = models.ForeignKey('Activity', on_delete=models.CASCADE)
@@ -102,3 +102,17 @@ class ActivityUser(models.Model):
 
     class Meta:
         db_table = 'activities_users'
+
+
+class PaymentCalculation(models.Model):
+    id = models.CharField(primary_key=True, default=uuid.uuid4, editable=False, max_length=36)
+    receipt = models.ForeignKey('Receipt', on_delete=models.CASCADE)
+    member = models.ForeignKey('Member', on_delete=models.CASCADE)
+    activity = models.ForeignKey('Activity', on_delete=models.CASCADE)
+    should_pay = models.DecimalField(max_digits=10, decimal_places=2)
+    paid = models.DecimalField(max_digits=10, decimal_places=2)
+    balance = models.DecimalField(max_digits=10, decimal_places=2)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'payment_calculations'
