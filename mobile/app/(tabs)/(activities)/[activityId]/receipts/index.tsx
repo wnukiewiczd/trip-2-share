@@ -8,7 +8,7 @@ import { deleteReceipt, getReceipts } from "@shared/api/services/receipt-service
 import { Activity } from "@shared/api/types/activities";
 import { Member } from "@shared/api/types/members";
 import { Receipt } from "@shared/api/types/receipts";
-import { WEB_BASE_URL } from "@shared/config";
+import { WEB_BASE_URL } from "@shared/config.native";
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { ChevronRight, Plus, Receipt as ReceiptIcon, Share2, Split, Trash2 } from "lucide-react-native";
 import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
