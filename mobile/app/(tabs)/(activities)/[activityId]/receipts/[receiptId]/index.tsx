@@ -5,9 +5,9 @@ import { getActivity } from "@shared/api/services/activity-service";
 import { getReceipt } from "@shared/api/services/receipt-service";
 import { Member } from "@shared/api/types/members";
 import { Product, Receipt } from "@shared/api/types/receipts";
-import { useFocusEffect, useLocalSearchParams, useRouter, useNavigation } from "expo-router";
-import { Calendar, Info, Split, Store, User, SquarePen } from "lucide-react-native";
-import React, { useState, useLayoutEffect } from "react";
+import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
+import { Calendar, Info, Split, SquarePen, Store, User } from "lucide-react-native";
+import React, { useLayoutEffect, useState } from "react";
 import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
 
@@ -26,12 +26,12 @@ export default function ReceiptDetails() {
 		const isDivided = receipt?.is_divided ?? false;
 		navigation.setOptions({
 			headerRight: () => (
-				<TouchableOpacity onPress={handleEdit} style={styles.editButton} activeOpacity={0.7} disabled={isDivided}>
-					<SquarePen size={24} color={isDivided ? colors.textSecondary : colors.primary} />
+				<TouchableOpacity onPress={handleEdit} style={styles.editButton} activeOpacity={0.7} disabled={isDivided || loading}>
+					<SquarePen size={24} color={isDivided || loading ? colors.textSecondary : colors.primary} />
 				</TouchableOpacity>
 			),
 		});
-	}, [navigation, receipt, colors]);
+	}, [navigation, receipt, loading, colors]);
 
 	const fetchData = async () => {
 		try {
@@ -141,23 +141,6 @@ export default function ReceiptDetails() {
 		</View>
 	);
 
-	if (loading) {
-		return (
-			<View style={[styles.container, styles.centered]}>
-				<ActivityIndicator size="large" color={colors.primary} />
-				<Text style={styles.loadingText}>Ładowanie paragonu...</Text>
-			</View>
-		);
-	}
-
-	if (!receipt) {
-		return (
-			<View style={[styles.container, styles.centered]}>
-				<Text style={styles.loadingText}>Nie znaleziono paragonu</Text>
-			</View>
-		);
-	}
-
 	const isDivided = receipt?.is_divided ?? false;
 
 	return (
@@ -169,8 +152,14 @@ export default function ReceiptDetails() {
 							<Text style={styles.receiptIcon}>🧾</Text>
 						</View>
 						<View style={styles.receiptTitleContainer}>
-							<Text style={styles.receiptName}>{receipt.title}</Text>
-							{receipt.business_name ? <Text style={styles.receiptStore}>{receipt.business_name}</Text> : null}
+							{loading ? (
+								<ActivityIndicator size="small" color={colors.primary} style={{ alignSelf: "flex-start" }} />
+							) : (
+								<>
+									<Text style={styles.receiptName}>{receipt?.title || ""}</Text>
+									{receipt?.business_name ? <Text style={styles.receiptStore}>{receipt.business_name}</Text> : null}
+								</>
+							)}
 						</View>
 					</View>
 
@@ -180,7 +169,11 @@ export default function ReceiptDetails() {
 								<Store color={colors.textSecondary} size={16} />
 								<Text style={styles.detailLabelText}>Nazwa sklepu</Text>
 							</View>
-							<Text style={styles.detailValue}>{receipt.business_name || "Nie uzupełniono"}</Text>
+							{loading ? (
+								<ActivityIndicator size="small" color={colors.primary} style={{ alignSelf: "flex-start" }} />
+							) : (
+								<Text style={styles.detailValue}>{receipt?.business_name || "Nie uzupełniono"}</Text>
+							)}
 						</View>
 
 						<View style={styles.detailItem}>
@@ -188,7 +181,11 @@ export default function ReceiptDetails() {
 								<Calendar color={colors.textSecondary} size={16} />
 								<Text style={styles.detailLabelText}>Data zakupu</Text>
 							</View>
-							<Text style={styles.detailValue}>{formatDate(receipt.date)}</Text>
+							{loading ? (
+								<ActivityIndicator size="small" color={colors.primary} style={{ alignSelf: "flex-start" }} />
+							) : (
+								<Text style={styles.detailValue}>{receipt ? formatDate(receipt.date) : ""}</Text>
+							)}
 						</View>
 
 						<View style={styles.detailItem}>
@@ -196,7 +193,9 @@ export default function ReceiptDetails() {
 								<User color={colors.textSecondary} size={16} />
 								<Text style={styles.detailLabelText}>Wpłacił</Text>
 							</View>
-							{receipt?.payers && receipt.payers.length > 0 ? (
+							{loading ? (
+								<ActivityIndicator size="small" color={colors.primary} style={{ alignSelf: "flex-start" }} />
+							) : receipt?.payers && receipt.payers.length > 0 ? (
 								<View style={styles.paidByContainer}>
 									{receipt.payers.map((payer) => {
 										const member = members.find((m) => m.id === payer.payer);
@@ -216,28 +215,34 @@ export default function ReceiptDetails() {
 							) : (
 								<Text style={styles.detailValue}>Brak wpłacającego</Text>
 							)}
-							<View style={styles.detailItem}>
-								<View style={styles.detailLabel}>
-									<Info color={colors.textSecondary} size={16} />
-									<Text style={styles.detailLabelText}>Status podziału</Text>
-								</View>
-								<Text style={styles.detailValue}>{isDivided ? "Podzielony" : "Niepodzielony"}</Text>
+						</View>
+						<View style={styles.detailItem}>
+							<View style={styles.detailLabel}>
+								<Info color={colors.textSecondary} size={16} />
+								<Text style={styles.detailLabelText}>Status podziału</Text>
 							</View>
+							{loading ? (
+								<ActivityIndicator size="small" color={colors.primary} style={{ alignSelf: "flex-start" }} />
+							) : (
+								<Text style={styles.detailValue}>{isDivided ? "Podzielony" : "Niepodzielony"}</Text>
+							)}
 						</View>
 					</View>
 				</View>
 
-				<TouchableOpacity style={styles.splitButton} onPress={handleSplitCosts} activeOpacity={0.7}>
+				<TouchableOpacity style={styles.splitButton} onPress={handleSplitCosts} activeOpacity={0.7} disabled={loading}>
 					<Split color={colors.onPrimary} size={18} />
 					<Text style={styles.splitButtonText}>Podział kosztów</Text>
 				</TouchableOpacity>
 
 				<View style={styles.card}>
 					<View style={styles.productsHeader}>
-						<Text style={styles.productsTitle}>Produkty ({receipt.products.length})</Text>
+						<Text style={styles.productsTitle}>Produkty ({receipt?.products?.length || 0})</Text>
 					</View>
 
-					{receipt.products.length > 0 ? (
+					{loading ? (
+						<ActivityIndicator size="small" color={colors.primary} style={{ padding: 20 }} />
+					) : receipt && receipt.products.length > 0 ? (
 						<FlatList
 							data={receipt.products}
 							renderItem={renderProduct}
@@ -254,10 +259,14 @@ export default function ReceiptDetails() {
 					<View style={styles.totalContainer}>
 						<Text style={styles.totalLabel}>Suma</Text>
 						<Text style={styles.totalAmount}>
-							{Number(receipt.total).toLocaleString("pl-PL", {
-								minimumFractionDigits: 2,
-								maximumFractionDigits: 2,
-							})}
+							{loading ? (
+								<ActivityIndicator size="small" color={colors.primary} />
+							) : (
+								Number(receipt?.total || 0).toLocaleString("pl-PL", {
+									minimumFractionDigits: 2,
+									maximumFractionDigits: 2,
+								})
+							)}
 						</Text>
 					</View>
 				</View>

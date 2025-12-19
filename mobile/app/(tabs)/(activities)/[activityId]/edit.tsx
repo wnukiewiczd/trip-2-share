@@ -9,9 +9,9 @@ import { getActivity, updateActivity } from "@shared/api/services/activity-servi
 import { createMember, deleteMember, updateMember } from "@shared/api/services/member-service";
 import { Activity, ActivityRequest } from "@shared/api/types/activities";
 import { Member, MemberRequest } from "@shared/api/types/members";
-import { useFocusEffect, useLocalSearchParams, useRouter, useNavigation } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { Calendar as CalendarIcon, Clock, Edit2, Trash2 } from "lucide-react-native";
-import React, { useState, useLayoutEffect } from "react";
+import React, { useLayoutEffect, useState } from "react";
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
 
@@ -40,12 +40,12 @@ export default function EditActivity() {
 	useLayoutEffect(() => {
 		navigation.setOptions({
 			headerRight: () => (
-				<TouchableOpacity onPress={handleSave} style={styles.saveButton} disabled={isSaving}>
+				<TouchableOpacity onPress={handleSave} style={styles.saveButton} disabled={isSaving || isLoading}>
 					{isSaving ? <ActivityIndicator size="small" color={colors.primary} /> : <Text style={styles.saveButtonText}>Zapisz</Text>}
 				</TouchableOpacity>
 			),
 		});
-	}, [navigation, isSaving, colors]);
+	}, [navigation, isSaving, isLoading, colors]);
 
 	useFocusEffect(
 		React.useCallback(() => {
@@ -250,84 +250,88 @@ export default function EditActivity() {
 		});
 	};
 
-	if (isLoading) {
-		return (
-			<View style={styles.loadingContainer}>
-				<ActivityIndicator size="large" color={colors.primary} />
-			</View>
-		);
-	}
-
-	if (!activity) {
-		return (
-			<View style={[styles.container, styles.centered]}>
-				<Text style={styles.loadingText}>Nie znaleziono aktywności</Text>
-			</View>
-		);
-	}
-
 	return (
 		<View style={styles.container}>
 			<ScrollView style={styles.content}>
 				<View style={styles.section}>
 					<Text style={styles.label}>Tytuł</Text>
-					<TextInput
-						style={styles.input}
-						value={title}
-						onChangeText={setTitle}
-						placeholder="Wpisz tytuł aktywności"
-						placeholderTextColor={colors.textSecondary}
-					/>
-				</View>
-
-				<View style={styles.section}>
-					<Text style={styles.label}>Data</Text>
-					<TouchableOpacity style={styles.dateButton} onPress={() => setShowDatePicker(true)}>
-						<CalendarIcon size={20} color={colors.text} />
-						<Text style={styles.dateText}>{formatDate(date)}</Text>
-					</TouchableOpacity>
-					{showDatePicker && (
-						<DateTimePicker value={date} mode="date" display={Platform.OS === "ios" ? "spinner" : "default"} onChange={onDateChange} />
-					)}
-				</View>
-
-				<View style={styles.section}>
-					<Text style={styles.label}>Godzina</Text>
-					<TouchableOpacity style={styles.dateButton} onPress={() => setShowTimePicker(true)}>
-						<Clock size={20} color={colors.text} />
-						<Text style={styles.dateText}>{formatTime(time)}</Text>
-					</TouchableOpacity>
-					{showTimePicker && (
-						<DateTimePicker
-							value={time}
-							mode="time"
-							display={Platform.OS === "ios" ? "spinner" : "default"}
-							onChange={onTimeChange}
-							is24Hour={true}
+					{isLoading ? (
+						<ActivityIndicator size="small" color={colors.primary} style={{ alignSelf: "flex-start", padding: 12 }} />
+					) : (
+						<TextInput
+							style={styles.input}
+							value={title}
+							onChangeText={setTitle}
+							placeholder="Wpisz tytuł aktywności"
+							placeholderTextColor={colors.textSecondary}
 						/>
 					)}
 				</View>
 
 				<View style={styles.section}>
+					<Text style={styles.label}>Data</Text>
+					{isLoading ? (
+						<ActivityIndicator size="small" color={colors.primary} style={{ alignSelf: "flex-start", padding: 12 }} />
+					) : (
+						<>
+							<TouchableOpacity style={styles.dateButton} onPress={() => setShowDatePicker(true)}>
+								<CalendarIcon size={20} color={colors.text} />
+								<Text style={styles.dateText}>{formatDate(date)}</Text>
+							</TouchableOpacity>
+							{showDatePicker && (
+								<DateTimePicker value={date} mode="date" display={Platform.OS === "ios" ? "spinner" : "default"} onChange={onDateChange} />
+							)}
+						</>
+					)}
+				</View>
+
+				<View style={styles.section}>
+					<Text style={styles.label}>Godzina</Text>
+					{isLoading ? (
+						<ActivityIndicator size="small" color={colors.primary} style={{ alignSelf: "flex-start", padding: 12 }} />
+					) : (
+						<>
+							<TouchableOpacity style={styles.dateButton} onPress={() => setShowTimePicker(true)}>
+								<Clock size={20} color={colors.text} />
+								<Text style={styles.dateText}>{formatTime(time)}</Text>
+							</TouchableOpacity>
+							{showTimePicker && (
+								<DateTimePicker
+									value={time}
+									mode="time"
+									display={Platform.OS === "ios" ? "spinner" : "default"}
+									onChange={onTimeChange}
+									is24Hour={true}
+								/>
+							)}
+						</>
+					)}
+				</View>
+
+				<View style={styles.section}>
 					<View style={styles.membersHeader}>
-						<Text style={styles.label}>Uczestnicy ({activity.members.length})</Text>
+						<Text style={styles.label}>Uczestnicy ({activity?.members.length || 0})</Text>
 						<AddMemberButton onMemberAdd={handleAddMember} />
 					</View>
-					{activity.members.map((member) => (
-						<View key={member.id} style={styles.memberItem}>
-							<View style={styles.memberInfo}>
-								<MemberNameDisplay member={member} />
+					{isLoading ? (
+						<ActivityIndicator size="small" color={colors.primary} style={{ padding: 20 }} />
+					) : activity && activity.members ? (
+						activity.members.map((member) => (
+							<View key={member.id} style={styles.memberItem}>
+								<View style={styles.memberInfo}>
+									<MemberNameDisplay member={member} />
+								</View>
+								<View style={styles.memberActions}>
+									<TouchableOpacity style={styles.actionButton} onPress={() => handleEditMember(member)}>
+										<Edit2 size={20} color={colors.primary} />
+									</TouchableOpacity>
+									<TouchableOpacity style={styles.actionButton} onPress={() => handleDeleteMember(member.id, member.name)}>
+										<Trash2 size={20} color={colors.danger} />
+									</TouchableOpacity>
+								</View>
 							</View>
-							<View style={styles.memberActions}>
-								<TouchableOpacity style={styles.actionButton} onPress={() => handleEditMember(member)}>
-									<Edit2 size={20} color={colors.primary} />
-								</TouchableOpacity>
-								<TouchableOpacity style={styles.actionButton} onPress={() => handleDeleteMember(member.id, member.name)}>
-									<Trash2 size={20} color={colors.danger} />
-								</TouchableOpacity>
-							</View>
-						</View>
-					))}
+						))
+					) : null}
 				</View>
 			</ScrollView>
 
