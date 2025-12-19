@@ -33,7 +33,7 @@ export default function ShareActivityModal({ visible, onClose, activityTitle, li
 				title: "Udostępnij aktywność",
 			});
 			onClose();
-		} catch (error) {
+		} catch {
 			Toast.show({
 				type: "error",
 				text1: "Błąd udostępniania",
@@ -51,7 +51,9 @@ export default function ShareActivityModal({ visible, onClose, activityTitle, li
 					</View>
 
 					<Text style={styles.title}>Udostępnij aktywność</Text>
-					<Text style={styles.message}>Wyślij poniższy link, aby inni użytkownicy mogli dołączyć do aktywności "{activityTitle}".</Text>
+					<Text style={styles.message}>
+						Wyślij poniższy link, aby inni użytkownicy mogli dołączyć do aktywności &quot;{activityTitle}&quot;.
+					</Text>
 
 					<View style={styles.linkContainer}>
 						<TextInput style={styles.linkInput} value={linkToShare} editable={false} selectTextOnFocus={true} />
