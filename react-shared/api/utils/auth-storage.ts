@@ -1,33 +1,20 @@
 import { storage } from "../../storage";
 import { StorageKeys } from "../types/constants";
 
-type AuthEventListener = () => void;
+class AuthStorage {
+	private logOutHandler: (() => void) | null = null;
 
-class AuthEventEmitter {
-	private listeners: AuthEventListener[] = [];
-
-	on(listener: AuthEventListener) {
-		this.listeners.push(listener);
-		return () => {
-			this.listeners = this.listeners.filter((l) => l !== listener);
-		};
+	setLogOutHandler(handler: () => void) {
+		this.logOutHandler = handler;
 	}
 
-	emit() {
-		this.listeners.forEach((listener) => listener());
-	}
-}
-
-export const authEvents = new AuthEventEmitter();
-
-export const authStorage = {
 	async saveToken(token: string) {
 		try {
 			await storage.setItem(StorageKeys.USER_TOKEN_KEY, token);
 		} catch (error) {
 			throw error;
 		}
-	},
+	}
 
 	async getToken(): Promise<string | null> {
 		try {
@@ -36,7 +23,7 @@ export const authStorage = {
 		} catch (error) {
 			throw error;
 		}
-	},
+	}
 
 	async saveRefreshToken(token: string) {
 		try {
@@ -44,7 +31,7 @@ export const authStorage = {
 		} catch (error) {
 			throw error;
 		}
-	},
+	}
 
 	async getRefreshToken(): Promise<string | null> {
 		try {
@@ -53,7 +40,7 @@ export const authStorage = {
 		} catch (error) {
 			throw error;
 		}
-	},
+	}
 
 	async saveEmail(email: string) {
 		try {
@@ -61,7 +48,7 @@ export const authStorage = {
 		} catch (error) {
 			throw error;
 		}
-	},
+	}
 
 	async getEmail(): Promise<string | null> {
 		try {
@@ -70,7 +57,7 @@ export const authStorage = {
 		} catch (error) {
 			throw error;
 		}
-	},
+	}
 
 	async saveFirebaseId(firebaseId: string) {
 		try {
@@ -78,7 +65,7 @@ export const authStorage = {
 		} catch (error) {
 			throw error;
 		}
-	},
+	}
 
 	async getFirebaseId(): Promise<string | null> {
 		try {
@@ -87,7 +74,7 @@ export const authStorage = {
 		} catch (error) {
 			throw error;
 		}
-	},
+	}
 
 	async clearCurrentUserCredentials() {
 		try {
@@ -95,8 +82,14 @@ export const authStorage = {
 			await storage.removeItem(StorageKeys.USER_REFRESH_TOKEN_KEY);
 			await storage.removeItem(StorageKeys.USER_EMAIL_KEY);
 			await storage.removeItem(StorageKeys.USER_FIREBASE_ID);
+
+			if (this.logOutHandler) {
+				this.logOutHandler();
+			}
 		} catch (error) {
 			throw error;
 		}
-	},
-};
+	}
+}
+
+export const authStorage = new AuthStorage();

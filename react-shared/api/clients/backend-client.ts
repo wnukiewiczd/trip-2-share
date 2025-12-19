@@ -5,7 +5,7 @@ import { FirebaseEndpoints } from "../types/endpoints";
 import { refreshAuthToken } from "../services/firebase-service";
 import { BACKEND_BASE_URL } from "../../config";
 import { StorageKeys } from "../types/constants";
-import { authStorage, authEvents } from "../utils/auth-storage";
+import { authStorage } from "../utils/auth-storage";
 
 const axiosInstance = axios.create({
 	baseURL: BACKEND_BASE_URL,
@@ -91,7 +91,7 @@ async function handleAuthError(error: AxiosError<Result>, originalRequest: Axios
 	try {
 		const refreshToken = await authStorage.getRefreshToken();
 		if (!refreshToken) {
-			await handleExpiredSession();
+			await authStorage.clearCurrentUserCredentials();
 			throw new Error("Brak refresh tokena");
 		}
 
@@ -121,19 +121,10 @@ async function handleAuthError(error: AxiosError<Result>, originalRequest: Axios
 			errorData?.data?.requiresReauth === true ||
 			refreshError?.message?.includes("TOKEN_EXPIRED")
 		) {
-			console.log("Refresh token expired, logging out user");
-			await handleExpiredSession();
+			await authStorage.clearCurrentUserCredentials();
+			throw new Error("Sesja wygasła, wymagane ponowne logowanie");
 		}
 
 		throw refreshError;
-	}
-}
-
-async function handleExpiredSession() {
-	try {
-		await authStorage.clearCurrentUserCredentials();
-		authEvents.emit();
-	} catch (error) {
-		console.error("Error handling expired session:", error);
 	}
 }
