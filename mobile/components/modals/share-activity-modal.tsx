@@ -52,7 +52,7 @@ export default function ShareActivityModal({ visible, onClose, activityTitle, li
 
 					<Text style={styles.title}>Udostępnij aktywność</Text>
 					<Text style={styles.message}>
-						Wyślij poniższy link, aby inni użytkownicy mogli dołączyć do aktywności &quot;{activityTitle}&quot;.
+						Wyślij poniższy link, aby inni użytkownicy mogli dołączyć do aktywności o nazwie &quot;{activityTitle}&quot;.
 					</Text>
 
 					<View style={styles.linkContainer}>
@@ -131,7 +131,7 @@ const makeStyles = (colors: any) =>
 		copyButton: {
 			backgroundColor: colors.primary,
 			paddingHorizontal: 16,
-			height: "100%",
+			paddingVertical: 12,
 			justifyContent: "center",
 			alignItems: "center",
 			borderTopRightRadius: 8,
