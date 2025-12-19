@@ -55,6 +55,7 @@ class Users(models.Model):
     email = models.EmailField(unique=True)
     firebase_uid = models.CharField(max_length=100, unique=True)
     verified = models.BooleanField(default=False)
+    name = models.CharField(max_length=100)
 
     class Meta:
         db_table = 'users'
