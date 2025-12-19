@@ -1,12 +1,14 @@
-import { createContext, useContext, PropsWithChildren, useEffect, useState, useCallback } from "react";
-import { AppState, AppStateStatus } from "react-native";
+import { CurrentUser } from "@shared/api/types/firebase";
 import { authStorage } from "@shared/api/utils/auth-storage";
+import { createContext, PropsWithChildren, useCallback, useContext, useEffect, useState } from "react";
+import { AppState, AppStateStatus } from "react-native";
 
 type AuthContextType = {
 	isLoggedIn: boolean;
 	isLoading: boolean;
-	logInAuth: () => void;
-	logOutAuth: () => void;
+	currentUser: CurrentUser | null;
+	logInAuth: (user: CurrentUser) => Promise<void>;
+	logOutAuth: () => Promise<void>;
 	checkAuth: () => Promise<void>;
 };
 
@@ -20,9 +22,15 @@ export function useAuth() {
 	return context;
 }
 
+export function useCurrentUser() {
+	const context = useAuth();
+	return context.currentUser;
+}
+
 export function AuthProvider({ children }: PropsWithChildren) {
 	const [isLoggedIn, setIsLoggedIn] = useState(false);
 	const [isLoading, setIsLoading] = useState(true);
+	const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
 
 	const checkAuth = useCallback(async () => {
 		try {
@@ -31,13 +39,15 @@ export function AuthProvider({ children }: PropsWithChildren) {
 			const hasTokens = !!idToken && !!refreshToken;
 
 			if (!hasTokens) {
-				await authStorage.clearCurrentUserCredentials();
+				await logOutAuth();
+				return;
 			}
-
-			setIsLoggedIn(hasTokens);
+			const storedUser = await authStorage.getUser();
+			setCurrentUser(storedUser);
+			setIsLoggedIn(true);
 		} catch (error) {
 			console.error("Error checking auth:", error);
-			logOutAuth();
+			await logOutAuth();
 		} finally {
 			setIsLoading(false);
 		}
@@ -59,14 +69,19 @@ export function AuthProvider({ children }: PropsWithChildren) {
 		};
 	}, [checkAuth]);
 
-	const logInAuth = () => {
+	const logInAuth = async (user: CurrentUser) => {
+		await authStorage.saveUser(user);
+		setCurrentUser(user);
 		setIsLoggedIn(true);
 	};
 
-	const logOutAuth = () => {
-		authStorage.clearCurrentUserCredentials();
+	const logOutAuth = async () => {
+		await authStorage.clearCurrentUserCredentials();
+		setCurrentUser(null);
 		setIsLoggedIn(false);
 	};
 
-	return <AuthContext.Provider value={{ isLoggedIn, isLoading, logInAuth, logOutAuth, checkAuth }}>{children}</AuthContext.Provider>;
+	return (
+		<AuthContext.Provider value={{ isLoggedIn, isLoading, currentUser, logInAuth, logOutAuth, checkAuth }}>{children}</AuthContext.Provider>
+	);
 }

@@ -22,6 +22,7 @@ export default function Register() {
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
 
+	const [name, setName] = useState("");
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
 	const [confirmPassword, setConfirmPassword] = useState("");
@@ -30,7 +31,7 @@ export default function Register() {
 	const [isLoading, setIsLoading] = useState(false);
 
 	const handleRegister = async () => {
-		if (!email || !password || !confirmPassword) {
+		if (!name || !email || !password || !confirmPassword) {
 			Toast.show({
 				type: "error",
 				text1: "Błąd",
@@ -62,6 +63,7 @@ export default function Register() {
 			await signUpWithEmailAndPassword({
 				email: email.trim(),
 				password: password,
+				name: name.trim(),
 			});
 
 			Toast.show({
@@ -143,6 +145,20 @@ export default function Register() {
 				</View>
 
 				<View style={styles.formContainer}>
+					<View style={styles.inputGroup}>
+						<Text style={styles.label}>Nazwa</Text>
+						<TextInput
+							style={styles.input}
+							value={name}
+							onChangeText={setName}
+							placeholder="Twoja nazwa"
+							placeholderTextColor={colors.placeholder}
+							autoCapitalize="words"
+							autoCorrect={false}
+							editable={!isLoading}
+						/>
+					</View>
+
 					<View style={styles.inputGroup}>
 						<Text style={styles.label}>Email</Text>
 						<TextInput

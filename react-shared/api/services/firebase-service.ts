@@ -12,7 +12,7 @@ export async function signInWithEmailAndPassword(data: EmailAndPasswordSignInReq
 
 export async function signInWithAuthenticationCode(data: AuthenticationCodeSignInRequest) {
 	const response = await BackendClient.post<AuthResponse>({
-		url: FirebaseEndpoints.SignIn,
+		url: FirebaseEndpoints.GoogleSignIn,
 		data,
 	});
 
@@ -64,8 +64,8 @@ export async function refreshAuthToken(refreshToken: string) {
 }
 
 export async function logout(firebaseUid: string) {
-    return BackendClient.post<AuthResponse>({
-        url: FirebaseEndpoints.Logout,
-        data: { firebaseUid },
-    });
+	return BackendClient.post<AuthResponse>({
+		url: FirebaseEndpoints.Logout,
+		data: { firebaseUid },
+	});
 }

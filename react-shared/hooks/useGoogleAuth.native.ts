@@ -1,10 +1,10 @@
-import { signInWithAuthenticationCode } from "../api/services/firebase-service";
-import { authStorage } from "../api/utils/auth-storage";
+import { makeRedirectUri } from "expo-auth-session";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useState } from "react";
-import { makeRedirectUri } from "expo-auth-session";
+import { signInWithAuthenticationCode } from "../api/services/firebase-service";
 import { FirebaseEndpoints } from "../api/types/endpoints";
-import { BACKEND_BASE_URL, APP_SCHEME } from "../config.native";
+import { authStorage } from "../api/utils/auth-storage";
+import { APP_SCHEME, BACKEND_BASE_URL } from "../config.native";
 
 export const useGoogleAuth = () => {
 	const [loading, setLoading] = useState(false);
@@ -34,13 +34,14 @@ export const useGoogleAuth = () => {
 					throw new Error("Brak kodu autoryzacji");
 				}
 
-				const { idToken, refreshToken, email } = await signInWithAuthenticationCode({ code });
+				const response = await signInWithAuthenticationCode({ code });
 
-				await authStorage.saveToken(idToken);
-				await authStorage.saveRefreshToken(refreshToken);
-				await authStorage.saveEmail(email);
+				const responseData = (response as any)?.data || (response as any);
 
-				return { success: true };
+				if (responseData?.idToken) await authStorage.saveToken(responseData.idToken);
+				if (responseData?.refreshToken) await authStorage.saveRefreshToken(responseData.refreshToken);
+				if (responseData?.email) await authStorage.saveEmail(responseData.email);
+				return response;
 			} else {
 				throw new Error("Logowanie anulowane");
 			}

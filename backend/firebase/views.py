@@ -37,11 +37,7 @@ def signUp(request):
 @permission_classes([AllowAny])
 @authentication_classes([])
 def signIn(request):
-    if request.data.get('email') and request.data.get('password'):
-        response = signInUser(request)
-    elif request.data.get('code'):
-        response = signInUserWithAuthorizationCode(request)
-    return response
+    return signInUser(request)
 
 
 @api_view(["POST"])
@@ -106,3 +102,9 @@ def googleOauthCallback(request):
 
 def authActionRedirectView(request):
     return handleAuthActionRedirect(request)
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+@authentication_classes([])
+def googleLogin(request):
+    return signInUserWithAuthorizationCode(request)

@@ -1,5 +1,6 @@
 import { storage } from "../../storage";
 import { StorageKeys } from "../types/constants";
+import { CurrentUser } from "../types/firebase";
 
 export const authStorage = {
 	async saveToken(token: string) {
@@ -53,29 +54,55 @@ export const authStorage = {
 		}
 	},
 
-    async saveFirebaseId(firebaseId: string) {
-        try {
-            await storage.setItem(StorageKeys.USER_FIREBASE_ID, firebaseId);
-        } catch (error) {
-            throw error;
-        }
-    },
+	async saveFirebaseId(firebaseId: string) {
+		try {
+			await storage.setItem(StorageKeys.USER_FIREBASE_ID, firebaseId);
+		} catch (error) {
+			throw error;
+		}
+	},
 
-    async getFirebaseId(): Promise<string | null> {
-        try {
-            const firebaseId = await storage.getItem(StorageKeys.USER_FIREBASE_ID);
-            return firebaseId;
-        } catch (error) {
-            throw error;
-        }
-    },
+	async getFirebaseId(): Promise<string | null> {
+		try {
+			const firebaseId = await storage.getItem(StorageKeys.USER_FIREBASE_ID);
+			return firebaseId;
+		} catch (error) {
+			throw error;
+		}
+	},
+
+	async saveUser(user: CurrentUser) {
+		try {
+			await storage.setItem(StorageKeys.USER_DATA_KEY, JSON.stringify(user));
+		} catch (error) {
+			throw error;
+		}
+	},
+
+	async getUser(): Promise<CurrentUser | null> {
+		try {
+			const data = await storage.getItem(StorageKeys.USER_DATA_KEY);
+			return data ? JSON.parse(data) : null;
+		} catch (error) {
+			throw error;
+		}
+	},
+
+	async removeUser() {
+		try {
+			await storage.removeItem(StorageKeys.USER_DATA_KEY);
+		} catch (error) {
+			throw error;
+		}
+	},
 
 	async clearCurrentUserCredentials() {
 		try {
 			await storage.removeItem(StorageKeys.USER_TOKEN_KEY);
 			await storage.removeItem(StorageKeys.USER_REFRESH_TOKEN_KEY);
 			await storage.removeItem(StorageKeys.USER_EMAIL_KEY);
-            await storage.removeItem(StorageKeys.USER_FIREBASE_ID);
+			await storage.removeItem(StorageKeys.USER_FIREBASE_ID);
+			await storage.removeItem(StorageKeys.USER_DATA_KEY);
 		} catch (error) {
 			throw error;
 		}

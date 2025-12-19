@@ -16,4 +16,5 @@ export enum FirebaseEndpoints {
 	ConfirmPasswordReset = "/firebase/confirm-password-reset/",
 	Refresh = "/firebase/refresh/",
 	Logout = "/firebase/logout/",
+	GoogleSignIn = "/firebase/google-login/",
 }

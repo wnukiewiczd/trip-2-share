@@ -1,3 +1,4 @@
+import { useCurrentUser } from "@/auth/auth-provider";
 import AddMemberButton from "@/components/buttons/add-member-button";
 import MemberNameDisplay from "@/components/common/member-name-display";
 import ConfirmationModal from "@/components/modals/confirmation-modal";
@@ -9,8 +10,8 @@ import { createMember } from "@shared/api/services/member-service";
 import { type ActivityRequest } from "@shared/api/types/activities";
 import { type Member } from "@shared/api/types/members";
 import { useRouter } from "expo-router";
-import { Calendar, Edit2, Trash2, Clock } from "lucide-react-native";
-import React, { useState } from "react";
+import { Calendar, Clock, Edit2, Trash2 } from "lucide-react-native";
+import React, { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
 
@@ -18,6 +19,7 @@ export default function CreateActivity() {
 	const router = useRouter();
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
+	const currentUser = useCurrentUser();
 
 	const [activityName, setActivityName] = useState("");
 	const [activityDate, setActivityDate] = useState(new Date());
@@ -30,6 +32,16 @@ export default function CreateActivity() {
 
 	const [deleteMemberModalVisible, setDeleteMemberModalVisible] = useState(false);
 	const [memberToDelete, setMemberToDelete] = useState<{ id: string; name: string } | null>(null);
+
+	useEffect(() => {
+		if (currentUser?.name && members.length === 0) {
+			const ownerMember: Member = {
+				id: Date.now().toString(),
+				name: currentUser.name,
+			};
+			setMembers([ownerMember]);
+		}
+	}, [currentUser]);
 
 	const handleAddMember = (name: string) => {
 		const newMember: Member = {

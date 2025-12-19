@@ -59,6 +59,7 @@ export default function Login() {
 			subscription.remove();
 		};
 	}, []);
+
 	const handleLogin = async () => {
 		if (!email || !password) {
 			Toast.show({
@@ -75,21 +76,11 @@ export default function Login() {
 				email: email.trim(),
 				password: password,
 			});
+			const respAny = response as any;
 
-			if (!response) {
+			if (!response || (respAny.status && respAny.status >= 400)) {
 				throw {
-					response: {
-						status: 403,
-						data: { message: "Account not verified" },
-					},
-				};
-			}
-
-			const respArgs = response as any;
-
-			if (respArgs?.status && respArgs.status >= 400) {
-				throw {
-					response: respArgs,
+					response: respAny,
 					config: {},
 				};
 			}
@@ -101,7 +92,10 @@ export default function Login() {
 			});
 
 			setTimeout(() => {
-				logInAuth();
+				const userData = respAny.currentUser;
+				if (userData) {
+					logInAuth(userData);
+				}
 				router.push("/(tabs)");
 			}, 500);
 		} catch (error: unknown) {
@@ -168,7 +162,7 @@ export default function Login() {
 
 	const handleGoogleClick = async () => {
 		try {
-			await googleSignIn();
+			const response = await googleSignIn();
 
 			Toast.show({
 				type: "success",
@@ -177,7 +171,10 @@ export default function Login() {
 			});
 
 			setTimeout(() => {
-				logInAuth();
+				const respAny = response as any;
+
+				const userData = respAny.currentUser;
+				logInAuth(userData);
 				router.push("/(tabs)");
 			}, 500);
 		} catch (error) {

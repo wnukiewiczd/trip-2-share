@@ -10,6 +10,14 @@ export interface AuthenticationCodeSignInRequest {
 export interface SignUpRequest {
 	email: string;
 	password: string;
+	name: string;
+}
+
+export interface CurrentUser {
+	id: string;
+	email: string;
+	name: string;
+	firebase_uid: string;
 }
 
 export interface AuthResponse {
@@ -17,4 +25,5 @@ export interface AuthResponse {
 	email: string;
 	idToken: string;
 	refreshToken: string;
+	currentUser?: CurrentUser;
 }

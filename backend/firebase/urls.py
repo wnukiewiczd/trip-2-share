@@ -15,4 +15,5 @@ urlpatterns = [
     path("logout/", views.firebaseLogout),
     path("ping/", views.authPing),
     path("auth-action/", views.authActionRedirectView, name="auth_action_redirect"),
+    path("google-login/", views.googleLogin, name="google_login"),
 ]
