@@ -487,29 +487,16 @@ export default function SplitCosts() {
 		);
 	};
 
-	if (loading) {
-		return (
-			<View style={[styles.container, styles.centered]}>
-				<ActivityIndicator size="large" color={colors.primary} />
-				<Text style={styles.loadingText}>Ładowanie danych...</Text>
-			</View>
-		);
-	}
-
-	if (!receipt || members.length === 0) {
-		return (
-			<View style={[styles.container, styles.centered]}>
-				<Text style={styles.loadingText}>Brak danych do wyświetlenia</Text>
-			</View>
-		);
-	}
-
 	return (
 		<View style={styles.container}>
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
 				<View style={styles.section}>
 					<Text style={styles.sectionTitle}>Podsumowanie uczestników</Text>
-					<FlatList data={members} renderItem={renderMemberSummary} keyExtractor={(item) => item.id} scrollEnabled={false} />
+					{loading ? (
+						<ActivityIndicator size="small" color={colors.primary} style={{ padding: 20 }} />
+					) : (
+						<FlatList data={members} renderItem={renderMemberSummary} keyExtractor={(item) => item.id} scrollEnabled={false} />
+					)}
 					<AddMemberButton onMemberAdd={handleAddMember} />
 				</View>
 
@@ -541,7 +528,9 @@ export default function SplitCosts() {
 						{Object.keys(percentageSplitData).length === 0 ? (
 							<View style={styles.section}>
 								<Text style={styles.sectionTitle}>Produkty do podziału</Text>
-								{products.length > 0 ? (
+								{loading ? (
+									<ActivityIndicator size="small" color={colors.primary} style={{ padding: 20 }} />
+								) : products.length > 0 ? (
 									<FlatList data={products} renderItem={renderProduct} keyExtractor={(item) => item.id} scrollEnabled={false} />
 								) : (
 									<View style={styles.emptyState}>

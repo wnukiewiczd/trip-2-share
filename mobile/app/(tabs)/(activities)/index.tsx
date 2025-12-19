@@ -1,12 +1,13 @@
-import JoinActivityModal from "@/components/modals/join-activity-modal";
 import ConfirmationModal from "@/components/modals/confirmation-modal";
+import JoinActivityModal from "@/components/modals/join-activity-modal";
 import PopoverMenu, { PopoverMenuItem } from "@/components/ui/popover-menu";
 import { useTheme } from "@/theme/theme-provider";
-import { getActivities, joinActivity, deleteActivity } from "@shared/api/services/activity-service";
+import { deleteActivity, getActivities, joinActivity } from "@shared/api/services/activity-service";
 import { Activity } from "@shared/api/types/activities";
+import { BlurView } from "expo-blur";
 import { useFocusEffect, useRouter } from "expo-router";
-import { Calendar, ChevronRight, Plus, Users, Trash2 } from "lucide-react-native";
-import React, { useState, useRef, useCallback } from "react";
+import { Calendar, ChevronRight, Plus, Trash2, Users } from "lucide-react-native";
+import React, { useCallback, useRef, useState } from "react";
 import {
 	ActivityIndicator,
 	FlatList,
@@ -14,11 +15,10 @@ import {
 	StyleSheet,
 	Text,
 	TouchableOpacity,
-	View,
 	TouchableWithoutFeedback,
+	View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { BlurView } from "expo-blur";
 import Toast from "react-native-toast-message";
 
 export default function Activities() {
@@ -236,22 +236,18 @@ export default function Activities() {
 		[colors, openMenuId, menuPosition, handleCloseMenu, handleOpenMenu, router]
 	);
 
-	if (loading) {
-		return (
-			<SafeAreaView style={[styles.container, styles.centered]}>
-				<ActivityIndicator size="large" color={colors.primary} />
-				<Text style={styles.loadingText}>Ładowanie aktywności...</Text>
-			</SafeAreaView>
-		);
-	}
-
 	return (
 		<SafeAreaView style={styles.container}>
 			<View style={styles.header}>
 				<Text style={styles.title}>Aktywności</Text>
 				<Text style={styles.subtitle}>Zarządzaj swoimi aktywnościami</Text>
 			</View>
-			{activities.length > 0 ? (
+			{loading ? (
+				<View style={styles.centered}>
+					<ActivityIndicator size="large" color={colors.primary} />
+					<Text style={styles.loadingText}>Ładowanie aktywności...</Text>
+				</View>
+			) : activities.length > 0 ? (
 				<FlatList
 					data={activities}
 					renderItem={renderActivity}
@@ -348,6 +344,7 @@ const makeStyles = (colors: any) =>
 			backgroundColor: colors.background,
 		},
 		centered: {
+			flex: 1,
 			justifyContent: "center",
 			alignItems: "center",
 		},

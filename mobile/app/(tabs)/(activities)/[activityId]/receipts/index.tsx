@@ -1,17 +1,17 @@
-import ShareActivityModal from "@/components/modals/share-activity-modal";
 import ConfirmationModal from "@/components/modals/confirmation-modal";
+import ShareActivityModal from "@/components/modals/share-activity-modal";
 import PopoverMenu, { PopoverMenuItem } from "@/components/ui/popover-menu";
 import { useTheme } from "@/theme/theme-provider";
 import { getActivity } from "@shared/api/services/activity-service";
 import { getMember } from "@shared/api/services/member-service";
-import { getReceipts, deleteReceipt } from "@shared/api/services/receipt-service";
+import { deleteReceipt, getReceipts } from "@shared/api/services/receipt-service";
 import { Activity } from "@shared/api/types/activities";
 import { Member } from "@shared/api/types/members";
 import { Receipt } from "@shared/api/types/receipts";
 import { WEB_BASE_URL } from "@shared/config";
-import { useFocusEffect, useLocalSearchParams, useRouter, useNavigation } from "expo-router";
-import { ChevronRight, Plus, Receipt as ReceiptIcon, Share2, Trash2, Split } from "lucide-react-native";
-import React, { useState, useLayoutEffect, useRef, useCallback } from "react";
+import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
+import { ChevronRight, Plus, Receipt as ReceiptIcon, Share2, Split, Trash2 } from "lucide-react-native";
+import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
 
@@ -233,15 +233,6 @@ export default function ReceiptList() {
 		[colors, openMenuId, menuPosition, handleCloseMenu, handleOpenMenu, router, activityId, logged_as_member]
 	);
 
-	if (loading) {
-		return (
-			<View style={[styles.container, styles.centered]}>
-				<ActivityIndicator size="large" color={colors.primary} />
-				<Text style={styles.loadingText}>Ładowanie aktywności...</Text>
-			</View>
-		);
-	}
-
 	const activityShareLink = activityId ? `${WEB_BASE_URL}/${activityId}` : "";
 
 	return (
@@ -253,10 +244,15 @@ export default function ReceiptList() {
 				</TouchableOpacity>
 
 				<View style={styles.receiptsSection}>
-					<Text style={styles.sectionTitle}>Paragony ({receipts.length})</Text>
+					<Text style={styles.sectionTitle}>Paragony ({loading ? "..." : receipts.length})</Text>
 				</View>
 
-				{receipts.length > 0 ? (
+				{loading ? (
+					<View style={styles.centered}>
+						<ActivityIndicator size="large" color={colors.primary} />
+						<Text style={styles.loadingText}>Ładowanie paragonów...</Text>
+					</View>
+				) : receipts.length > 0 ? (
 					<FlatList
 						data={receipts}
 						renderItem={renderReceipt}
@@ -460,6 +456,7 @@ const makeStyles = (colors: any) =>
 		centered: {
 			justifyContent: "center",
 			alignItems: "center",
+			padding: 24,
 		},
 		divider: {
 			height: 1,
