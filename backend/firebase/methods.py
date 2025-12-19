@@ -192,7 +192,24 @@ def refreshToken(request):
         data = refreshIdToken(refresh_token)
         return Response({"status": status.HTTP_200_OK, "message": "Success", "data": data}, status=status.HTTP_200_OK)
     except Exception as e:
-        return Response({"status": status.HTTP_401_UNAUTHORIZED, "message": str(e), "data": None}, status=status.HTTP_401_UNAUTHORIZED)
+        error_message = str(e)
+        if "TOKEN_EXPIRED" in error_message or "INVALID_REFRESH_TOKEN" in error_message:
+            return Response(
+                {
+                    "status": status.HTTP_401_UNAUTHORIZED,
+                    "message": "REFRESH_TOKEN_EXPIRED",
+                    "data": {"requiresReauth": True}
+                },
+                status=status.HTTP_401_UNAUTHORIZED
+            )
+        return Response(
+            {
+                "status": status.HTTP_401_UNAUTHORIZED,
+                "message": error_message,
+                "data": None
+            },
+            status=status.HTTP_401_UNAUTHORIZED
+        )
     
     
 def logoutUser(request):
