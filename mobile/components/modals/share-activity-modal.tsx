@@ -1,7 +1,7 @@
 import { useTheme } from "@/theme/theme-provider";
 import * as Clipboard from "expo-clipboard";
-import { Copy, Link, Share2 } from "lucide-react-native";
-import React from "react";
+import { Check, Copy, Link, Share2 } from "lucide-react-native";
+import React, { useState } from "react";
 import { Modal, Share, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
 
@@ -15,6 +15,7 @@ interface ShareActivityModalProps {
 export default function ShareActivityModal({ visible, onClose, activityTitle, linkToShare }: ShareActivityModalProps) {
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
+	const [copied, setCopied] = useState(false);
 
 	const handleCopyToClipboard = async () => {
 		await Clipboard.setStringAsync(linkToShare);
@@ -23,6 +24,11 @@ export default function ShareActivityModal({ visible, onClose, activityTitle, li
 			text1: "Skopiowano",
 			text2: "Link do aktywności został skopiowany do schowka.",
 		});
+
+		setCopied(true);
+		setTimeout(() => {
+			setCopied(false);
+		}, 2000);
 	};
 
 	const handleNativeShare = async () => {
@@ -58,7 +64,7 @@ export default function ShareActivityModal({ visible, onClose, activityTitle, li
 					<View style={styles.linkContainer}>
 						<TextInput style={styles.linkInput} value={linkToShare} editable={false} selectTextOnFocus={true} />
 						<TouchableOpacity style={styles.copyButton} onPress={handleCopyToClipboard} activeOpacity={0.7}>
-							<Copy size={24} color={colors.onPrimary} />
+							{copied ? <Check size={24} color={colors.onPrimary} /> : <Copy size={24} color={colors.onPrimary} />}
 						</TouchableOpacity>
 					</View>
 
@@ -71,6 +77,7 @@ export default function ShareActivityModal({ visible, onClose, activityTitle, li
 						<Text style={styles.closeButtonText}>Zamknij</Text>
 					</TouchableOpacity>
 				</View>
+				<Toast />
 			</View>
 		</Modal>
 	);
