@@ -76,14 +76,6 @@ export default function Login() {
 				email: email.trim(),
 				password: password,
 			});
-			const respAny = response as any;
-
-			if (!response || (respAny.status && respAny.status >= 400)) {
-				throw {
-					response: respAny,
-					config: {},
-				};
-			}
 
 			Toast.show({
 				type: "success",
@@ -92,11 +84,16 @@ export default function Login() {
 			});
 
 			setTimeout(() => {
-				const userData = respAny.currentUser;
+				const userData = response.currentUser;
+
 				if (userData) {
 					logInAuth(userData);
+					if (!userData.name) {
+						router.push("/set-display-name");
+					} else {
+						router.push("/(tabs)");
+					}
 				}
-				router.push("/(tabs)");
 			}, 500);
 		} catch (error: unknown) {
 			if (error && typeof error === "object" && "response" in error) {
@@ -171,11 +168,16 @@ export default function Login() {
 			});
 
 			setTimeout(() => {
-				const respAny = response as any;
+				const userData = response?.currentUser;
 
-				const userData = respAny.currentUser;
-				logInAuth(userData);
-				router.push("/(tabs)");
+				if (userData) {
+					logInAuth(userData);
+					if (!userData.name) {
+						router.push("/set-display-name");
+					} else {
+						router.push("/(tabs)");
+					}
+				}
 			}, 500);
 		} catch (error) {
 			Toast.show({

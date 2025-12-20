@@ -41,7 +41,7 @@ def signUpUser(request):
     name = request.data.get("name") 
 
     if not email or not password or not name:
-        return Response({"status": status.HTTP_400_BAD_REQUEST, "message": "Email, hasło i imię są wymagane.", "data": None}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"status": status.HTTP_400_BAD_REQUEST, "message": "Email, hasło i nazwa są wymagane.", "data": None}, status=status.HTTP_400_BAD_REQUEST)
 
     if Users.objects.filter(email=email).exists():
         return Response({"status": status.HTTP_409_CONFLICT, "message": "Email już istnieje.", "data": None}, status=status.HTTP_409_CONFLICT)
@@ -661,15 +661,13 @@ def signInUserWithAuthorizationCode(request):
             defaults={
                 "email": email,
                 "verified": True,
-                "name": display_name 
+                "name": None 
             },
         )
         if not created:
             user.email = email
             if not user.verified:
                 user.verified = True
-            if not user.name and display_name:
-                user.name = display_name
             user.save()
 
         return Response(
@@ -732,3 +730,37 @@ def handleAuthActionRedirect(request):
         return HttpResponseRedirect(deep_link)
 
     return HttpResponse("Nieprawidłowe żądanie.", status=400)
+
+def updateUserData(request):
+    firebase_user = request.user 
+    uid = getattr(firebase_user, 'uid', None)
+
+    if not uid:
+        return Response({"message": "Błąd autoryzacji"}, status=status.HTTP_401_UNAUTHORIZED)
+
+    try:
+        db_user = Users.objects.get(firebase_uid=uid)
+    except Users.DoesNotExist:
+        return Response({"message": "Użytkownik nie istnieje w bazie"}, status=status.HTTP_404_NOT_FOUND)
+
+    name = request.data.get("name")
+    
+    if name is not None:
+        db_user.name = name
+        db_user.save()
+        
+        return Response({
+            "status": status.HTTP_200_OK,
+            "message": "Profil zaktualizowany",
+            "data": {
+                "id": str(db_user.id),
+                "email": db_user.email,
+                "name": db_user.name,
+                "firebase_uid": db_user.firebase_uid
+            }
+        })
+    
+    return Response({
+        "status": status.HTTP_400_BAD_REQUEST,
+        "message": "Brak danych do aktualizacji"
+    }, status=status.HTTP_400_BAD_REQUEST)

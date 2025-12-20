@@ -8,6 +8,7 @@ type AuthContextType = {
 	isLoading: boolean;
 	currentUser: CurrentUser | null;
 	logInAuth: (user: CurrentUser) => Promise<void>;
+	updateUser: (user: CurrentUser) => Promise<void>;
 	logOutAuth: () => Promise<void>;
 	checkAuth: () => Promise<void>;
 };
@@ -70,18 +71,24 @@ export function AuthProvider({ children }: PropsWithChildren) {
 	}, [checkAuth]);
 
 	const logInAuth = async (user: CurrentUser) => {
-		await authStorage.saveUser(user);
 		setCurrentUser(user);
 		setIsLoggedIn(true);
+		await authStorage.saveUser(user);
+	};
+	const updateUser = async (user: CurrentUser) => {
+		setCurrentUser(user);
+		await authStorage.saveUser(user);
 	};
 
 	const logOutAuth = async () => {
-		await authStorage.clearCurrentUserCredentials();
 		setCurrentUser(null);
 		setIsLoggedIn(false);
+		await authStorage.clearCurrentUserCredentials();
 	};
 
 	return (
-		<AuthContext.Provider value={{ isLoggedIn, isLoading, currentUser, logInAuth, logOutAuth, checkAuth }}>{children}</AuthContext.Provider>
+		<AuthContext.Provider value={{ isLoggedIn, isLoading, currentUser, logInAuth, updateUser, logOutAuth, checkAuth }}>
+			{children}
+		</AuthContext.Provider>
 	);
 }

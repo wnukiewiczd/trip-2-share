@@ -146,12 +146,12 @@ export default function Register() {
 
 				<View style={styles.formContainer}>
 					<View style={styles.inputGroup}>
-						<Text style={styles.label}>Nazwa</Text>
+						<Text style={styles.label}>Twoja nazwa wyświetlana</Text>
 						<TextInput
 							style={styles.input}
 							value={name}
 							onChangeText={setName}
-							placeholder="Twoja nazwa"
+							placeholder="Wpisz nazwę (np. Twoje imię)"
 							placeholderTextColor={colors.placeholder}
 							autoCapitalize="words"
 							autoCorrect={false}

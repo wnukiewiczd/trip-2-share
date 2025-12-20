@@ -16,15 +16,9 @@ from .methods import (
     confirmPasswordResetUser,
     startGoogleAuthentication,
     handleGoogleAuthenticationCallback,
-    handleAuthActionRedirect
+    handleAuthActionRedirect,
+    updateUserData
 )
-import requests
-from django.shortcuts import redirect
-import os
-
-FIREBASE_API_KEY = os.getenv('FIREBASE_API_KEY')
-CLIENT_ID = os.getenv('FIREBASE_CLIENT_ID')
-CLIENT_SECRET = os.getenv('FIREBASE_CLIENT_SECRET')
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
@@ -106,5 +100,10 @@ def authActionRedirectView(request):
 @api_view(['POST'])
 @permission_classes([AllowAny])
 @authentication_classes([])
-def googleLogin(request):
+def signInWithCode(request):
     return signInUserWithAuthorizationCode(request)
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def updateUserProfile(request):
+    return updateUserData(request)

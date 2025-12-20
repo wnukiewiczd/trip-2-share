@@ -9,9 +9,9 @@ import { createActivity } from "@shared/api/services/activity-service";
 import { createMember } from "@shared/api/services/member-service";
 import { type ActivityRequest } from "@shared/api/types/activities";
 import { type Member } from "@shared/api/types/members";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router"; // ZMIANA: Import useFocusEffect
 import { Calendar, Clock, Edit2, Trash2 } from "lucide-react-native";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import { ActivityIndicator, FlatList, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
 
@@ -32,16 +32,25 @@ export default function CreateActivity() {
 
 	const [deleteMemberModalVisible, setDeleteMemberModalVisible] = useState(false);
 	const [memberToDelete, setMemberToDelete] = useState<{ id: string; name: string } | null>(null);
-
-	useEffect(() => {
-		if (currentUser?.name && members.length === 0) {
-			const ownerMember: Member = {
-				id: Date.now().toString(),
-				name: currentUser.name,
-			};
-			setMembers([ownerMember]);
-		}
-	}, [currentUser]);
+	useFocusEffect(
+		useCallback(() => {
+			if (currentUser?.name) {
+				if (members.length === 0) {
+					const ownerMember: Member = {
+						id: Date.now().toString(),
+						name: currentUser.name,
+					};
+					setMembers([ownerMember]);
+				} else if (members.length > 0 && members[0].name !== currentUser.name) {
+					setMembers((prevMembers) => {
+						const newMembers = [...prevMembers];
+						newMembers[0] = { ...newMembers[0], name: currentUser.name! };
+						return newMembers;
+					});
+				}
+			}
+		}, [currentUser?.name])
+	);
 
 	const handleAddMember = (name: string) => {
 		const newMember: Member = {

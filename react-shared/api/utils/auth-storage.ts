@@ -102,7 +102,7 @@ export const authStorage = {
 			await storage.removeItem(StorageKeys.USER_REFRESH_TOKEN_KEY);
 			await storage.removeItem(StorageKeys.USER_EMAIL_KEY);
 			await storage.removeItem(StorageKeys.USER_FIREBASE_ID);
-			await storage.removeItem(StorageKeys.USER_DATA_KEY);
+			await this.removeUser();
 		} catch (error) {
 			throw error;
 		}

@@ -5,6 +5,7 @@ from . import views
 urlpatterns = [
     path("signup/", views.signUp),
     path("signin/", views.signIn),
+    path("signin-with-code/", views.signInWithCode, name="signin_with_code"),
     path("verify-email/", views.verifyEmail, name="verify_email"),
     path("resend-verification/", views.resendVerificationEmailView, name="resend_verification"),
     path("password-reset/", views.passwordReset, name="password_reset"),
@@ -15,5 +16,5 @@ urlpatterns = [
     path("logout/", views.firebaseLogout),
     path("ping/", views.authPing),
     path("auth-action/", views.authActionRedirectView, name="auth_action_redirect"),
-    path("google-login/", views.googleLogin, name="google_login"),
+    path('users/me/', views.updateUserProfile, name='update_user_profile'),
 ]

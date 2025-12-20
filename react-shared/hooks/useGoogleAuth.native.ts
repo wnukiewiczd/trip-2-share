@@ -33,14 +33,13 @@ export const useGoogleAuth = () => {
 				if (!code) {
 					throw new Error("Brak kodu autoryzacji");
 				}
-
 				const response = await signInWithAuthenticationCode({ code });
 
-				const responseData = (response as any)?.data || (response as any);
+				const { idToken, refreshToken, email } = response;
 
-				if (responseData?.idToken) await authStorage.saveToken(responseData.idToken);
-				if (responseData?.refreshToken) await authStorage.saveRefreshToken(responseData.refreshToken);
-				if (responseData?.email) await authStorage.saveEmail(responseData.email);
+				await authStorage.saveToken(idToken);
+				await authStorage.saveRefreshToken(refreshToken);
+				await authStorage.saveEmail(email);
 				return response;
 			} else {
 				throw new Error("Logowanie anulowane");
