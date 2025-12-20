@@ -2,14 +2,20 @@ import { storage } from "../../storage";
 import { StorageKeys } from "../types/constants";
 import { CurrentUser } from "../types/firebase";
 
-export const authStorage = {
+class AuthStorage {
+	private logOutHandler: (() => void) | null = null;
+
+	setLogOutHandler(handler: () => void) {
+		this.logOutHandler = handler;
+	}
+
 	async saveToken(token: string) {
 		try {
 			await storage.setItem(StorageKeys.USER_TOKEN_KEY, token);
 		} catch (error) {
 			throw error;
 		}
-	},
+	}
 
 	async getToken(): Promise<string | null> {
 		try {
@@ -18,7 +24,7 @@ export const authStorage = {
 		} catch (error) {
 			throw error;
 		}
-	},
+	}
 
 	async saveRefreshToken(token: string) {
 		try {
@@ -26,7 +32,7 @@ export const authStorage = {
 		} catch (error) {
 			throw error;
 		}
-	},
+	}
 
 	async getRefreshToken(): Promise<string | null> {
 		try {
@@ -35,7 +41,7 @@ export const authStorage = {
 		} catch (error) {
 			throw error;
 		}
-	},
+	}
 
 	async saveEmail(email: string) {
 		try {
@@ -43,7 +49,7 @@ export const authStorage = {
 		} catch (error) {
 			throw error;
 		}
-	},
+	}
 
 	async getEmail(): Promise<string | null> {
 		try {
@@ -52,7 +58,7 @@ export const authStorage = {
 		} catch (error) {
 			throw error;
 		}
-	},
+	}
 
 	async saveFirebaseId(firebaseId: string) {
 		try {
@@ -60,7 +66,7 @@ export const authStorage = {
 		} catch (error) {
 			throw error;
 		}
-	},
+	}
 
 	async getFirebaseId(): Promise<string | null> {
 		try {
@@ -69,7 +75,7 @@ export const authStorage = {
 		} catch (error) {
 			throw error;
 		}
-	},
+	}
 
 	async saveUser(user: CurrentUser) {
 		try {
@@ -77,7 +83,7 @@ export const authStorage = {
 		} catch (error) {
 			throw error;
 		}
-	},
+	}
 
 	async getUser(): Promise<CurrentUser | null> {
 		try {
@@ -86,7 +92,7 @@ export const authStorage = {
 		} catch (error) {
 			throw error;
 		}
-	},
+	}
 
 	async removeUser() {
 		try {
@@ -94,7 +100,16 @@ export const authStorage = {
 		} catch (error) {
 			throw error;
 		}
-	},
+	}
+  
+	async getFirebaseId(): Promise<string | null> {
+		try {
+			const firebaseId = await storage.getItem(StorageKeys.USER_FIREBASE_ID);
+			return firebaseId;
+		} catch (error) {
+			throw error;
+		}
+	}
 
 	async clearCurrentUserCredentials() {
 		try {
@@ -103,8 +118,14 @@ export const authStorage = {
 			await storage.removeItem(StorageKeys.USER_EMAIL_KEY);
 			await storage.removeItem(StorageKeys.USER_FIREBASE_ID);
 			await this.removeUser();
+
+			if (this.logOutHandler) {
+				this.logOutHandler();
+			}
 		} catch (error) {
 			throw error;
 		}
-	},
-};
+	}
+}
+
+export const authStorage = new AuthStorage();

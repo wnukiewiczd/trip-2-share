@@ -8,9 +8,9 @@ import { getActivity } from "@shared/api/services/activity-service";
 import { getReceipt, updateReceipt } from "@shared/api/services/receipt-service";
 import { Member } from "@shared/api/types/members";
 import { Product, Receipt, ReceiptPayerDisplay } from "@shared/api/types/receipts";
-import { useFocusEffect, useLocalSearchParams, useRouter, useNavigation } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { Calendar as CalendarIcon, Plus, Trash2, X } from "lucide-react-native";
-import React, { useEffect, useState, useLayoutEffect } from "react";
+import React, { useEffect, useLayoutEffect, useState } from "react";
 import { ActivityIndicator, Alert, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
 
@@ -41,12 +41,12 @@ export default function EditReceipt() {
 	useLayoutEffect(() => {
 		navigation.setOptions({
 			headerRight: () => (
-				<TouchableOpacity style={styles.saveButton} onPress={handleSave} disabled={saving}>
+				<TouchableOpacity style={styles.saveButton} onPress={handleSave} disabled={saving || loading}>
 					{saving ? <ActivityIndicator size="small" color={colors.primary} /> : <Text style={styles.saveButtonText}>Zapisz</Text>}
 				</TouchableOpacity>
 			),
 		});
-	}, [navigation, saving, colors]);
+	}, [navigation, saving, loading, colors]);
 
 	useEffect(() => {
 		if (getAvailableMembers().length === 0) {
@@ -289,23 +289,6 @@ export default function EditReceipt() {
 		);
 	};
 
-	if (loading) {
-		return (
-			<View style={[styles.container, styles.centered]}>
-				<ActivityIndicator size="large" color={colors.primary} />
-				<Text style={styles.loadingText}>Ładowanie paragonu...</Text>
-			</View>
-		);
-	}
-
-	if (!receipt) {
-		return (
-			<View style={[styles.container, styles.centered]}>
-				<Text style={styles.loadingText}>Nie znaleziono paragonu</Text>
-			</View>
-		);
-	}
-
 	return (
 		<View style={styles.container}>
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
@@ -316,37 +299,54 @@ export default function EditReceipt() {
 						<Text style={styles.label}>
 							Nazwa paragonu <Text style={{ color: colors.danger }}>*</Text>
 						</Text>
-						<TextInput
-							style={styles.input}
-							value={receiptName}
-							onChangeText={setReceiptName}
-							placeholder="Wpisz nazwę"
-							placeholderTextColor={colors.textSecondary}
-						/>
+						{loading ? (
+							<ActivityIndicator size="small" color={colors.primary} style={{ alignSelf: "flex-start", padding: 12 }} />
+						) : (
+							<TextInput
+								style={styles.input}
+								value={receiptName}
+								onChangeText={setReceiptName}
+								placeholder="Wpisz nazwę"
+								placeholderTextColor={colors.textSecondary}
+							/>
+						)}
 					</View>
 
 					<View style={styles.inputGroup}>
 						<Text style={styles.label}>Nazwa sklepu</Text>
-						<TextInput
-							style={styles.input}
-							value={businessName}
-							onChangeText={setBusinessName}
-							placeholder="Wpisz nazwę sklepu"
-							placeholderTextColor={colors.textSecondary}
-						/>
+						{loading ? (
+							<ActivityIndicator size="small" color={colors.primary} style={{ alignSelf: "flex-start", padding: 12 }} />
+						) : (
+							<TextInput
+								style={styles.input}
+								value={businessName}
+								onChangeText={setBusinessName}
+								placeholder="Wpisz nazwę sklepu"
+								placeholderTextColor={colors.textSecondary}
+							/>
+						)}
 					</View>
 
 					<View style={styles.inputGroup}>
 						<Text style={styles.label}>
 							Data zakupu <Text style={{ color: colors.danger }}>*</Text>
 						</Text>
-						<TouchableOpacity style={styles.dateButton} onPress={() => setShowDatePicker(true)}>
-							<CalendarIcon color={colors.textSecondary} size={20} />
-							<Text style={styles.dateText}>{date.toLocaleDateString("pl-PL")}</Text>
-							{showDatePicker && (
-								<DateTimePicker value={date} mode="date" display={Platform.OS === "ios" ? "spinner" : "default"} onChange={onDateChange} />
-							)}
-						</TouchableOpacity>
+						{loading ? (
+							<ActivityIndicator size="small" color={colors.primary} style={{ alignSelf: "flex-start", padding: 12 }} />
+						) : (
+							<TouchableOpacity style={styles.dateButton} onPress={() => setShowDatePicker(true)}>
+								<CalendarIcon color={colors.textSecondary} size={20} />
+								<Text style={styles.dateText}>{date.toLocaleDateString("pl-PL")}</Text>
+								{showDatePicker && (
+									<DateTimePicker
+										value={date}
+										mode="date"
+										display={Platform.OS === "ios" ? "spinner" : "default"}
+										onChange={onDateChange}
+									/>
+								)}
+							</TouchableOpacity>
+						)}
 					</View>
 				</View>
 
@@ -356,94 +356,100 @@ export default function EditReceipt() {
 					</Text>
 
 					<View style={styles.inputGroup}>
-						{paidBy.length > 0 && (
+						{loading ? (
+							<ActivityIndicator size="small" color={colors.primary} style={{ padding: 20 }} />
+						) : (
 							<>
-								<View style={styles.paidTotalRow}>
-									<Text style={styles.paidTotalLabel}>Łącznie wpłacono</Text>
-									<Text style={styles.paidTotalValue}>
-										{(paidByEquallySplitted ? totalAmount : Math.min(getPaidByTotalAmount(), totalAmount)).toLocaleString("pl-PL", {
-											minimumFractionDigits: 2,
-											maximumFractionDigits: 2,
+								{paidBy.length > 0 && (
+									<>
+										<View style={styles.paidTotalRow}>
+											<Text style={styles.paidTotalLabel}>Łącznie wpłacono</Text>
+											<Text style={styles.paidTotalValue}>
+												{(paidByEquallySplitted ? totalAmount : Math.min(getPaidByTotalAmount(), totalAmount)).toLocaleString("pl-PL", {
+													minimumFractionDigits: 2,
+													maximumFractionDigits: 2,
+												})}
+											</Text>
+										</View>
+										{getPaidByTotalAmount() - totalAmount > 0 && (
+											<View style={[styles.paidTotalRow, { paddingLeft: 12 }]}>
+												<Text style={[styles.paidTotalLabel, { fontSize: 10 }]}>Dodatkowa nadpłata</Text>
+												<Text style={[styles.paidTotalValue, { fontSize: 10 }]}>
+													+
+													{(getPaidByTotalAmount() - totalAmount).toLocaleString("pl-PL", {
+														minimumFractionDigits: 2,
+														maximumFractionDigits: 2,
+													})}
+												</Text>
+											</View>
+										)}
+									</>
+								)}
+								{paidBy.length > 0 && (
+									<View style={styles.selectedMembersContainer}>
+										{paidBy.map((payer) => {
+											const member = getMemberById(payer.id);
+											if (!member) return null;
+											return (
+												<View key={payer.id} style={styles.memberCard}>
+													<View style={styles.memberCardDisplay}>
+														<TouchableOpacity onPress={() => toggleMemberSelection(payer.id)}>
+															<X color={colors.onPrimary} size={20} />
+														</TouchableOpacity>
+														<MemberNameDisplay member={member} />
+													</View>
+													<TextInput
+														style={styles.memberAmountInput}
+														value={payer.amount}
+														onChangeText={(text) => updatePayerAmount(payer.id, text)}
+														onBlur={() => handlePayerAmountInputBlur(payer.id)}
+														keyboardType="decimal-pad"
+														placeholder="0,00"
+														placeholderTextColor={colors.textSecondary}
+													/>
+												</View>
+											);
 										})}
-									</Text>
-								</View>
-								{getPaidByTotalAmount() - totalAmount > 0 && (
-									<View style={[styles.paidTotalRow, { paddingLeft: 12 }]}>
-										<Text style={[styles.paidTotalLabel, { fontSize: 10 }]}>Dodatkowa nadpłata</Text>
-										<Text style={[styles.paidTotalValue, { fontSize: 10 }]}>
-											+
-											{(getPaidByTotalAmount() - totalAmount).toLocaleString("pl-PL", {
-												minimumFractionDigits: 2,
-												maximumFractionDigits: 2,
-											})}
-										</Text>
 									</View>
 								)}
-							</>
-						)}
-						{paidBy.length > 0 && (
-							<View style={styles.selectedMembersContainer}>
-								{paidBy.map((payer) => {
-									const member = getMemberById(payer.id);
-									if (!member) return null;
-									return (
-										<View key={payer.id} style={styles.memberCard}>
-											<View style={styles.memberCardDisplay}>
-												<TouchableOpacity onPress={() => toggleMemberSelection(payer.id)}>
-													<X color={colors.onPrimary} size={20} />
-												</TouchableOpacity>
-												<MemberNameDisplay member={member} />
-											</View>
-											<TextInput
-												style={styles.memberAmountInput}
-												value={payer.amount}
-												onChangeText={(text) => updatePayerAmount(payer.id, text)}
-												onBlur={() => handlePayerAmountInputBlur(payer.id)}
-												keyboardType="decimal-pad"
-												placeholder="0,00"
-												placeholderTextColor={colors.textSecondary}
-											/>
-										</View>
-									);
-								})}
-							</View>
-						)}
 
-						<View style={[styles.payerInput, { borderWidth: showPaidByPicker ? 2 : 0 }]}>
-							<TouchableOpacity
-								style={[
-									styles.selectPayerButton,
-									{ backgroundColor: colors.primary },
-									getAvailableMembers().length === 0 && {
-										backgroundColor: colors.disabled,
-									},
-									!showPaidByPicker && {
-										borderBottomLeftRadius: 10,
-										borderBottomRightRadius: 10,
-									},
-								]}
-								onPress={() => setShowPaidByPicker(!showPaidByPicker)}
-								disabled={getAvailableMembers().length === 0}
-							>
-								<Text style={styles.selectPayerButtonText}>{showPaidByPicker ? "Schowaj" : "Wybierz płacącego"}</Text>
-							</TouchableOpacity>
+								<View style={[styles.payerInput, { borderWidth: showPaidByPicker ? 2 : 0 }]}>
+									<TouchableOpacity
+										style={[
+											styles.selectPayerButton,
+											{ backgroundColor: colors.primary },
+											getAvailableMembers().length === 0 && {
+												backgroundColor: colors.disabled,
+											},
+											!showPaidByPicker && {
+												borderBottomLeftRadius: 10,
+												borderBottomRightRadius: 10,
+											},
+										]}
+										onPress={() => setShowPaidByPicker(!showPaidByPicker)}
+										disabled={getAvailableMembers().length === 0}
+									>
+										<Text style={styles.selectPayerButtonText}>{showPaidByPicker ? "Schowaj" : "Wybierz płacącego"}</Text>
+									</TouchableOpacity>
 
-							{showPaidByPicker && (
-								<View style={styles.multiSelectContainer}>
-									{getAvailableMembers().length > 0 ? (
-										getAvailableMembers().map((member) => (
-											<TouchableOpacity key={member.id} style={styles.memberOption} onPress={() => toggleMemberSelection(member.id)}>
-												<MemberNameDisplay member={member} />
-											</TouchableOpacity>
-										))
-									) : (
-										<View style={styles.emptyMembersMessage}>
-											<Text style={styles.emptyMembersText}>Brak uczestników do dodania</Text>
+									{showPaidByPicker && (
+										<View style={styles.multiSelectContainer}>
+											{getAvailableMembers().length > 0 ? (
+												getAvailableMembers().map((member) => (
+													<TouchableOpacity key={member.id} style={styles.memberOption} onPress={() => toggleMemberSelection(member.id)}>
+														<MemberNameDisplay member={member} />
+													</TouchableOpacity>
+												))
+											) : (
+												<View style={styles.emptyMembersMessage}>
+													<Text style={styles.emptyMembersText}>Brak uczestników do dodania</Text>
+												</View>
+											)}
 										</View>
 									)}
 								</View>
-							)}
-						</View>
+							</>
+						)}
 					</View>
 				</View>
 
@@ -458,79 +464,85 @@ export default function EditReceipt() {
 						</TouchableOpacity>
 					</View>
 
-					{products.map((product, index) => (
-						<View key={product.id} style={styles.productCard}>
-							<View style={styles.productHeader}>
-								<Text style={styles.productTitle}>Produkt {index + 1}</Text>
-								<TouchableOpacity onPress={() => removeProduct(product.id)}>
-									<Trash2 color={colors.error} size={18} />
-								</TouchableOpacity>
-							</View>
+					{loading ? (
+						<ActivityIndicator size="small" color={colors.primary} style={{ padding: 20 }} />
+					) : (
+						<>
+							{products.map((product, index) => (
+								<View key={product.id} style={styles.productCard}>
+									<View style={styles.productHeader}>
+										<Text style={styles.productTitle}>Produkt {index + 1}</Text>
+										<TouchableOpacity onPress={() => removeProduct(product.id)}>
+											<Trash2 color={colors.error} size={18} />
+										</TouchableOpacity>
+									</View>
 
-							<View style={styles.inputGroup}>
-								<Text style={styles.label}>Nazwa produktu</Text>
-								<TextInput
-									style={styles.input}
-									value={product.name}
-									onChangeText={(text) => updateProduct(product.id, "name", text)}
-									placeholder="Nazwa"
-									placeholderTextColor={colors.textSecondary}
-								/>
-							</View>
+									<View style={styles.inputGroup}>
+										<Text style={styles.label}>Nazwa produktu</Text>
+										<TextInput
+											style={styles.input}
+											value={product.name}
+											onChangeText={(text) => updateProduct(product.id, "name", text)}
+											placeholder="Nazwa"
+											placeholderTextColor={colors.textSecondary}
+										/>
+									</View>
 
-							<View style={styles.productRow}>
-								<View style={[styles.inputGroup, { flex: 1, marginRight: 8 }]}>
-									<Text style={styles.label}>Ilość</Text>
-									<TextInput
-										style={styles.input}
-										value={handleIntegerInput(product.quantity.toString())}
-										onChangeText={(text) => updateProduct(product.id, "quantity", text)}
-										keyboardType="numeric"
-										placeholderTextColor={colors.textSecondary}
-									/>
+									<View style={styles.productRow}>
+										<View style={[styles.inputGroup, { flex: 1, marginRight: 8 }]}>
+											<Text style={styles.label}>Ilość</Text>
+											<TextInput
+												style={styles.input}
+												value={handleIntegerInput(product.quantity.toString())}
+												onChangeText={(text) => updateProduct(product.id, "quantity", text)}
+												keyboardType="numeric"
+												placeholderTextColor={colors.textSecondary}
+											/>
+										</View>
+
+										<View style={[styles.inputGroup, { flex: 1, marginLeft: 8 }]}>
+											<Text style={styles.label}>Cena jedn.</Text>
+											<TextInput
+												style={styles.input}
+												value={handleNumericInput(product.price.toString())}
+												onChangeText={(text) => updateProduct(product.id, "price", text)}
+												keyboardType="decimal-pad"
+												placeholderTextColor={colors.textSecondary}
+											/>
+										</View>
+									</View>
+
+									<View style={styles.productRow}>
+										<View style={[styles.inputGroup, { flex: 1 }]}>
+											<Text style={styles.label}>Rabat</Text>
+											<TextInput
+												style={styles.input}
+												value={handleNumericInput(product.discount?.toString() || "")}
+												onChangeText={(text) => updateProduct(product.id, "discount", text)}
+												keyboardType="decimal-pad"
+												placeholderTextColor={colors.textSecondary}
+											/>
+										</View>
+									</View>
+
+									<View style={styles.productTotal}>
+										<Text style={styles.productTotalLabel}>Suma</Text>
+										<Text style={styles.productTotalValue}>
+											{product.total.toLocaleString("pl-PL", {
+												minimumFractionDigits: 2,
+												maximumFractionDigits: 2,
+											})}
+										</Text>
+									</View>
 								</View>
+							))}
 
-								<View style={[styles.inputGroup, { flex: 1, marginLeft: 8 }]}>
-									<Text style={styles.label}>Cena jedn.</Text>
-									<TextInput
-										style={styles.input}
-										value={handleNumericInput(product.price.toString())}
-										onChangeText={(text) => updateProduct(product.id, "price", text)}
-										keyboardType="decimal-pad"
-										placeholderTextColor={colors.textSecondary}
-									/>
+							{products.length === 0 && (
+								<View style={styles.emptyContainer}>
+									<Text style={styles.emptyText}>Brak produktów. Dodaj pierwszy produkt.</Text>
 								</View>
-							</View>
-
-							<View style={styles.productRow}>
-								<View style={[styles.inputGroup, { flex: 1 }]}>
-									<Text style={styles.label}>Rabat</Text>
-									<TextInput
-										style={styles.input}
-										value={handleNumericInput(product.discount?.toString() || "")}
-										onChangeText={(text) => updateProduct(product.id, "discount", text)}
-										keyboardType="decimal-pad"
-										placeholderTextColor={colors.textSecondary}
-									/>
-								</View>
-							</View>
-
-							<View style={styles.productTotal}>
-								<Text style={styles.productTotalLabel}>Suma</Text>
-								<Text style={styles.productTotalValue}>
-									{product.total.toLocaleString("pl-PL", {
-										minimumFractionDigits: 2,
-										maximumFractionDigits: 2,
-									})}
-								</Text>
-							</View>
-						</View>
-					))}
-
-					{products.length === 0 && (
-						<View style={styles.emptyContainer}>
-							<Text style={styles.emptyText}>Brak produktów. Dodaj pierwszy produkt.</Text>
-						</View>
+							)}
+						</>
 					)}
 				</View>
 
@@ -538,10 +550,14 @@ export default function EditReceipt() {
 					<View style={styles.totalCard}>
 						<Text style={styles.totalLabel}>Suma całkowita</Text>
 						<Text style={styles.totalAmount}>
-							{Number(totalAmount).toLocaleString("pl-PL", {
-								minimumFractionDigits: 2,
-								maximumFractionDigits: 2,
-							})}
+							{loading ? (
+								<ActivityIndicator size="small" color={colors.primary} />
+							) : (
+								Number(totalAmount).toLocaleString("pl-PL", {
+									minimumFractionDigits: 2,
+									maximumFractionDigits: 2,
+								})
+							)}
 						</Text>
 					</View>
 				</View>

@@ -55,6 +55,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
 	}, []);
 
 	useEffect(() => {
+		authStorage.setLogOutHandler(() => {
+			setIsLoggedIn(false);
+		});
+
 		checkAuth();
 	}, [checkAuth]);
 

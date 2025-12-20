@@ -97,29 +97,17 @@ export default function WhoAreYou() {
 		}
 	};
 
-	if (loading) {
-		return (
-			<View style={[styles.container, styles.centered]}>
-				<ActivityIndicator size="large" color={colors.primary} />
-				<Text style={styles.loadingText}>Ładowanie uczestników...</Text>
-			</View>
-		);
-	}
-
-	if (!activity) {
-		return (
-			<View style={[styles.container, styles.centered]}>
-				<Text style={styles.emptyText}>Nie znaleziono aktywności</Text>
-			</View>
-		);
-	}
-
 	return (
 		<View style={styles.container}>
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
 				<Text style={styles.description}>Wybierz swoje imię z listy uczestników</Text>
 
-				{members.length > 0 ? (
+				{loading ? (
+					<View style={styles.centered}>
+						<ActivityIndicator size="large" color={colors.primary} />
+						<Text style={styles.loadingText}>Ładowanie uczestników...</Text>
+					</View>
+				) : members.length > 0 ? (
 					<View style={styles.membersGrid}>
 						{members.map((member) => (
 							<TouchableOpacity key={member.id} style={styles.memberCard} onPress={() => handleSelectMember(member.id)} activeOpacity={0.7}>
@@ -153,6 +141,7 @@ const makeStyles = (colors: any) =>
 		centered: {
 			justifyContent: "center",
 			alignItems: "center",
+			padding: 32,
 		},
 		loadingText: {
 			marginTop: 12,
