@@ -1,7 +1,7 @@
 from api.members.serializers import MemberSerializer
 from rest_framework import serializers
 from backend.models import Receipt, Activity, Member, ReceiptPayer
-
+from api.payment_calculations.methods import recalculatePaymentCalculationsForReceipt
 
 class ReceiptImageSerializer(serializers.Serializer):
     receipt_image = serializers.ImageField()
@@ -88,4 +88,9 @@ class ReceiptSerializer(serializers.ModelSerializer):
                     payer_id=payer_item.get('id'),
                     amount=payer_item.get('amount')
                 )
+            try:
+                recalculatePaymentCalculationsForReceipt(instance.id)
+            except Exception as calc_error:
+                print(f"Warning: Failed to recalculate payment calculations: {calc_error}")
+
         return instance
