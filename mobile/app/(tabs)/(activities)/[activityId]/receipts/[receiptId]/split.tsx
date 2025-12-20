@@ -296,23 +296,23 @@ export default function SplitCosts() {
 				};
 			});
 
+            const newSplitData = { ...splitData, [selectedProduct.id]: { split_method: splitMethod, member_splits: productSplitData } };
+            setSplitData(newSplitData);
+
+            const allProductsDivided = products.every((prod) => newSplitData[prod.id]);
+
+            const updatedData = {
+                activity_id: String(activityId),
+                title: receipt.title || "",
+                business_name: receipt.business_name || "",
+                date: receipt.date || new Date().toISOString(),
+                total: receipt.total || 0,
+                products: receipt.products || [],
+                is_divided: allProductsDivided,
+            };
+            await updateReceipt(String(receiptId), updatedData);
+
 			await upsertReceiptSplits(splitMethod, String(receiptId), membersSplitData, selectedProduct.id);
-
-			const newSplitData = { ...splitData, [selectedProduct.id]: { split_method: splitMethod, member_splits: productSplitData } };
-			setSplitData(newSplitData);
-
-			const allProductsDivided = products.every((prod) => newSplitData[prod.id]);
-
-			const updatedData = {
-				activity_id: String(activityId),
-				title: receipt.title || "",
-				business_name: receipt.business_name || "",
-				date: receipt.date || new Date().toISOString(),
-				total: receipt.total || 0,
-				products: receipt.products || [],
-				is_divided: allProductsDivided,
-			};
-			await updateReceipt(String(receiptId), updatedData);
 
 			closeSplitModal();
 
@@ -387,19 +387,19 @@ export default function SplitCosts() {
 				};
 			});
 
+            const updatedData = {
+                activity_id: String(activityId),
+                title: receipt.title || "",
+                business_name: receipt.business_name || "",
+                date: receipt.date || new Date().toISOString(),
+                total: receipt.total || 0,
+                products: receipt.products || [],
+                is_divided: true,
+            };
+
+            await updateReceipt(String(receiptId), updatedData);
+
 			await upsertReceiptSplits(SplitMethod.PERCENTAGE, String(receiptId), membersSplitData);
-
-			const updatedData = {
-				activity_id: String(activityId),
-				title: receipt.title || "",
-				business_name: receipt.business_name || "",
-				date: receipt.date || new Date().toISOString(),
-				total: receipt.total || 0,
-				products: receipt.products || [],
-				is_divided: true,
-			};
-
-			await updateReceipt(String(receiptId), updatedData);
 
 			Toast.show({
 				type: "success",
