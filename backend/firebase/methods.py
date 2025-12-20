@@ -38,9 +38,10 @@ def fbError(e):
 def signUpUser(request):
     email = request.data.get("email")
     password = request.data.get("password")
+    name = request.data.get("name") 
 
-    if not email or not password:
-        return Response({"status": status.HTTP_400_BAD_REQUEST, "message": "Email i hasło są wymagane.", "data": None}, status=status.HTTP_400_BAD_REQUEST)
+    if not email or not password or not name:
+        return Response({"status": status.HTTP_400_BAD_REQUEST, "message": "Email, hasło i nazwa są wymagane.", "data": None}, status=status.HTTP_400_BAD_REQUEST)
 
     if Users.objects.filter(email=email).exists():
         return Response({"status": status.HTTP_409_CONFLICT, "message": "Email już istnieje.", "data": None}, status=status.HTTP_409_CONFLICT)
@@ -49,6 +50,12 @@ def signUpUser(request):
         fb_user = auth.create_user_with_email_and_password(email, password)
         fb_uid = fb_user.get("localId")
         id_token = fb_user.get("idToken")
+        
+        try:
+             admin_auth.update_user(fb_uid, display_name=name)
+        except:
+             pass 
+
     except Exception as e:
         err = fbError(e)
         if "EMAIL_EXISTS" in err:
@@ -63,15 +70,18 @@ def signUpUser(request):
     if not fb_uid:
         return Response({"status": status.HTTP_502_BAD_GATEWAY, "message": "Firebase nie zwrócił localId.", "data": None}, status=status.HTTP_502_BAD_GATEWAY)
 
-    db_user, _ = Users.objects.get_or_create(firebase_uid=fb_uid, defaults={"email": email})
-
+    db_user, _ = Users.objects.get_or_create(
+        firebase_uid=fb_uid, 
+        defaults={
+            "email": email,
+            "name": name 
+        }
+    )
 
     try:
         sendEmailVerification(id_token, continue_url=ACTION_HANDLER_URL)
     except Exception as e:
         error_str = str(e)
-        import traceback
-        
         return Response(
             {
                 "status": status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -89,7 +99,13 @@ def signUpUser(request):
                 "localId": fb_uid,
                 "email": email,
                 "emailVerified": False,
-                "message": "Email weryfikacyjny został wysłany."
+                "message": "Email weryfikacyjny został wysłany.",
+                "currentUser": {
+                    "id": str(db_user.id),
+                    "email": db_user.email,
+                    "name": db_user.name,
+                    "firebase_uid": db_user.firebase_uid
+                }
             }
         },
         status=status.HTTP_201_CREATED
@@ -140,6 +156,18 @@ def signInUser(request):
                 },
                 status=status.HTTP_502_BAD_GATEWAY
             )
+        
+        if not user_db:
+             user_db = Users.objects.filter(email=email).first()
+
+        current_user_data = None
+        if user_db:
+            current_user_data = {
+                "id": str(user_db.id),
+                "email": user_db.email,
+                "name": user_db.name,
+                "firebase_uid": user_db.firebase_uid
+            }
 
         return Response(
             {
@@ -151,6 +179,7 @@ def signInUser(request):
                     "idToken": id_token,
                     "refreshToken": refresh_token,
                     "emailVerified": True,
+                    "currentUser": current_user_data
                 }
             },
             status=status.HTTP_200_OK
@@ -477,14 +506,20 @@ def googleSignInUser(request):
         email = data.get("email")
         fb_uid = data.get("localId")
         id_token = data.get("idToken")
-        
+        display_name = data.get("displayName", "Użytkownik Google")
+
         db_user, created = Users.objects.get_or_create(
             firebase_uid=fb_uid,
-            defaults={"email": email},
+            defaults={
+                "email": email,
+                "name": display_name
+            },
         )
         
         if not created:
             db_user.email = email
+            if not db_user.name and display_name:
+                db_user.name = display_name
             db_user.save()
         
         return Response(
@@ -496,6 +531,12 @@ def googleSignInUser(request):
                     "email": email,
                     "idToken": id_token,
                     "emailVerified": data.get("emailVerified", True),
+                    "currentUser": {
+                        "id": str(db_user.id),
+                        "email": db_user.email,
+                        "name": db_user.name,
+                        "firebase_uid": db_user.firebase_uid
+                    }
                 }
             },
             status=status.HTTP_200_OK
@@ -630,12 +671,14 @@ def signInUserWithAuthorizationCode(request):
         fb_uid = firebase_data.get("localId")
         firebase_id_token = firebase_data.get("idToken")
         refresh_token = firebase_data.get("refreshToken")
+        display_name = firebase_data.get("displayName", "Użytkownik Google") 
 
         user, created = Users.objects.get_or_create(
             firebase_uid=fb_uid,
             defaults={
                 "email": email,
-                "verified": True
+                "verified": True,
+                "name": None 
             },
         )
         if not created:
@@ -653,6 +696,12 @@ def signInUserWithAuthorizationCode(request):
                     "email": email,
                     "idToken": firebase_id_token,
                     "refreshToken": refresh_token,
+                    "currentUser": {
+                        "id": str(user.id),
+                        "email": user.email,
+                        "name": user.name,
+                        "firebase_uid": user.firebase_uid
+                    }
                 },
             },
             status=status.HTTP_200_OK,
@@ -698,3 +747,37 @@ def handleAuthActionRedirect(request):
         return HttpResponseRedirect(deep_link)
 
     return HttpResponse("Nieprawidłowe żądanie.", status=400)
+
+def updateUserData(request):
+    firebase_user = request.user 
+    uid = getattr(firebase_user, 'uid', None)
+
+    if not uid:
+        return Response({"message": "Błąd autoryzacji"}, status=status.HTTP_401_UNAUTHORIZED)
+
+    try:
+        db_user = Users.objects.get(firebase_uid=uid)
+    except Users.DoesNotExist:
+        return Response({"message": "Użytkownik nie istnieje w bazie"}, status=status.HTTP_404_NOT_FOUND)
+
+    name = request.data.get("name")
+    
+    if name is not None:
+        db_user.name = name
+        db_user.save()
+        
+        return Response({
+            "status": status.HTTP_200_OK,
+            "message": "Profil zaktualizowany",
+            "data": {
+                "id": str(db_user.id),
+                "email": db_user.email,
+                "name": db_user.name,
+                "firebase_uid": db_user.firebase_uid
+            }
+        })
+    
+    return Response({
+        "status": status.HTTP_400_BAD_REQUEST,
+        "message": "Brak danych do aktualizacji"
+    }, status=status.HTTP_400_BAD_REQUEST)

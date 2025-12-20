@@ -8,6 +8,7 @@ export enum ApiEndpoints {
 
 export enum FirebaseEndpoints {
 	SignIn = "/firebase/signin/",
+	SignInWithCode = "/firebase/signin-with-code/",
 	SignUp = "/firebase/signup/",
 	VerifyEmail = "/firebase/verify-email/",
 	GoogleOauthStart = "/firebase/google-oauth-start/",
@@ -16,4 +17,5 @@ export enum FirebaseEndpoints {
 	ConfirmPasswordReset = "/firebase/confirm-password-reset/",
 	Refresh = "/firebase/refresh/",
 	Logout = "/firebase/logout/",
+	UpdateProfile = "/firebase/users/me/",
 }
