@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('backend', '0018_rename_nickname_to_name_and_remove_first_last_name'),
+        ('backend', '0019_allow_null_name_in_users'),
     ]
 
     operations = [
