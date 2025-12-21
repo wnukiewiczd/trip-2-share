@@ -10,7 +10,7 @@ import { Member } from "@shared/api/types/members";
 import { Receipt } from "@shared/api/types/receipts";
 import { WEB_BASE_URL } from "@shared/config";
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
-import { ChevronRight, Plus, Receipt as ReceiptIcon, Share2, Split, Trash2 } from "lucide-react-native";
+import { ChevronRight, Plus, Receipt as ReceiptIcon, Share2, Split, Trash2, Users } from "lucide-react-native";
 import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
@@ -37,19 +37,11 @@ export default function ReceiptList() {
 	const [receiptToDelete, setReceiptToDelete] = useState<{ id: string; title: string } | null>(null);
 
 	const cardRefs = useRef<Map<string, View>>(new Map());
-
 	useLayoutEffect(() => {
-		if (activity && member) {
-			navigation.setOptions({
-				headerTitle: () => (
-					<View style={{ alignItems: "center" }}>
-						<Text style={{ fontSize: 18, fontWeight: "600", color: colors.primary }}>Przegląd</Text>
-						<Text style={{ fontSize: 14, color: colors.textSecondary, marginTop: 2 }}>{member.name}</Text>
-					</View>
-				),
-			});
-		}
-	}, [activity, member, navigation, colors]);
+		navigation.setOptions({
+			headerTitle: "Przegląd",
+		});
+	}, [navigation, colors]);
 
 	const fetchData = async (isRefreshing = false) => {
 		try {
@@ -96,6 +88,16 @@ export default function ReceiptList() {
 
 	const handleShare = async () => {
 		setIsShareModalVisible(true);
+	};
+
+	const handleChangeIdentity = () => {
+		router.replace({
+			pathname: "/(tabs)/(activities)/[activityId]/who-are-you",
+			params: {
+				activityId: String(activityId),
+				forceChange: "true",
+			},
+		});
 	};
 
 	const handleOpenMenu = useCallback((receiptId: string) => {
@@ -237,7 +239,7 @@ export default function ReceiptList() {
 
 	return (
 		<View style={styles.container}>
-			<ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+			<ScrollView style={styles.content} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 100 }}>
 				<TouchableOpacity onPress={handleShare} style={styles.shareButton}>
 					<Share2 color={colors.onPrimary} size={24} />
 					<Text style={styles.shareButtonText}>Udostępnij</Text>
@@ -268,6 +270,13 @@ export default function ReceiptList() {
 					</View>
 				)}
 			</ScrollView>
+
+			{member && (
+				<TouchableOpacity onPress={handleChangeIdentity} activeOpacity={0.8} style={styles.identityContainer}>
+					<Text style={styles.identityText}>{member.name}</Text>
+					<Users size={18} color={colors.text} />
+				</TouchableOpacity>
+			)}
 
 			<TouchableOpacity
 				style={styles.fab}
@@ -381,19 +390,6 @@ const makeStyles = (colors: any) =>
 			fontSize: 12,
 			color: colors.secondary,
 		},
-		receiptDetails: {
-			marginBottom: 12,
-			gap: 4,
-		},
-		receiptCategory: {
-			fontSize: 12,
-			color: colors.primary,
-			fontWeight: "500",
-		},
-		receiptPaidBy: {
-			fontSize: 12,
-			color: colors.secondary,
-		},
 		receiptFooter: {
 			flexDirection: "row",
 			justifyContent: "space-between",
@@ -409,14 +405,6 @@ const makeStyles = (colors: any) =>
 			fontWeight: "600",
 			color: colors.text,
 		},
-		receiptShareContainer: {
-			alignItems: "flex-end",
-		},
-		receiptShare: {
-			fontSize: 14,
-			fontWeight: "600",
-			color: colors.primary,
-		},
 		emptyState: {
 			paddingVertical: 48,
 			alignItems: "center",
@@ -431,6 +419,30 @@ const makeStyles = (colors: any) =>
 			fontSize: 14,
 			color: colors.secondary,
 			textAlign: "center",
+		},
+		identityContainer: {
+			position: "absolute",
+			left: 24,
+			bottom: 24,
+			flexDirection: "row",
+			alignItems: "center",
+			backgroundColor: colors.surface,
+			borderWidth: 1,
+			borderColor: colors.primary,
+			borderRadius: 12,
+			paddingVertical: 12,
+			paddingHorizontal: 16,
+			elevation: 4,
+			shadowColor: "#000",
+			shadowOffset: { width: 0, height: 2 },
+			shadowOpacity: 0.25,
+			shadowRadius: 3.84,
+			gap: 8,
+		},
+		identityText: {
+			color: colors.text,
+			fontWeight: "600",
+			fontSize: 14,
 		},
 		fab: {
 			position: "absolute",

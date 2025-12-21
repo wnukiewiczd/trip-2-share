@@ -1,6 +1,6 @@
 import { storage } from "../../storage";
 import { StorageKeys } from "../types/constants";
-import { CurrentUser } from "../types/firebase";
+import { User } from "../types/users";
 
 class AuthStorage {
 	private logOutHandler: (() => void) | null = null;
@@ -77,7 +77,7 @@ class AuthStorage {
 		}
 	}
 
-	async saveUser(user: CurrentUser) {
+	async saveUser(user: User) {
 		try {
 			await storage.setItem(StorageKeys.USER_DATA_KEY, JSON.stringify(user));
 		} catch (error) {
@@ -85,7 +85,7 @@ class AuthStorage {
 		}
 	}
 
-	async getUser(): Promise<CurrentUser | null> {
+	async getUser(): Promise<User | null> {
 		try {
 			const data = await storage.getItem(StorageKeys.USER_DATA_KEY);
 			return data ? JSON.parse(data) : null;
@@ -101,11 +101,26 @@ class AuthStorage {
 			throw error;
 		}
 	}
-  
-	async getFirebaseId(): Promise<string | null> {
+
+	async setStoredMemberForActivity(activityId: string, memberId: string) {
 		try {
-			const firebaseId = await storage.getItem(StorageKeys.USER_FIREBASE_ID);
-			return firebaseId;
+			await storage.setItem(`activity_member_${activityId}`, memberId);
+		} catch (error) {
+			throw error;
+		}
+	}
+
+	async getStoredMemberForActivity(activityId: string): Promise<string | null> {
+		try {
+			return await storage.getItem(`activity_member_${activityId}`);
+		} catch (error) {
+			return null;
+		}
+	}
+
+	async clearStoredMemberForActivity(activityId: string) {
+		try {
+			await storage.removeItem(`activity_member_${activityId}`);
 		} catch (error) {
 			throw error;
 		}
