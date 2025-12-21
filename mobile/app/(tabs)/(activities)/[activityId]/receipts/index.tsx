@@ -1,3 +1,4 @@
+import LoggedMemberIsland from "@/components/common/logged-member-island";
 import ConfirmationModal from "@/components/modals/confirmation-modal";
 import ShareActivityModal from "@/components/modals/share-activity-modal";
 import PopoverMenu, { PopoverMenuItem } from "@/components/ui/popover-menu";
@@ -8,7 +9,8 @@ import { deleteReceipt, getReceipts } from "@shared/api/services/receipt-service
 import { Activity } from "@shared/api/types/activities";
 import { Member } from "@shared/api/types/members";
 import { Receipt } from "@shared/api/types/receipts";
-import { WEB_BASE_URL } from "@shared/config";
+import { activityMemberStorage } from "@shared/api/utils/member-storage";
+import { WEB_BASE_URL } from "@shared/config.native";
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { ChevronRight, Plus, Receipt as ReceiptIcon, Share2, Split, Trash2, Users } from "lucide-react-native";
 import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
@@ -18,7 +20,7 @@ import Toast from "react-native-toast-message";
 export default function ReceiptList() {
 	const router = useRouter();
 	const navigation = useNavigation();
-	const { activityId, logged_as_member } = useLocalSearchParams();
+	const { activityId } = useLocalSearchParams();
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
 
@@ -27,7 +29,7 @@ export default function ReceiptList() {
 	const [refreshing, setRefreshing] = useState(false);
 
 	const [activity, setActivity] = useState<Activity>();
-	const [member, setMember] = useState<Member>();
+	const [loggedMember, setLoggedMember] = useState<Member | null>(null);
 
 	const [isShareModalVisible, setIsShareModalVisible] = useState(false);
 
@@ -48,11 +50,12 @@ export default function ReceiptList() {
 			if (!isRefreshing) setLoading(true);
 
 			const fetchedActivity = await getActivity(String(activityId));
-			const fetchedMember = await getMember(String(logged_as_member));
+			const rememberedSelectedMemberIdForThatActivity = await activityMemberStorage.getActivityMember(String(activityId));
+			const fetchedMember = await getMember(String(rememberedSelectedMemberIdForThatActivity));
 			const fetchedReceipts = await getReceipts(String(activityId));
 
 			setActivity(fetchedActivity);
-			setMember(fetchedMember);
+			setLoggedMember(fetchedMember);
 			setReceipts(fetchedReceipts);
 		} catch (error) {
 			console.error("Error fetching activities:", error);
@@ -88,16 +91,6 @@ export default function ReceiptList() {
 
 	const handleShare = async () => {
 		setIsShareModalVisible(true);
-	};
-
-	const handleChangeIdentity = () => {
-		router.replace({
-			pathname: "/(tabs)/(activities)/[activityId]/who-are-you",
-			params: {
-				activityId: String(activityId),
-				forceChange: "true",
-			},
-		});
 	};
 
 	const handleOpenMenu = useCallback((receiptId: string) => {
@@ -157,7 +150,6 @@ export default function ReceiptList() {
 							params: {
 								activityId: String(activityId),
 								receiptId: item.id,
-								logged_as_member,
 							},
 						});
 					},
@@ -190,7 +182,6 @@ export default function ReceiptList() {
 								params: {
 									activityId: String(activityId),
 									receiptId: item.id,
-									logged_as_member,
 								},
 							})
 						}
@@ -232,7 +223,7 @@ export default function ReceiptList() {
 				</>
 			);
 		},
-		[colors, openMenuId, menuPosition, handleCloseMenu, handleOpenMenu, router, activityId, logged_as_member]
+		[colors, openMenuId, menuPosition, handleCloseMenu, handleOpenMenu, router, activityId]
 	);
 
 	const activityShareLink = activityId ? `${WEB_BASE_URL}/${activityId}` : "";
@@ -271,13 +262,6 @@ export default function ReceiptList() {
 				)}
 			</ScrollView>
 
-			{member && (
-				<TouchableOpacity onPress={handleChangeIdentity} activeOpacity={0.8} style={styles.identityContainer}>
-					<Text style={styles.identityText}>{member.name}</Text>
-					<Users size={18} color={colors.text} />
-				</TouchableOpacity>
-			)}
-
 			<TouchableOpacity
 				style={styles.fab}
 				onPress={() =>
@@ -285,7 +269,6 @@ export default function ReceiptList() {
 						pathname: `/(tabs)/(activities)/[activityId]/receipts/upload`,
 						params: {
 							activityId: String(activityId),
-							logged_as_member,
 						},
 					})
 				}
@@ -293,6 +276,8 @@ export default function ReceiptList() {
 			>
 				<Plus color={colors.onPrimary} size={24} />
 			</TouchableOpacity>
+
+			<LoggedMemberIsland loggedMember={loggedMember} />
 
 			<ShareActivityModal
 				visible={isShareModalVisible}
@@ -419,30 +404,6 @@ const makeStyles = (colors: any) =>
 			fontSize: 14,
 			color: colors.secondary,
 			textAlign: "center",
-		},
-		identityContainer: {
-			position: "absolute",
-			left: 24,
-			bottom: 24,
-			flexDirection: "row",
-			alignItems: "center",
-			backgroundColor: colors.surface,
-			borderWidth: 1,
-			borderColor: colors.primary,
-			borderRadius: 12,
-			paddingVertical: 12,
-			paddingHorizontal: 16,
-			elevation: 4,
-			shadowColor: "#000",
-			shadowOffset: { width: 0, height: 2 },
-			shadowOpacity: 0.25,
-			shadowRadius: 3.84,
-			gap: 8,
-		},
-		identityText: {
-			color: colors.text,
-			fontWeight: "600",
-			fontSize: 14,
 		},
 		fab: {
 			position: "absolute",

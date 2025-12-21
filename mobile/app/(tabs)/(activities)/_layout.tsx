@@ -1,8 +1,44 @@
-import { Stack } from "expo-router";
+import { Stack, useRouter, useSegments } from "expo-router";
 import { useTheme } from "@/theme/theme-provider";
+import { activityMemberStorage } from "@shared/api/utils/member-storage";
+import { useEffect, useState } from "react";
+
+async function memberGuard(segments: string[]) {
+	const activityIdIndex = segments.findIndex((seg) => seg === "(activities)") + 1;
+	const activityId = segments[activityIdIndex];
+
+	if (!activityId || activityId.startsWith("[")) {
+		return true;
+	}
+
+	const memberId = await activityMemberStorage.getActivityMember(activityId);
+
+	if (!memberId) {
+		return {
+			pathname: "/(tabs)/(activities)/[activityId]/who-are-you",
+			params: { activityId },
+		};
+	}
+
+	return true;
+}
 
 export default function ActivitiesLayout() {
 	const { colors } = useTheme();
+	const segments = useSegments();
+	const router = useRouter();
+	const [isAllowed, setIsAllowed] = useState(true);
+
+	useEffect(() => {
+		memberGuard(segments).then((result) => {
+			if (result === true) {
+				setIsAllowed(true);
+			} else {
+				setIsAllowed(false);
+				router.replace(result as any);
+			}
+		});
+	}, [segments, router]);
 
 	return (
 		<Stack
@@ -52,42 +88,44 @@ export default function ActivitiesLayout() {
 					title: "Kim jesteś?",
 				}}
 			/>
-			<Stack.Screen
-				name="[activityId]/receipts/index"
-				options={{
-					title: "Przegląd",
-				}}
-			/>
-			<Stack.Screen
-				name="[activityId]/receipts/create"
-				options={{
-					title: "Nowy paragon",
-				}}
-			/>
-			<Stack.Screen
-				name="[activityId]/receipts/upload"
-				options={{
-					title: "Nowy paragon",
-				}}
-			/>
-			<Stack.Screen
-				name="[activityId]/receipts/[receiptId]/index"
-				options={{
-					title: "Paragon",
-				}}
-			/>
-			<Stack.Screen
-				name="[activityId]/receipts/[receiptId]/edit"
-				options={{
-					title: "Edycja",
-				}}
-			/>
-			<Stack.Screen
-				name="[activityId]/receipts/[receiptId]/split"
-				options={{
-					title: "Podział kosztów",
-				}}
-			/>
+			<Stack.Protected guard={isAllowed}>
+				<Stack.Screen
+					name="[activityId]/receipts/index"
+					options={{
+						title: "Przegląd",
+					}}
+				/>
+				<Stack.Screen
+					name="[activityId]/receipts/create"
+					options={{
+						title: "Nowy paragon",
+					}}
+				/>
+				<Stack.Screen
+					name="[activityId]/receipts/upload"
+					options={{
+						title: "Nowy paragon",
+					}}
+				/>
+				<Stack.Screen
+					name="[activityId]/receipts/[receiptId]/index"
+					options={{
+						title: "Paragon",
+					}}
+				/>
+				<Stack.Screen
+					name="[activityId]/receipts/[receiptId]/edit"
+					options={{
+						title: "Edycja",
+					}}
+				/>
+				<Stack.Screen
+					name="[activityId]/receipts/[receiptId]/split"
+					options={{
+						title: "Podział kosztów",
+					}}
+				/>
+			</Stack.Protected>
 		</Stack>
 	);
 }

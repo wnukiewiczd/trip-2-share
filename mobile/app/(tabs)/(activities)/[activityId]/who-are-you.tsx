@@ -10,11 +10,11 @@ import { getActivity, updateActivity } from "@shared/api/services/activity-servi
 import { createMember } from "@shared/api/services/member-service";
 import { type Activity } from "@shared/api/types/activities";
 import { type Member } from "@shared/api/types/members";
-import { authStorage } from "@shared/api/utils/auth-storage";
+import { activityMemberStorage } from "@shared/api/utils/member-storage";
 
 export default function WhoAreYou() {
 	const router = useRouter();
-	const { activityId, forceChange } = useLocalSearchParams();
+	const { activityId } = useLocalSearchParams();
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
 
@@ -43,21 +43,6 @@ export default function WhoAreYou() {
 
 			setActivity(fetchedActivity);
 			setMembers(fetchedActivity.members || []);
-
-			if (forceChange !== "true") {
-				const savedMemberId = await authStorage.getStoredMemberForActivity(activityId);
-
-				if (savedMemberId && fetchedActivity.members.some((m) => m.id === savedMemberId)) {
-					router.replace({
-						pathname: "/(tabs)/(activities)/[activityId]/receipts",
-						params: {
-							activityId,
-							logged_as_member: savedMemberId,
-						},
-					});
-					return;
-				}
-			}
 		} catch (error) {
 			Toast.show({
 				type: "error",
@@ -72,13 +57,12 @@ export default function WhoAreYou() {
 	const handleSelectMember = async (memberId: string) => {
 		if (!activityId || typeof activityId !== "string") return;
 
-		await authStorage.setStoredMemberForActivity(activityId, memberId);
+		await activityMemberStorage.setActivityMember(activityId, memberId);
 
 		router.replace({
 			pathname: "/(tabs)/(activities)/[activityId]/receipts",
 			params: {
 				activityId,
-				logged_as_member: memberId,
 			},
 		});
 	};

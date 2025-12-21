@@ -102,30 +102,6 @@ class AuthStorage {
 		}
 	}
 
-	async setStoredMemberForActivity(activityId: string, memberId: string) {
-		try {
-			await storage.setItem(`activity_member_${activityId}`, memberId);
-		} catch (error) {
-			throw error;
-		}
-	}
-
-	async getStoredMemberForActivity(activityId: string): Promise<string | null> {
-		try {
-			return await storage.getItem(`activity_member_${activityId}`);
-		} catch (error) {
-			return null;
-		}
-	}
-
-	async clearStoredMemberForActivity(activityId: string) {
-		try {
-			await storage.removeItem(`activity_member_${activityId}`);
-		} catch (error) {
-			throw error;
-		}
-	}
-
 	async clearCurrentUserCredentials() {
 		try {
 			await storage.removeItem(StorageKeys.USER_TOKEN_KEY);
