@@ -1,5 +1,5 @@
 export const BACKEND_HOSTNAME = "nonharmoniously-indusial-tristian.ngrok-free.dev"; // TUTAJ ZMIENIC NA .env
 
-const LOCAL_IP = ""; // Trzeba podać ip komputera na którym postawiony jest backend, jeżeli chcemy lokalnie pracować
+const LOCAL_IP = "192.168.1.25"; // Trzeba podać ip komputera na którym postawiony jest backend, jeżeli chcemy lokalnie pracować
 
 export const BACKEND_BASE_URL = LOCAL_IP ? `http://${LOCAL_IP}:8000` : `https://${BACKEND_HOSTNAME}`;
