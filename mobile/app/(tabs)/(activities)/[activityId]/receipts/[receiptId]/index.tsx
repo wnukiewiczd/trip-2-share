@@ -2,9 +2,12 @@ import MemberNameDisplay from "@/components/common/member-name-display";
 import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
 import { getActivity } from "@shared/api/services/activity-service";
+import { getActivityPayments } from "@shared/api/services/payment-service";
 import { getReceipt } from "@shared/api/services/receipt-service";
 import { Member } from "@shared/api/types/members";
+import { Payment } from "@shared/api/types/payments";
 import { Product, Receipt } from "@shared/api/types/receipts";
+import { hasCompletedPayments } from "@/utils/helpers/payment-helper-methods";
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { Calendar, Info, Split, SquarePen, Store, User } from "lucide-react-native";
 import React, { useLayoutEffect, useState } from "react";
@@ -20,24 +23,30 @@ export default function ReceiptDetails() {
 
 	const [receipt, setReceipt] = useState<Receipt | null>(null);
 	const [members, setMembers] = useState<Member[]>([]);
+	const [payments, setPayments] = useState<Payment[]>([]);
 	const [loading, setLoading] = useState(true);
 
 	useLayoutEffect(() => {
 		const isDivided = receipt?.is_divided ?? false;
+		const hasCompletedPayment = hasCompletedPayments(payments);
+		const isDisabled = isDivided || loading || hasCompletedPayment;
 		navigation.setOptions({
 			headerRight: () => (
-				<TouchableOpacity onPress={handleEdit} style={styles.editButton} activeOpacity={0.7} disabled={isDivided || loading}>
-					<SquarePen size={24} color={isDivided || loading ? colors.textSecondary : colors.primary} />
+				<TouchableOpacity onPress={handleEdit} style={styles.editButton} activeOpacity={0.7}>
+					<SquarePen size={24} color={isDisabled ? colors.textSecondary : colors.primary} />
 				</TouchableOpacity>
 			),
 		});
-	}, [navigation, receipt, loading, colors]);
+	}, [navigation, receipt, payments, loading, colors]);
 
 	const fetchData = async () => {
 		try {
 			setLoading(true);
-			const fetchedReceipt = await getReceipt(String(receiptId));
-			const fetchedActivity = await getActivity(String(activityId));
+			const [fetchedReceipt, fetchedActivity, fetchedPayments] = await Promise.all([
+				getReceipt(String(receiptId)),
+				getActivity(String(activityId)),
+				getActivityPayments(String(activityId)),
+			]);
 			let productsArray: Product[] = [];
 			if (typeof fetchedReceipt.products === "string") {
 				try {
@@ -54,6 +63,7 @@ export default function ReceiptDetails() {
 				products: productsArray,
 			});
 			setMembers(fetchedActivity.members || []);
+			setPayments(fetchedPayments);
 		} catch (error) {
 			Toast.show({
 				type: "error",
@@ -81,6 +91,14 @@ export default function ReceiptDetails() {
 	};
 
 	const handleSplitCosts = () => {
+		if (hasCompletedPayments(payments)) {
+			Toast.show({
+				type: "error",
+				text1: "Działanie zablokowane",
+				text2: "Dla tej aktywności istnieją zapłacone przelewy",
+			});
+			return;
+		}
 		router.push({
 			pathname: `/(tabs)/(activities)/[activityId]/receipts/[receiptId]/split`,
 			params: {
@@ -91,6 +109,14 @@ export default function ReceiptDetails() {
 	};
 
 	const handleEdit = () => {
+		if (hasCompletedPayments(payments)) {
+			Toast.show({
+				type: "error",
+				text1: "Działanie zablokowane",
+				text2: "Dla tej aktywności istnieją zapłacone przelewy",
+			});
+			return;
+		}
 		if (receipt?.is_divided) {
 			Toast.show({
 				type: "error",
@@ -228,9 +254,15 @@ export default function ReceiptDetails() {
 					</View>
 				</View>
 
-				<TouchableOpacity style={styles.splitButton} onPress={handleSplitCosts} activeOpacity={0.7} disabled={loading}>
-					<Split color={colors.onPrimary} size={18} />
-					<Text style={styles.splitButtonText}>Podział kosztów</Text>
+				<TouchableOpacity
+					style={[styles.splitButton, (loading || hasCompletedPayments(payments)) && styles.splitButtonDisabled]}
+					onPress={handleSplitCosts}
+					activeOpacity={0.7}
+				>
+					<Split color={loading || hasCompletedPayments(payments) ? colors.textSecondary : colors.onPrimary} size={18} />
+					<Text style={[styles.splitButtonText, (loading || hasCompletedPayments(payments)) && styles.splitButtonTextDisabled]}>
+						Podział kosztów
+					</Text>
 				</TouchableOpacity>
 
 				<View style={styles.card}>
@@ -380,10 +412,17 @@ const makeStyles = (colors: ThemePallete) =>
 			borderRadius: 8,
 			marginBottom: 16,
 		},
+		splitButtonDisabled: {
+			opacity: 0.5,
+			backgroundColor: colors.secondary,
+		},
 		splitButtonText: {
 			fontSize: 16,
 			fontWeight: "600",
 			color: colors.onPrimary,
+		},
+		splitButtonTextDisabled: {
+			color: colors.textSecondary,
 		},
 		productsHeader: {
 			flexDirection: "row",

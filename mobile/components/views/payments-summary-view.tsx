@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from "react-native";
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from "react-native";
 import { useTheme } from "@/theme/theme-provider";
 import { Wallet, MoveRight, User as UserIcon, CheckCircle2, Circle } from "lucide-react-native";
 import { formatNumber } from "@shared/locale/number";
