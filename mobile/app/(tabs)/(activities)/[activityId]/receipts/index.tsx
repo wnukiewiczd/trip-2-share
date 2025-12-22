@@ -29,7 +29,7 @@ export default function ReceiptList() {
 	const [refreshing, setRefreshing] = useState(false);
 
 	const [activity, setActivity] = useState<Activity>();
-	const [loggedMember, setLoggedMember] = useState<Member | null>(null);
+	const [loggedMember, setLoggedMember] = useState<Member>();
 
 	const [isShareModalVisible, setIsShareModalVisible] = useState(false);
 
