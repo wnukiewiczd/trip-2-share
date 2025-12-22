@@ -9,7 +9,7 @@ import { Toast } from "react-native-toast-message/lib/src/Toast";
 
 export default function UploadReceipt() {
 	const router = useRouter();
-	const { activityId, logged_as_member } = useLocalSearchParams();
+	const { activityId } = useLocalSearchParams();
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
 
@@ -69,7 +69,6 @@ export default function UploadReceipt() {
 			pathname: "/(tabs)/(activities)/[activityId]/receipts/create",
 			params: {
 				activityId: String(activityId),
-				logged_as_member,
 			},
 		});
 	};
@@ -87,7 +86,6 @@ export default function UploadReceipt() {
 				params: {
 					activityId: String(activityId),
 					ocrData: JSON.stringify(receiptData),
-					logged_as_member,
 				},
 			});
 

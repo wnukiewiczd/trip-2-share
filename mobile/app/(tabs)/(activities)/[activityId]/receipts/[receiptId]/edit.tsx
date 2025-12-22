@@ -17,7 +17,7 @@ import Toast from "react-native-toast-message";
 export default function EditReceipt() {
 	const router = useRouter();
 	const navigation = useNavigation();
-	const { activityId, receiptId, logged_as_member } = useLocalSearchParams();
+	const { activityId, receiptId } = useLocalSearchParams();
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
 

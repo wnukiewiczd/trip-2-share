@@ -13,10 +13,12 @@ import { getActivity } from "@shared/api/services/activity-service";
 import { createReceipt } from "@shared/api/services/receipt-service";
 import { handleNumericInput, handleIntegerInput, parseNumberToDB } from "@/utils/helpers/form-helper-methods";
 import MemberNameDisplay from "@/components/common/member-name-display";
+import { getMember } from "@shared/api/services/member-service";
+import { activityMemberStorage } from "@shared/api/utils/member-storage";
 
 export default function CreateReceipt() {
 	const router = useRouter();
-	const { activityId, ocrData, logged_as_member } = useLocalSearchParams();
+	const { activityId, ocrData } = useLocalSearchParams();
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
 
@@ -25,7 +27,9 @@ export default function CreateReceipt() {
 	const [date, setDate] = useState(new Date());
 	const [showDatePicker, setShowDatePicker] = useState(false);
 
-	const [paidBy, setPaidBy] = useState<ReceiptPayerDisplay[]>([{ id: String(logged_as_member), amount: "0,00" }]);
+	const [loggedMember, setLoggedMember] = useState<Member | null>(null);
+
+	const [paidBy, setPaidBy] = useState<ReceiptPayerDisplay[]>([]);
 	const [showPaidByPicker, setShowPaidByPicker] = useState(false);
 	const [paidByEquallySplitted, setPaidByEquallySplitted] = useState(false);
 
@@ -104,6 +108,10 @@ export default function CreateReceipt() {
 		try {
 			const fetchedActivity = await getActivity(activityId);
 			setMembers(fetchedActivity.members || []);
+
+			const rememberedSelectedMemberIdForThatActivity = await activityMemberStorage.getActivityMember(String(activityId));
+			const fetchedMember = await getMember(String(rememberedSelectedMemberIdForThatActivity));
+			setLoggedMember(fetchedMember);
 		} catch (error) {
 			Toast.show({
 				type: "error",
@@ -193,7 +201,7 @@ export default function CreateReceipt() {
 			business_name: businessName.trim(),
 			date: date.toISOString(),
 			activity_id: String(activityId),
-			uploader_id: String(logged_as_member),
+			uploader_id: loggedMember?.id,
 			payers: paidBy.map((payer) => ({ id: payer.id, amount: parseNumberToDB(payer.amount) })),
 			total: parseNumberToDB(totalAmount),
 			products,
@@ -212,7 +220,6 @@ export default function CreateReceipt() {
 			pathname: "/(tabs)/(activities)/[activityId]/receipts",
 			params: {
 				activityId: String(activityId),
-				logged_as_member,
 			},
 		});
 	};

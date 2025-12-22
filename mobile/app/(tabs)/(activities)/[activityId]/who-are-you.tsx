@@ -10,6 +10,7 @@ import { getActivity, updateActivity } from "@shared/api/services/activity-servi
 import { createMember } from "@shared/api/services/member-service";
 import { type Activity } from "@shared/api/types/activities";
 import { type Member } from "@shared/api/types/members";
+import { activityMemberStorage } from "@shared/api/utils/member-storage";
 
 export default function WhoAreYou() {
 	const router = useRouter();
@@ -53,14 +54,15 @@ export default function WhoAreYou() {
 		}
 	};
 
-	const handleSelectMember = (memberId: string) => {
+	const handleSelectMember = async (memberId: string) => {
 		if (!activityId || typeof activityId !== "string") return;
+
+		await activityMemberStorage.setActivityMember(activityId, memberId);
 
 		router.replace({
 			pathname: "/(tabs)/(activities)/[activityId]/receipts",
 			params: {
 				activityId,
-				logged_as_member: memberId,
 			},
 		});
 	};

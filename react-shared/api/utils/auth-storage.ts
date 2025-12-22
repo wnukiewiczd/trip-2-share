@@ -1,6 +1,6 @@
 import { storage } from "../../storage";
 import { StorageKeys } from "../types/constants";
-import { CurrentUser } from "../types/firebase";
+import { User } from "../types/users";
 
 class AuthStorage {
 	private logOutHandler: (() => void) | null = null;
@@ -77,7 +77,7 @@ class AuthStorage {
 		}
 	}
 
-	async saveUser(user: CurrentUser) {
+	async saveUser(user: User) {
 		try {
 			await storage.setItem(StorageKeys.USER_DATA_KEY, JSON.stringify(user));
 		} catch (error) {
@@ -85,7 +85,7 @@ class AuthStorage {
 		}
 	}
 
-	async getUser(): Promise<CurrentUser | null> {
+	async getUser(): Promise<User | null> {
 		try {
 			const data = await storage.getItem(StorageKeys.USER_DATA_KEY);
 			return data ? JSON.parse(data) : null;
@@ -97,15 +97,6 @@ class AuthStorage {
 	async removeUser() {
 		try {
 			await storage.removeItem(StorageKeys.USER_DATA_KEY);
-		} catch (error) {
-			throw error;
-		}
-	}
-  
-	async getFirebaseId(): Promise<string | null> {
-		try {
-			const firebaseId = await storage.getItem(StorageKeys.USER_FIREBASE_ID);
-			return firebaseId;
 		} catch (error) {
 			throw error;
 		}
