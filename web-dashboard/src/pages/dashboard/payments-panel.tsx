@@ -1,4 +1,4 @@
-import { Wallet, MoveRight, CheckCircle2, Circle } from "lucide-react";
+import { Wallet, MoveRight } from "lucide-react";
 import Avatar from "@/components/ui/avatar";
 import { formatNumber } from "@shared/locale/number";
 import type { Member } from "@shared/api/types/members";
@@ -64,7 +64,6 @@ export default function PaymentsPanel({
 								</div>
 
 								<div className={`flex items-center justify-center gap-2 ${transfer.completed ? "text-success" : "text-danger"}`}>
-									{transfer.completed ? <CheckCircle2 className="w-5 h-5" /> : <Circle className="w-5 h-5" />}
 									<span className="text-sm font-semibold">{transfer.completed ? "Zapłacone" : "Niezapłacone"}</span>
 								</div>
 							</div>

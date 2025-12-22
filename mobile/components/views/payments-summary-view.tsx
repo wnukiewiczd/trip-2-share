@@ -89,7 +89,7 @@ export default function PaymentsSummaryView({
 
 					<View style={[styles.userSection, styles.userSectionRight]}>
 						<Text style={[styles.label, { color: colors.textSecondary }]}>DO</Text>
-						<View style={[styles.userInfo, styles.userInfoRight]}>
+						<View style={[styles.userInfo]}>
 							<Text style={[styles.userName, { color: colors.text }]} numberOfLines={1}>
 								{toUser?.name}
 							</Text>
@@ -275,9 +275,6 @@ const makeStyles = (colors: any) =>
 			flexDirection: "row",
 			alignItems: "center",
 			gap: 8,
-		},
-		userInfoRight: {
-			// flexDirection: "row-reverse",
 		},
 		userName: {
 			fontSize: 14,
