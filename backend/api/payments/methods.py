@@ -7,6 +7,27 @@ from rest_framework.response import Response
 from rest_framework import status
 from .serializers import PaymentSerializer
 
+def checkAndUpdateActivityStatus(activity_id: str) -> None:
+    try:
+        activity = Activity.objects.get(id=activity_id)
+        payments = Payment.objects.filter(activity_id=activity_id)
+        
+        if not payments.exists():
+            if activity.status != 'unsettled':
+                activity.status = 'unsettled'
+                activity.save()
+            return
+        
+        all_completed = all(payment.completed for payment in payments)
+        
+        new_status = 'settled' if all_completed else 'unsettled'
+        if activity.status != new_status:
+            activity.status = new_status
+            activity.save()
+            
+    except Activity.DoesNotExist:
+        pass
+
 def getPayment(payment_id):
     try:
         payment = Payment.objects.get(id=payment_id)
@@ -35,6 +56,9 @@ def updatePayment(payment_id, data):
     serializer = PaymentSerializer(payment, data=data, partial=True)
     if serializer.is_valid():
         serializer.save()
+        
+        checkAndUpdateActivityStatus(str(payment.activity.id))
+        
         return Response({
                 'message': 'Payment updated successfully.',
                 'data': serializer.data,
@@ -50,7 +74,11 @@ def updatePayment(payment_id, data):
 def deletePayment(payment_id):
     try:
         payment = Payment.objects.get(id=payment_id)
+        activity_id = str(payment.activity.id)
         payment.delete()
+        
+        checkAndUpdateActivityStatus(activity_id)
+        
         return Response({
                 'message': 'Payment deleted successfully.',
                 'data': {},
@@ -63,20 +91,35 @@ def deletePayment(payment_id):
             }, status=status.HTTP_404_NOT_FOUND)
     
 
-def getPayments():
-    payments = Payment.objects.all()
-    serializer = PaymentSerializer(payments, many=True)
-    return Response({
-            'message': 'Payments fetched successfully.',
-            'data': serializer.data,
-            'status': status.HTTP_200_OK
-        }, status=status.HTTP_200_OK)
+def getPayments(request):
+    try:
+        activity_id = request.query_params.get('activity_id', None)
+        if activity_id:
+            payments = Payment.objects.filter(activity_id=activity_id).order_by('-payer')
+        else:
+            payments = Payment.objects.all().order_by('-activity_id')
+
+        serializer = PaymentSerializer(payments, many=True)
+        return Response({
+                'message': 'Payments fetched successfully.',
+                'data': serializer.data,
+                'status': status.HTTP_200_OK
+            }, status=status.HTTP_200_OK)
+    except Exception as e:
+        return Response({
+                'message': 'Error while fetching Payments.',
+                'data': e,
+                'status': status.HTTP_400_BAD_REQUEST
+            }, status=status.HTTP_400_BAD_REQUEST)
 
 
 def createPayment(data):
     serializer = PaymentSerializer(data=data)
     if serializer.is_valid():
-        serializer.save()
+        payment = serializer.save()
+        
+        checkAndUpdateActivityStatus(str(payment.activity.id))
+        
         return Response({
                 'message': 'Payment created successfully.',
                 'data': serializer.data,
@@ -191,4 +234,6 @@ def updateSuggestedPayments(activity_id: str) -> None:
 
     if payments_to_create:
         Payment.objects.bulk_create(payments_to_create)
+    
+    checkAndUpdateActivityStatus(activity_id)
 

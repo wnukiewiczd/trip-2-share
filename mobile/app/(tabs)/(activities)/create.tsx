@@ -9,7 +9,7 @@ import { createActivity } from "@shared/api/services/activity-service";
 import { createMember } from "@shared/api/services/member-service";
 import { type ActivityRequest } from "@shared/api/types/activities";
 import { type Member } from "@shared/api/types/members";
-import { useFocusEffect, useRouter } from "expo-router"; // ZMIANA: Import useFocusEffect
+import { useFocusEffect, useRouter } from "expo-router";
 import { Calendar, Clock, Edit2, Trash2 } from "lucide-react-native";
 import React, { useCallback, useState } from "react";
 import { ActivityIndicator, FlatList, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
