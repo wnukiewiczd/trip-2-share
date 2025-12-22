@@ -3,7 +3,7 @@ from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
 from backend.models import Receipt, Payment
 from .serializers import ReceiptSerializer
-from api.payments.methods import updateSuggestedPayments
+from api.payments.methods import updateSuggestedPayments, checkAndUpdateActivityStatus
 # from api.ocr_reader.methods import extractReceiptDataFromImageUsingEasyOCR
 from api.ocr_reader.easy_ocr.helpers import mergeOcrData 
 from api.ocr_reader.methods import extractReceiptDataFromImageUsingGeminiAI
@@ -15,7 +15,12 @@ def createReceipt(request):
     serializer = ReceiptSerializer(data=request.data)
     if serializer.is_valid():
         serializer.save()
-        Payment.objects.filter(activity_id=serializer.data.get("activity_id")).delete()
+        activity_id = serializer.data.get("activity_id")
+        Payment.objects.filter(activity_id=activity_id).delete()
+        
+        # Sprawdź i zaktualizuj status aktywności
+        checkAndUpdateActivityStatus(activity_id)
+        
         return Response({
                 'message': 'Receipt created successfully.',
                 'data': serializer.data,
@@ -72,8 +77,12 @@ def updateReceipt(request, id):
     serializer = ReceiptSerializer(receipt, data=request.data, partial=True)
     if serializer.is_valid(raise_exception=True):
         serializer.save()
+        activity_id = serializer.data.get("activity_id")
         if not serializer.data.get("is_divided"):
-            Payment.objects.filter(activity_id=serializer.data.get("activity_id")).delete()
+            Payment.objects.filter(activity_id=activity_id).delete()
+            
+            # Sprawdź i zaktualizuj status aktywności
+            checkAndUpdateActivityStatus(activity_id)
 
         return Response({
             'message': 'Receipt updated successfully.',
