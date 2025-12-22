@@ -42,7 +42,7 @@ const makeStyles = (colors: any) =>
 			alignItems: "center",
 			maxWidth: "50%",
 			gap: 12,
-			backgroundColor: colors.surface,
+			backgroundColor: colors.background,
 			borderWidth: 1,
 			borderColor: colors.primary,
 			borderRadius: 12,
