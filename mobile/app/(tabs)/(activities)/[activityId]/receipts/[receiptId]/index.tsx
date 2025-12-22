@@ -14,7 +14,7 @@ import Toast from "react-native-toast-message";
 export default function ReceiptDetails() {
 	const router = useRouter();
 	const navigation = useNavigation();
-	const { activityId, receiptId, logged_as_member } = useLocalSearchParams();
+	const { activityId, receiptId } = useLocalSearchParams();
 	const { colors } = useTheme();
 	const styles = makeStyles(colors);
 
@@ -86,7 +86,6 @@ export default function ReceiptDetails() {
 			params: {
 				activityId: String(activityId),
 				receiptId: String(receiptId),
-				logged_as_member: String(logged_as_member),
 			},
 		});
 	};
@@ -105,7 +104,6 @@ export default function ReceiptDetails() {
 			params: {
 				activityId: String(activityId),
 				receiptId: String(receiptId),
-				logged_as_member: String(logged_as_member),
 			},
 		});
 	};

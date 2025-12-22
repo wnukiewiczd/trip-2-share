@@ -4,6 +4,7 @@ import PopoverMenu, { PopoverMenuItem } from "@/components/ui/popover-menu";
 import { useTheme } from "@/theme/theme-provider";
 import { deleteActivity, getActivities, joinActivity } from "@shared/api/services/activity-service";
 import { Activity } from "@shared/api/types/activities";
+import { activityMemberStorage } from "@shared/api/utils/member-storage";
 import { BlurView } from "expo-blur";
 import { useFocusEffect, useRouter } from "expo-router";
 import { Calendar, ChevronRight, Plus, Trash2, Users } from "lucide-react-native";
@@ -163,6 +164,21 @@ export default function Activities() {
 		});
 	};
 
+	const handleActivityPress = (activityId: string) => {
+		const memberId = activityMemberStorage.getActivityMember(activityId);
+		if (!memberId) {
+			router.push({
+				pathname: "/(tabs)/(activities)/[activityId]/who-are-you",
+				params: { activityId },
+			});
+		} else {
+			router.push({
+				pathname: "/(tabs)/(activities)/[activityId]/receipts",
+				params: { activityId },
+			});
+		}
+	};
+
 	const renderActivity = useCallback(
 		({ item }: { item: Activity }) => {
 			const menuItems: PopoverMenuItem[] = [
@@ -197,7 +213,7 @@ export default function Activities() {
 							}
 						}}
 						style={styles.activityCard}
-						onPress={() => router.push(`/(tabs)/(activities)/${item.id}/who-are-you`)}
+						onPress={() => handleActivityPress(item.id)}
 						activeOpacity={0.7}
 					>
 						<View style={styles.activityHeader}>
