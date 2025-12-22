@@ -267,6 +267,7 @@ export default function ReceiptList() {
 				<PaymentsSummaryView
 					payments={payments}
 					members={activity?.members}
+					loggedMemberId={loggedMember?.id}
 					isLoading={loadingPayments}
 					onPaymentUpdate={() => refetchPayments()}
 				/>
