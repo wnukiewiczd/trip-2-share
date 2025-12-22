@@ -3,6 +3,7 @@ export enum ApiEndpoints {
 	Members = "/api/members/",
 	Receipts = "/api/receipts/",
 	Splits = "/api/splits/",
+	Payments = "/api/payments/",
 	OcrExtractReceipt = "/api/ocrReader/extractReceiptData",
 }
 

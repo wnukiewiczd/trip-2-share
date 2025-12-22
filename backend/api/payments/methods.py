@@ -63,14 +63,26 @@ def deletePayment(payment_id):
             }, status=status.HTTP_404_NOT_FOUND)
     
 
-def getPayments():
-    payments = Payment.objects.all()
-    serializer = PaymentSerializer(payments, many=True)
-    return Response({
-            'message': 'Payments fetched successfully.',
-            'data': serializer.data,
-            'status': status.HTTP_200_OK
-        }, status=status.HTTP_200_OK)
+def getPayments(request):
+    try:
+        activity_id = request.query_params.get('activity_id', None)
+        if activity_id:
+            payments = Payment.objects.filter(activity_id=activity_id).order_by('-payer')
+        else:
+            payments = Payment.objects.all().order_by('-activity_id')
+
+        serializer = PaymentSerializer(payments, many=True)
+        return Response({
+                'message': 'Payments fetched successfully.',
+                'data': serializer.data,
+                'status': status.HTTP_200_OK
+            }, status=status.HTTP_200_OK)
+    except Exception as e:
+        return Response({
+                'message': 'Error while fetching Payments.',
+                'data': e,
+                'status': status.HTTP_400_BAD_REQUEST
+            }, status=status.HTTP_400_BAD_REQUEST)
 
 
 def createPayment(data):
