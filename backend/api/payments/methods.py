@@ -235,5 +235,5 @@ def updateSuggestedPayments(activity_id: str) -> None:
     if payments_to_create:
         Payment.objects.bulk_create(payments_to_create)
     
-    checkAndUpdateActivityStatus(activity_id)#
+    checkAndUpdateActivityStatus(activity_id)
 

@@ -18,7 +18,6 @@ def createReceipt(request):
         activity_id = serializer.data.get("activity_id")
         Payment.objects.filter(activity_id=activity_id).delete()
         
-        # Sprawdź i zaktualizuj status aktywności
         checkAndUpdateActivityStatus(activity_id)
         
         return Response({
@@ -81,7 +80,6 @@ def updateReceipt(request, id):
         if not serializer.data.get("is_divided"):
             Payment.objects.filter(activity_id=activity_id).delete()
             
-            # Sprawdź i zaktualizuj status aktywności
             checkAndUpdateActivityStatus(activity_id)
 
         return Response({
