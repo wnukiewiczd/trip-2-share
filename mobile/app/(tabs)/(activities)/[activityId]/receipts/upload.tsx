@@ -1,10 +1,12 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { View, Text, Image, StyleSheet, TouchableOpacity, ActivityIndicator, Alert } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { Camera, Upload as UploadIcon, Image as ImageIcon, Pencil as PencilIcon } from "lucide-react-native";
 import * as ImagePicker from "expo-image-picker";
 import { useTheme } from "@/theme/theme-provider";
 import { extractReceiptData } from "@shared/api/services/receipt-service";
+import { getActivityPayments } from "@shared/api/services/payment-service";
+import { hasCompletedPayments } from "@/utils/helpers/payment-helper-methods";
 import { Toast } from "react-native-toast-message/lib/src/Toast";
 
 export default function UploadReceipt() {
@@ -15,6 +17,26 @@ export default function UploadReceipt() {
 
 	const [selectedImage, setSelectedImage] = useState<any | null>(null);
 	const [isProcessing, setIsProcessing] = useState(false);
+
+	useEffect(() => {
+		const checkPayments = async () => {
+			try {
+				const payments = await getActivityPayments(String(activityId));
+				if (hasCompletedPayments(payments)) {
+					Toast.show({
+						type: "error",
+						text1: "Działanie zablokowane",
+						text2: "Dla tej aktywności istnieją zapłacone przelewy",
+					});
+					router.back();
+				}
+			} catch (error) {
+				console.error("Error checking payments:", error);
+			}
+		};
+
+		checkPayments();
+	}, [activityId]);
 
 	const requestCameraPermission = async () => {
 		const { status } = await ImagePicker.requestCameraPermissionsAsync();

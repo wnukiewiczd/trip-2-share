@@ -2,6 +2,7 @@ import { useTheme } from "@/theme/theme-provider";
 import React, { ReactNode } from "react";
 import { Modal, StyleSheet, Text, TouchableOpacity, TouchableWithoutFeedback, View } from "react-native";
 import { BlurView } from "expo-blur";
+import Toast from "react-native-toast-message";
 
 export interface PopoverMenuItem {
 	icon: ReactNode;
@@ -27,6 +28,7 @@ export default function PopoverMenu({ visible, onClose, items, anchorPosition }:
 		<Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
 			<TouchableWithoutFeedback onPress={onClose}>
 				<BlurView intensity={20} tint="dark" style={styles.overlay}>
+					<Toast />
 					<TouchableWithoutFeedback>
 						<View
 							style={[

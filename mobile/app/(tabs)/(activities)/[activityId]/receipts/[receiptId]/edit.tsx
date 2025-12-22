@@ -3,8 +3,10 @@ import AddProductModal from "@/components/modals/add-product-modal";
 import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
 import { handleIntegerInput, handleNumericInput, parseNumberToDB } from "@/utils/helpers/form-helper-methods";
+import { hasCompletedPayments } from "@/utils/helpers/payment-helper-methods";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { getActivity } from "@shared/api/services/activity-service";
+import { getActivityPayments } from "@shared/api/services/payment-service";
 import { getReceipt, updateReceipt } from "@shared/api/services/receipt-service";
 import { Member } from "@shared/api/types/members";
 import { Product, Receipt, ReceiptPayerDisplay } from "@shared/api/types/receipts";
@@ -107,7 +109,26 @@ export default function EditReceipt() {
 
 	useFocusEffect(
 		React.useCallback(() => {
-			fetchData();
+			const checkPaymentsAndFetch = async () => {
+				try {
+					const payments = await getActivityPayments(String(activityId));
+					if (hasCompletedPayments(payments)) {
+						Toast.show({
+							type: "error",
+							text1: "Działanie zablokowane",
+							text2: "Dla tej aktywności istnieją zapłacone przelewy",
+						});
+						router.back();
+						return;
+					}
+					await fetchData();
+				} catch (error) {
+					console.error("Error checking payments:", error);
+					await fetchData();
+				}
+			};
+
+			checkPaymentsAndFetch();
 		}, [receiptId, activityId])
 	);
 

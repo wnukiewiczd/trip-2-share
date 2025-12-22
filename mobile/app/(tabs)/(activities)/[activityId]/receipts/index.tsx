@@ -1,21 +1,23 @@
-import LoggedMemberIsland from "@/components/common/logged-member-island";
 import ConfirmationModal from "@/components/modals/confirmation-modal";
-import ShareActivityModal from "@/components/modals/share-activity-modal";
 import PopoverMenu, { PopoverMenuItem } from "@/components/ui/popover-menu";
+import PaymentsSummaryView from "@/components/views/payments-summary-view";
 import { useTheme } from "@/theme/theme-provider";
 import { getActivity } from "@shared/api/services/activity-service";
 import { getMember } from "@shared/api/services/member-service";
+import { getActivityPayments } from "@shared/api/services/payment-service";
 import { deleteReceipt, getReceipts } from "@shared/api/services/receipt-service";
 import { Activity } from "@shared/api/types/activities";
 import { Member } from "@shared/api/types/members";
+import { Payment } from "@shared/api/types/payments";
 import { Receipt } from "@shared/api/types/receipts";
 import { activityMemberStorage } from "@shared/api/utils/member-storage";
 import { WEB_BASE_URL } from "@shared/config.native";
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
-import { ChevronRight, Plus, Receipt as ReceiptIcon, Share2, Split, Trash2, Users } from "lucide-react-native";
+import { ChevronRight, Plus, Receipt as ReceiptIcon, Share2, Split, Trash2 } from "lucide-react-native";
 import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View, Share } from "react-native";
 import Toast from "react-native-toast-message";
+import { hasCompletedPayments } from "@/utils/helpers/payment-helper-methods";
 
 export default function ReceiptList() {
 	const router = useRouter();
@@ -25,18 +27,20 @@ export default function ReceiptList() {
 	const styles = makeStyles(colors);
 
 	const [receipts, setReceipts] = useState<Receipt[]>([]);
+	const [payments, setPayments] = useState<Payment[]>([]);
 	const [loading, setLoading] = useState(true);
+	const [loadingPayments, setLoadingPayments] = useState(true);
 	const [refreshing, setRefreshing] = useState(false);
 
 	const [activity, setActivity] = useState<Activity>();
 	const [loggedMember, setLoggedMember] = useState<Member>();
 
-	const [isShareModalVisible, setIsShareModalVisible] = useState(false);
-
 	const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 	const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | undefined>(undefined);
 	const [deleteModalVisible, setDeleteModalVisible] = useState(false);
 	const [receiptToDelete, setReceiptToDelete] = useState<{ id: string; title: string } | null>(null);
+
+	const hasAnyCompletedPayments = hasCompletedPayments(payments);
 
 	const cardRefs = useRef<Map<string, View>>(new Map());
 	useLayoutEffect(() => {
@@ -47,16 +51,21 @@ export default function ReceiptList() {
 
 	const fetchData = async (isRefreshing = false) => {
 		try {
-			if (!isRefreshing) setLoading(true);
+			if (!isRefreshing) {
+				setLoading(true);
+				setLoadingPayments(true);
+			}
 
 			const fetchedActivity = await getActivity(String(activityId));
 			const rememberedSelectedMemberIdForThatActivity = await activityMemberStorage.getActivityMember(String(activityId));
 			const fetchedMember = await getMember(String(rememberedSelectedMemberIdForThatActivity));
 			const fetchedReceipts = await getReceipts(String(activityId));
+			const fetchedPayments = await getActivityPayments(String(activityId));
 
 			setActivity(fetchedActivity);
 			setLoggedMember(fetchedMember);
 			setReceipts(fetchedReceipts);
+			setPayments(fetchedPayments);
 		} catch (error) {
 			console.error("Error fetching activities:", error);
 			Toast.show({
@@ -67,6 +76,7 @@ export default function ReceiptList() {
 		} finally {
 			setLoading(false);
 			setRefreshing(false);
+			setLoadingPayments(false);
 		}
 	};
 
@@ -89,8 +99,32 @@ export default function ReceiptList() {
 		fetchData(true);
 	};
 
+	const refetchPayments = async () => {
+		try {
+			setLoadingPayments(true);
+			const fetchedPayments = await getActivityPayments(String(activityId));
+			setPayments(fetchedPayments);
+		} catch (error) {
+			console.error("Error refetching payments:", error);
+			Toast.show({
+				type: "error",
+				text1: "Błąd",
+				text2: "Nie udało się odświeżyć płatności",
+			});
+		} finally {
+			setLoadingPayments(false);
+		}
+	};
+
 	const handleShare = async () => {
-		setIsShareModalVisible(true);
+		const shareLink = `${WEB_BASE_URL}/${activityId}`;
+		try {
+			await Share.share({
+				message: `Sprawdź aktywność: ${activity?.title || "Trip2Share"}\n${shareLink}`,
+			});
+		} catch (error) {
+			console.error("Error sharing:", error);
+		}
 	};
 
 	const handleOpenMenu = useCallback((receiptId: string) => {
@@ -141,9 +175,18 @@ export default function ReceiptList() {
 		({ item }: { item: Receipt }) => {
 			const menuItems: PopoverMenuItem[] = [
 				{
-					icon: <Split color={colors.primary} size={20} />,
+					icon: <Split color={hasAnyCompletedPayments ? colors.secondary : colors.primary} size={20} />,
 					label: "Podział kosztów",
+					textColor: hasAnyCompletedPayments ? colors.secondary : undefined,
 					onPress: () => {
+						if (hasAnyCompletedPayments) {
+							Toast.show({
+								type: "error",
+								text1: "Działanie zablokowane",
+								text2: "Dla tej aktywności istnieją zapłacone przelewy",
+							});
+							return;
+						}
 						handleCloseMenu();
 						router.push({
 							pathname: "/(tabs)/(activities)/[activityId]/receipts/[receiptId]/split",
@@ -226,65 +269,77 @@ export default function ReceiptList() {
 		[colors, openMenuId, menuPosition, handleCloseMenu, handleOpenMenu, router, activityId]
 	);
 
-	const activityShareLink = activityId ? `${WEB_BASE_URL}/${activityId}` : "";
-
 	return (
 		<View style={styles.container}>
 			<ScrollView style={styles.content} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 100 }}>
 				<TouchableOpacity onPress={handleShare} style={styles.shareButton}>
 					<Share2 color={colors.onPrimary} size={24} />
-					<Text style={styles.shareButtonText}>Udostępnij</Text>
+					<Text style={styles.shareButtonText}>Udostępnij aktywność</Text>
 				</TouchableOpacity>
 
-				<View style={styles.receiptsSection}>
-					<Text style={styles.sectionTitle}>Paragony ({loading ? "..." : receipts.length})</Text>
-				</View>
+				<PaymentsSummaryView
+					payments={payments}
+					members={activity?.members}
+					loggedMemberId={loggedMember?.id}
+					isLoading={loadingPayments}
+					onPaymentUpdate={() => refetchPayments()}
+				/>
 
-				{loading ? (
-					<View style={styles.centered}>
-						<ActivityIndicator size="large" color={colors.primary} />
-						<Text style={styles.loadingText}>Ładowanie paragonów...</Text>
+				<View style={styles.receiptsContainer}>
+					<View style={[styles.receiptsHeader, { backgroundColor: colors.primary + "60" }]}>
+						<ReceiptIcon color={colors.primary} size={20} />
+						<Text style={[styles.receiptsHeaderText, { color: colors.primary }]}>
+							PARAGONY {receipts.length && !loading ? `(${receipts.length})` : ""}
+						</Text>
 					</View>
-				) : receipts.length > 0 ? (
-					<FlatList
-						data={receipts}
-						renderItem={renderReceipt}
-						keyExtractor={(item) => item.id}
-						scrollEnabled={false}
-						contentContainerStyle={styles.receiptsList}
-						refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-					/>
-				) : (
-					<View style={styles.emptyState}>
-						<Text style={styles.emptyTitle}>Brak paragonów</Text>
-						<Text style={styles.emptyText}>Dodaj pierwszy paragon, aby zacząć śledzić wydatki</Text>
-					</View>
-				)}
+
+					{loading ? (
+						<View style={styles.centered}>
+							<ActivityIndicator size="large" color={colors.primary} />
+							<Text style={styles.loadingText}>Ładowanie paragonów...</Text>
+						</View>
+					) : receipts.length > 0 ? (
+						<View style={styles.receiptsContent}>
+							<FlatList
+								data={receipts}
+								renderItem={renderReceipt}
+								keyExtractor={(item) => item.id}
+								scrollEnabled={false}
+								contentContainerStyle={styles.receiptsList}
+								refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+							/>
+						</View>
+					) : (
+						<View style={styles.emptyState}>
+							<Text style={styles.emptyTitle}>Brak paragonów</Text>
+							<Text style={styles.emptyText}>Dodaj pierwszy paragon, aby zacząć śledzić wydatki</Text>
+						</View>
+					)}
+				</View>
 			</ScrollView>
 
 			<TouchableOpacity
-				style={styles.fab}
-				onPress={() =>
+				style={[styles.fab, hasAnyCompletedPayments && styles.fabDisabled]}
+				onPress={() => {
+					if (hasAnyCompletedPayments) {
+						Toast.show({
+							type: "error",
+							text1: "Działanie zablokowane",
+							text2: "Dla tej aktywności istnieją zapłacone przelewy",
+						});
+						return;
+					}
 					router.push({
 						pathname: `/(tabs)/(activities)/[activityId]/receipts/upload`,
 						params: {
 							activityId: String(activityId),
 						},
-					})
-				}
+					});
+				}}
 				activeOpacity={0.8}
 			>
-				<Plus color={colors.onPrimary} size={24} />
+				<Plus color={hasAnyCompletedPayments ? colors.textSecondary : colors.onPrimary} size={24} />
 			</TouchableOpacity>
-
-			<LoggedMemberIsland loggedMember={loggedMember} />
-
-			<ShareActivityModal
-				visible={isShareModalVisible}
-				onClose={() => setIsShareModalVisible(false)}
-				activityTitle={activity?.title || "Aktywność"}
-				linkToShare={activityShareLink}
-			/>
 
 			<ConfirmationModal
 				visible={deleteModalVisible}
@@ -329,6 +384,28 @@ const makeStyles = (colors: any) =>
 			flex: 1,
 			padding: 16,
 		},
+		receiptsContainer: {
+			backgroundColor: colors.background,
+			borderRadius: 16,
+			borderWidth: 1,
+			borderColor: colors.border,
+			overflow: "hidden",
+			marginBottom: 16,
+		},
+		receiptsHeader: {
+			flexDirection: "row",
+			alignItems: "center",
+			gap: 8,
+			padding: 16,
+		},
+		receiptsHeaderText: {
+			fontSize: 12,
+			fontWeight: "600",
+			letterSpacing: 1,
+		},
+		receiptsContent: {
+			padding: 16,
+		},
 		receiptsSection: {
 			marginBottom: 16,
 		},
@@ -344,7 +421,6 @@ const makeStyles = (colors: any) =>
 			backgroundColor: colors.background,
 			borderRadius: 16,
 			padding: 16,
-			marginBottom: 12,
 			borderWidth: 1,
 			borderColor: colors.border,
 		},
@@ -392,6 +468,7 @@ const makeStyles = (colors: any) =>
 		},
 		emptyState: {
 			paddingVertical: 48,
+			paddingHorizontal: 16,
 			alignItems: "center",
 		},
 		emptyTitle: {
@@ -420,6 +497,10 @@ const makeStyles = (colors: any) =>
 			shadowOffset: { width: 0, height: 2 },
 			shadowOpacity: 0.25,
 			shadowRadius: 3.84,
+		},
+		fabDisabled: {
+			opacity: 0.5,
+			backgroundColor: colors.secondary,
 		},
 		loadingText: {
 			marginTop: 12,

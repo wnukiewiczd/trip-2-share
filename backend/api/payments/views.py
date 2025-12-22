@@ -1,6 +1,7 @@
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from .methods import getPayment, updatePayment, deletePayment, getPayments, createPayment
+from api.methods import demandAuthentication
 
 
 @api_view(['GET', 'PUT', 'DELETE'])
@@ -16,10 +17,13 @@ def payment(request, payment_id):
         return(deletePayment(payment_id))
 
 @api_view(['POST', 'GET'])
-@permission_classes([IsAuthenticated])
+@permission_classes([AllowAny])
 def payments(request):
-    if request.method == 'POST':
-        return(createPayment(request.data))
-
     if request.method == 'GET':
-        return(getPayments())
+        return(getPayments(request))
+    
+    if request.method == 'POST':
+        auth_response = demandAuthentication(request)
+        if auth_response:
+            return auth_response
+        return(createPayment(request.data))

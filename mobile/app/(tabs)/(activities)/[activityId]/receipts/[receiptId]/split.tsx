@@ -6,9 +6,11 @@ import ProductSplitModal, { MemberSplit } from "@/components/modals/product-spli
 import ReceiptPercentageSplitView from "@/components/views/receipt-percentage-split-view";
 import { useTheme } from "@/theme/theme-provider";
 import { handleNumericInput, parseNumberToDB } from "@/utils/helpers/form-helper-methods";
+import { hasCompletedPayments } from "@/utils/helpers/payment-helper-methods";
 import { distributePercentagesIdeally, recoverPrecisePercentages } from "@/utils/helpers/split-helper-methods";
 import { getActivity, updateActivity } from "@shared/api/services/activity-service";
 import { createMember } from "@shared/api/services/member-service";
+import { getActivityPayments } from "@shared/api/services/payment-service";
 import { getReceipt, updateReceipt } from "@shared/api/services/receipt-service";
 import { deleteReceiptSplits, getReceiptSplits, upsertReceiptSplits } from "@shared/api/services/split-service";
 import { Member } from "@shared/api/types/members";
@@ -62,6 +64,31 @@ export default function SplitCosts() {
 
 	const [memberSummarizeModalVisible, setMemberSummarizeModalVisible] = useState(false);
 	const [selectedMemberForSummary, setSelectedMemberForSummary] = useState<Member | null>(null);
+
+	useFocusEffect(
+		React.useCallback(() => {
+			const checkPaymentsAndFetch = async () => {
+				try {
+					const payments = await getActivityPayments(String(activityId));
+					if (hasCompletedPayments(payments)) {
+						Toast.show({
+							type: "error",
+							text1: "Działanie zablokowane",
+							text2: "Dla tej aktywności istnieją zapłacone przelewy",
+						});
+						router.back();
+						return;
+					}
+					await fetchData();
+				} catch (error) {
+					console.error("Error checking payments:", error);
+					await fetchData();
+				}
+			};
+
+			checkPaymentsAndFetch();
+		}, [activityId, receiptId])
+	);
 
 	const fetchData = async () => {
 		try {

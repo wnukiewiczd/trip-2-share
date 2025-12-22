@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Receipt } from "@shared/api/types/receipts";
-import { useActivity, useActivityReceipts } from "@/hooks/use-activity";
+import { useActivity, useActivityReceipts, useActivityPayments } from "@/hooks/use-activity";
 import Header from "./header";
 import ActivityPanel from "./activity-panel";
 import ReceiptsPanel from "./receipts-panel";
@@ -17,8 +17,9 @@ export default function Dashboard({ activityId, onExit }: DashboardProps) {
 
 	const { data: activity, isLoading: isLoadingActivity, error: activityError } = useActivity(activityId);
 	const { data: receipts = [], isLoading: isLoadingReceipts } = useActivityReceipts(activityId);
+	const { data: payments = [], isLoading: isLoadingPayments } = useActivityPayments(activityId);
 
-	const isLoading = isLoadingActivity || isLoadingReceipts;
+	const isLoading = isLoadingActivity || isLoadingReceipts || isLoadingPayments;
 
 	if (isLoading) {
 		return (
@@ -52,7 +53,7 @@ export default function Dashboard({ activityId, onExit }: DashboardProps) {
 			<main className="flex-1 p-4 lg:p-6 flex flex-col gap-6 lg:grid lg:grid-cols-12 lg:overflow-hidden">
 				<ActivityPanel activity={activity} />
 				<ReceiptsPanel receipts={receipts} setSelectedReceipt={setSelectedReceipt} />
-				<PaymentsPanel payments={[]} members={activity.members} />
+				<PaymentsPanel payments={payments} members={activity.members} isLoading={isLoadingPayments} />
 			</main>
 
 			<Modals members={activity.members} selectedReceipt={selectedReceipt} setSelectedReceipt={setSelectedReceipt} />
