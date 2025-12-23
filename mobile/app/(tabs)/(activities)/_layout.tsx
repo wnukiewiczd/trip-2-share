@@ -7,7 +7,7 @@ async function memberGuard(segments: string[]) {
 	const activityIdIndex = segments.findIndex((seg) => seg === "(activities)") + 1;
 	const activityId = segments[activityIdIndex];
 
-	if (!activityId || activityId.startsWith("[")) {
+	if (!activityId || activityId.startsWith("[") || ["index", "edit", "create"].includes(activityId)) {
 		return true;
 	}
 
