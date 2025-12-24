@@ -52,6 +52,16 @@ export default function Activities() {
 			if (!isRefreshing) setLoading(true);
 			const fetchedActivities = await getActivities();
 
+			fetchedActivities.sort((a, b) => {
+				const statusA = (a as any).status;
+				const statusB = (b as any).status;
+
+				if (statusA !== statusB) {
+					return statusA === "unsettled" ? -1 : 1;
+				}
+				return new Date(b.date).getTime() - new Date(a.date).getTime();
+			});
+
 			setActivities(fetchedActivities);
 		} catch (error) {
 			console.error("Error fetching activities:", error);
