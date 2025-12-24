@@ -391,10 +391,11 @@ export default function ProductSplitModal({
 			<View style={styles.modalOverlay}>
 				<View style={styles.modalContainer}>
 					<View style={styles.modalHeader}>
-						<View>
+						<View style={styles.headerTextContainer}>
+							<Text style={styles.modalProductName}>{product.name}</Text>
 							<Text style={styles.modalSubtitle}>Ilość: {handleNumericInput(parseNumberToDB(product.quantity).toFixed(2))} szt.</Text>
 						</View>
-						<TouchableOpacity onPress={onClose}>
+						<TouchableOpacity onPress={onClose} style={styles.closeButtonContainer}>
 							<Text style={styles.closeButton}>✕</Text>
 						</TouchableOpacity>
 					</View>
@@ -600,19 +601,33 @@ const makeStyles = (colors: ThemePallete) =>
 			borderBottomWidth: 1,
 			borderBottomColor: colors.border,
 		},
-		modalTitle: {
-			fontSize: 20,
-			fontWeight: "600",
+		headerTextContainer: {
+			flex: 1,
+			paddingRight: 16,
+		},
+		modalProductName: {
+			fontSize: 18,
+			fontWeight: "700",
 			color: colors.text,
+			marginBottom: 4,
 		},
 		modalSubtitle: {
 			fontSize: 14,
 			color: colors.textSecondary,
-			marginTop: 4,
+		},
+		closeButtonContainer: {
+			padding: 4,
+			marginTop: -4,
 		},
 		closeButton: {
 			fontSize: 24,
 			color: colors.textSecondary,
+			lineHeight: 24,
+		},
+		modalTitle: {
+			fontSize: 20,
+			fontWeight: "600",
+			color: colors.text,
 		},
 		sectionHeader: {
 			paddingHorizontal: 20,
