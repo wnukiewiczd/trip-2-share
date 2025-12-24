@@ -362,7 +362,8 @@ export default function ProductSplitModal({
 		const memberData = tempSplit[memberId];
 
 		if (splitMethod === SplitMethod.QUANTITY) {
-			return memberData.quantity * product.price;
+			const effectivePricePerUnit = product.total / product.quantity;
+			return memberData.quantity * effectivePricePerUnit;
 		} else if (splitMethod === SplitMethod.PERCENTAGE) {
 			return (memberData.percentage / 100) * product.total;
 		}

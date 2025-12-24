@@ -229,7 +229,7 @@ export default function SplitCosts() {
 		const total = products.reduce((total, product) => {
 			const memberData = splitData[product.id]?.member_splits[memberId];
 			if (memberData?.quantity > 0) {
-				const costPerUnit = product.price / product.quantity;
+				const costPerUnit = product.total / product.quantity;
 				total += costPerUnit * memberData.quantity;
 			}
 			return total;

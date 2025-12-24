@@ -73,7 +73,7 @@ export default function MemberSplitSummarizeModal({
 			if (!memberSplit || !memberSplit.quantity || memberSplit.quantity <= 0) continue;
 
 			const quantity = parseNumberToDB(memberSplit.quantity);
-			const costPerUnit = product.price / product.quantity;
+			const costPerUnit = product.total / product.quantity;
 			const cost = parseNumberToDB(quantity * costPerUnit);
 
 			items.push({
