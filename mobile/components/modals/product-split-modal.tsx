@@ -362,7 +362,8 @@ export default function ProductSplitModal({
 		const memberData = tempSplit[memberId];
 
 		if (splitMethod === SplitMethod.QUANTITY) {
-			return memberData.quantity * product.price;
+			const effectivePricePerUnit = product.total / product.quantity;
+			return memberData.quantity * effectivePricePerUnit;
 		} else if (splitMethod === SplitMethod.PERCENTAGE) {
 			return (memberData.percentage / 100) * product.total;
 		}
@@ -390,10 +391,11 @@ export default function ProductSplitModal({
 			<View style={styles.modalOverlay}>
 				<View style={styles.modalContainer}>
 					<View style={styles.modalHeader}>
-						<View>
+						<View style={styles.headerTextContainer}>
+							<Text style={styles.modalProductName}>{product.name}</Text>
 							<Text style={styles.modalSubtitle}>Ilość: {handleNumericInput(parseNumberToDB(product.quantity).toFixed(2))} szt.</Text>
 						</View>
-						<TouchableOpacity onPress={onClose}>
+						<TouchableOpacity onPress={onClose} style={styles.closeButtonContainer}>
 							<Text style={styles.closeButton}>✕</Text>
 						</TouchableOpacity>
 					</View>
@@ -599,19 +601,33 @@ const makeStyles = (colors: ThemePallete) =>
 			borderBottomWidth: 1,
 			borderBottomColor: colors.border,
 		},
-		modalTitle: {
-			fontSize: 20,
-			fontWeight: "600",
+		headerTextContainer: {
+			flex: 1,
+			paddingRight: 16,
+		},
+		modalProductName: {
+			fontSize: 18,
+			fontWeight: "700",
 			color: colors.text,
+			marginBottom: 4,
 		},
 		modalSubtitle: {
 			fontSize: 14,
 			color: colors.textSecondary,
-			marginTop: 4,
+		},
+		closeButtonContainer: {
+			padding: 4,
+			marginTop: -4,
 		},
 		closeButton: {
 			fontSize: 24,
 			color: colors.textSecondary,
+			lineHeight: 24,
+		},
+		modalTitle: {
+			fontSize: 20,
+			fontWeight: "600",
+			color: colors.text,
 		},
 		sectionHeader: {
 			paddingHorizontal: 20,
@@ -663,11 +679,13 @@ const makeStyles = (colors: ThemePallete) =>
 			flexDirection: "row",
 			justifyContent: "space-between",
 			alignItems: "center",
+			marginBottom: 4,
 		},
 		memberCheckbox: {
 			flexDirection: "row",
 			alignItems: "center",
-			marginBottom: 8,
+			flex: 1,
+			paddingRight: 8,
 		},
 		checkbox: {
 			width: 24,
@@ -694,15 +712,16 @@ const makeStyles = (colors: ThemePallete) =>
 			borderColor: colors.primary,
 			borderRadius: 8,
 			backgroundColor: colors.background,
-			paddingHorizontal: 6,
+			paddingHorizontal: 8,
+			height: 40,
 		},
 		input: {
-			flex: 1,
-			height: 40,
-			width: 70,
-			paddingLeft: 6,
+			height: "100%",
+			width: 60,
+			paddingLeft: 0,
 			fontSize: 16,
 			color: colors.text,
+			textAlign: "center",
 		},
 		inputUnit: {
 			fontSize: 16,
