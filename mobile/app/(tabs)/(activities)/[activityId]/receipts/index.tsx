@@ -2,6 +2,7 @@ import ConfirmationModal from "@/components/modals/confirmation-modal";
 import PopoverMenu, { PopoverMenuItem } from "@/components/ui/popover-menu";
 import PaymentsSummaryView from "@/components/views/payments-summary-view";
 import { useTheme } from "@/theme/theme-provider";
+import { hasCompletedPayments } from "@/utils/helpers/payment-helper-methods";
 import { getActivity } from "@shared/api/services/activity-service";
 import { getMember } from "@shared/api/services/member-service";
 import { getActivityPayments } from "@shared/api/services/payment-service";
@@ -15,9 +16,8 @@ import { WEB_BASE_URL } from "@shared/config.native";
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { ChevronRight, Plus, Receipt as ReceiptIcon, Share2, Split, Trash2 } from "lucide-react-native";
 import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View, Share } from "react-native";
+import { ActivityIndicator, FlatList, RefreshControl, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
-import { hasCompletedPayments } from "@/utils/helpers/payment-helper-methods";
 
 export default function ReceiptList() {
 	const router = useRouter();
@@ -60,6 +60,12 @@ export default function ReceiptList() {
 			const rememberedSelectedMemberIdForThatActivity = await activityMemberStorage.getActivityMember(String(activityId));
 			const fetchedMember = await getMember(String(rememberedSelectedMemberIdForThatActivity));
 			const fetchedReceipts = await getReceipts(String(activityId));
+			fetchedReceipts.sort((a, b) => {
+				if (a.is_divided !== b.is_divided) {
+					return a.is_divided ? 1 : -1;
+				}
+				return new Date(b.date).getTime() - new Date(a.date).getTime();
+			});
 			const fetchedPayments = await getActivityPayments(String(activityId));
 
 			setActivity(fetchedActivity);
