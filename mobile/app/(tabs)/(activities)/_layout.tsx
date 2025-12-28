@@ -1,13 +1,18 @@
-import { Stack, useRouter, useSegments } from "expo-router";
 import { useTheme } from "@/theme/theme-provider";
 import { activityMemberStorage } from "@shared/api/utils/member-storage";
+import { Stack, useRouter, useSegments } from "expo-router";
 import { useEffect, useState } from "react";
 
 async function memberGuard(segments: string[]) {
-	const activityIdIndex = segments.findIndex((seg) => seg === "(activities)") + 1;
+	const activitiesIndex = segments.findIndex((seg) => seg === "(activities)");
+	if (activitiesIndex === -1) {
+		return true;
+	}
+
+	const activityIdIndex = activitiesIndex + 1;
 	const activityId = segments[activityIdIndex];
 
-	if (!activityId || activityId.startsWith("[") || ["index", "edit", "create"].includes(activityId)) {
+	if (!activityId || activityId.startsWith("[") || activityId.startsWith("(") || ["index", "edit", "create"].includes(activityId)) {
 		return true;
 	}
 
