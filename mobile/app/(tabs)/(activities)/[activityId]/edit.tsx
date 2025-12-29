@@ -11,7 +11,7 @@ import { Activity, ActivityRequest } from "@shared/api/types/activities";
 import { Member, MemberRequest } from "@shared/api/types/members";
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { Calendar as CalendarIcon, Clock, Edit2, Trash2 } from "lucide-react-native";
-import React, { useLayoutEffect, useState } from "react";
+import React, { useCallback, useLayoutEffect, useState } from "react";
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import Toast from "react-native-toast-message";
 
@@ -37,6 +37,40 @@ export default function EditActivity() {
 	const [deleteMemberModalVisible, setDeleteMemberModalVisible] = useState(false);
 	const [memberToDelete, setMemberToDelete] = useState<{ id: string; name: string } | null>(null);
 
+	const handleSave = useCallback(async () => {
+		if (!title.trim()) {
+			Toast.show({ type: "error", text1: "Błąd walidacji", text2: "Tytuł jest wymagany" });
+			return;
+		}
+
+		if (!activity) return;
+
+		try {
+			setIsSaving(true);
+			const combinedDateTime = new Date(date);
+			combinedDateTime.setHours(time.getHours());
+			combinedDateTime.setMinutes(time.getMinutes());
+			combinedDateTime.setSeconds(time.getSeconds());
+
+			const updateData: ActivityRequest = {
+				title: title.trim(),
+				date: combinedDateTime.toISOString(),
+				status: activity.status,
+				members_ids: activity.members.map((m) => m.id),
+			};
+
+			await updateActivity(activityId as string, updateData);
+
+			Toast.show({ type: "success", text1: "Sukces", text2: "Aktywność została zaktualizowana" });
+			router.back();
+		} catch (error) {
+			console.error("Error updating activity:", error);
+			Toast.show({ type: "error", text1: "Błąd", text2: "Nie udało się zaktualizować aktywności" });
+		} finally {
+			setIsSaving(false);
+		}
+	}, [title, date, time, activity, activityId, router]);
+
 	useLayoutEffect(() => {
 		navigation.setOptions({
 			headerRight: () => (
@@ -45,7 +79,7 @@ export default function EditActivity() {
 				</TouchableOpacity>
 			),
 		});
-	}, [navigation, isSaving, isLoading, colors]);
+	}, [navigation, isSaving, isLoading, colors, handleSave]);
 
 	useFocusEffect(
 		React.useCallback(() => {
@@ -73,53 +107,6 @@ export default function EditActivity() {
 			router.back();
 		} finally {
 			setIsLoading(false);
-		}
-	};
-
-	const handleSave = async () => {
-		if (!title.trim()) {
-			Toast.show({
-				type: "error",
-				text1: "Błąd walidacji",
-				text2: "Tytuł jest wymagany",
-			});
-			return;
-		}
-
-		if (!activity) return;
-
-		try {
-			setIsSaving(true);
-
-			const combinedDateTime = new Date(date);
-			combinedDateTime.setHours(time.getHours());
-			combinedDateTime.setMinutes(time.getMinutes());
-			combinedDateTime.setSeconds(time.getSeconds());
-
-			const updateData: ActivityRequest = {
-				title: title.trim(),
-				date: combinedDateTime.toISOString(),
-				status: activity.status,
-				members_ids: activity.members.map((m) => m.id),
-			};
-
-			await updateActivity(activityId as string, updateData);
-
-			Toast.show({
-				type: "success",
-				text1: "Sukces",
-				text2: "Aktywność została zaktualizowana",
-			});
-			router.back();
-		} catch (error) {
-			console.error("Error updating activity:", error);
-			Toast.show({
-				type: "error",
-				text1: "Błąd",
-				text2: "Nie udało się zaktualizować aktywności",
-			});
-		} finally {
-			setIsSaving(false);
 		}
 	};
 
