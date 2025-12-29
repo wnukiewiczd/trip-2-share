@@ -40,6 +40,68 @@ export default function EditReceipt() {
 	const [products, setProducts] = useState<Product[]>([]);
 	const [addingProduct, setAddingProduct] = useState(false);
 
+	const totalAmount = Array.isArray(products) ? products.reduce((sum, product) => sum + product.total, 0) : 0;
+
+	const getPaidByTotalAmount = React.useCallback(() => {
+		const total = paidBy.reduce((sum, p) => {
+			const parsedAmount = parseNumberToDB(p.amount || 0);
+			return sum + parsedAmount;
+		}, 0);
+		return total;
+	}, [paidBy]);
+
+	const handleSave = React.useCallback(async () => {
+		try {
+			if (!receiptName.trim()) {
+				Alert.alert("Błąd", "Podaj nazwę paragonu");
+				return;
+			}
+
+			if (products.length === 0) {
+				Alert.alert("Błąd", "Dodaj co najmniej jeden produkt");
+				return;
+			}
+			const paidSum = Number(getPaidByTotalAmount().toFixed(2));
+			const receiptTotal = Number(totalAmount.toFixed(2));
+
+			if (paidSum < receiptTotal) {
+				Alert.alert("Błąd", "Kwota wpłaty jest mniejsza niż kwota całego paragonu");
+				return;
+			}
+
+			setSaving(true);
+
+			const updatedData = {
+				activity_id: String(activityId),
+				title: receiptName,
+				business_name: businessName,
+				date: date.toISOString().split("T")[0],
+				total: parseNumberToDB(totalAmount),
+				payers: paidBy.map((payer) => ({ id: payer.id, amount: parseNumberToDB(payer.amount) })),
+				products,
+				is_divided: receipt?.is_divided ?? false,
+			};
+
+			await updateReceipt(String(receiptId), updatedData);
+
+			Toast.show({
+				type: "success",
+				text1: "Sukces",
+				text2: "Paragon został zaktualizowany",
+			});
+
+			router.back();
+		} catch (error) {
+			Toast.show({
+				type: "error",
+				text1: "Błąd",
+				text2: "Nie udało się zaktualizować paragonu",
+			});
+		} finally {
+			setSaving(false);
+		}
+	}, [receiptName, businessName, date, totalAmount, products, paidBy, receipt, activityId, receiptId, getPaidByTotalAmount, router]); // Zależności są kluczowe!
+
 	useLayoutEffect(() => {
 		navigation.setOptions({
 			headerRight: () => (
@@ -48,7 +110,7 @@ export default function EditReceipt() {
 				</TouchableOpacity>
 			),
 		});
-	}, [navigation, saving, loading, colors]);
+	}, [navigation, saving, loading, colors, handleSave]);
 
 	useEffect(() => {
 		if (getAvailableMembers().length === 0) {
@@ -186,60 +248,6 @@ export default function EditReceipt() {
 		}
 	};
 
-	const totalAmount = Array.isArray(products) ? products.reduce((sum, product) => sum + product.total, 0) : 0;
-
-	const handleSave = async () => {
-		try {
-			if (!receiptName.trim()) {
-				Alert.alert("Błąd", "Podaj nazwę paragonu");
-				return;
-			}
-
-			if (products.length === 0) {
-				Alert.alert("Błąd", "Dodaj co najmniej jeden produkt");
-				return;
-			}
-			const paidSum = Number(getPaidByTotalAmount().toFixed(2));
-			const receiptTotal = Number(totalAmount.toFixed(2));
-
-			if (paidSum < receiptTotal) {
-				Alert.alert("Błąd", "Kwota wpłaty jest mniejsza niż kwota całego paragonu");
-				return;
-			}
-
-			setSaving(true);
-
-			const updatedData = {
-				activity_id: String(activityId),
-				title: receiptName,
-				business_name: businessName,
-				date: date.toISOString().split("T")[0],
-				total: parseNumberToDB(totalAmount),
-				payers: paidBy.map((payer) => ({ id: payer.id, amount: parseNumberToDB(payer.amount) })),
-				products,
-				is_divided: receipt?.is_divided ?? false,
-			};
-
-			await updateReceipt(String(receiptId), updatedData);
-
-			Toast.show({
-				type: "success",
-				text1: "Sukces",
-				text2: "Paragon został zaktualizowany",
-			});
-
-			router.back();
-		} catch (error) {
-			Toast.show({
-				type: "error",
-				text1: "Błąd",
-				text2: "Nie udało się zaktualizować paragonu",
-			});
-		} finally {
-			setSaving(false);
-		}
-	};
-
 	const onDateChange = (event: any, selectedDate?: Date) => {
 		setShowDatePicker(Platform.OS === "ios");
 		if (selectedDate) {
@@ -277,15 +285,6 @@ export default function EditReceipt() {
 		});
 
 		setPaidByEquallySplitted(true);
-	};
-
-	const getPaidByTotalAmount = () => {
-		const total = paidBy.reduce((sum, p) => {
-			const parsedAmount = parseNumberToDB(p.amount || 0);
-			return sum + parsedAmount;
-		}, 0);
-
-		return total;
 	};
 
 	const updatePayerAmount = (memberId: string, value: string) => {
