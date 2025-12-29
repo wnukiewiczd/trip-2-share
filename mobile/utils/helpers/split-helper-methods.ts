@@ -56,7 +56,7 @@ export const recoverPrecisePercentages = (data: { [id: string]: number }): { [id
 
 	const isCloseEnough = sortedEntries.every((entry, index) => {
 		const diff = Math.abs(entry[1] - sortedIdeal[index]);
-		return diff < 1.5;
+		return diff < 3;
 	});
 
 	if (!isCloseEnough) {
