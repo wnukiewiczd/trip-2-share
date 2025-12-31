@@ -7,6 +7,6 @@ from . import views
 
 urlpatterns = [
     path('', views.members),                         
-    path('<str:member_id>', views.member),
-    path('<str:member_id>/can-delete/<str:activity_id>', views.check_member_can_delete),        
+    path('<str:member_id>/can-delete/<str:activity_id>', views.check_member_can_delete),
+    path('<str:member_id>', views.member),        
 ]
