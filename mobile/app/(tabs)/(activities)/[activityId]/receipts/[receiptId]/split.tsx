@@ -99,6 +99,17 @@ export default function SplitCosts() {
 				getReceiptSplits(String(receiptId)),
 			]);
 
+			let productsArray: Product[] = [];
+			if (typeof fetchedReceipt.products === "string") {
+				try {
+					productsArray = JSON.parse(fetchedReceipt.products);
+				} catch (e) {
+					productsArray = [];
+				}
+			} else if (Array.isArray(fetchedReceipt.products)) {
+				productsArray = fetchedReceipt.products;
+			}
+
 			if (fetchedReceiptSplits.length > 0) {
 				if (fetchedReceiptSplits.every((split) => split.product_id)) {
 					const filteredReceiptSplits = fetchedReceiptSplits as (Split & { product_id: string })[];
@@ -107,13 +118,50 @@ export default function SplitCosts() {
 							acc[item.product_id] = { split_method: item.split_method, member_splits: {} };
 						}
 
+						const relatedProduct = productsArray.find((p) => p.id === item.product_id);
+						const totalQuantity = relatedProduct ? parseNumberToDB(relatedProduct.quantity) : 0;
+						const allocatedQty = parseNumberToDB(item.allocated_quantity);
+
+						let rawPercentage = 0;
+						if (totalQuantity > 0) {
+							rawPercentage = (allocatedQty / totalQuantity) * 100;
+						} else {
+							rawPercentage = parseNumberToDB(item.coverage_percentage * 100);
+						}
+
 						acc[item.product_id].member_splits[item.member_id] = {
-							percentage: parseNumberToDB(item.coverage_percentage * 100),
-							quantity: parseNumberToDB(item.allocated_quantity),
+							percentage: rawPercentage,
+							quantity: allocatedQty,
 						};
 
 						return acc;
 					}, {} as SplitData);
+					Object.keys(preparedSplitData).forEach((productId) => {
+						const productSplit = preparedSplitData[productId];
+						const relatedProduct = productsArray.find((p) => p.id === productId);
+						const totalQuantity = relatedProduct ? parseNumberToDB(relatedProduct.quantity) : 0;
+
+						const rawPercentages: { [memberId: string]: number } = {};
+						Object.keys(productSplit.member_splits).forEach((memberId) => {
+							rawPercentages[memberId] = productSplit.member_splits[memberId].percentage;
+						});
+
+						const smoothedPercentages = recoverPrecisePercentages(rawPercentages);
+
+						Object.keys(smoothedPercentages).forEach((memberId) => {
+							if (productSplit.member_splits[memberId]) {
+								const newPercentage = smoothedPercentages[memberId];
+
+								productSplit.member_splits[memberId].percentage = newPercentage;
+
+								if (totalQuantity > 0) {
+									const newQuantity = (newPercentage / 100) * totalQuantity;
+									productSplit.member_splits[memberId].quantity = newQuantity;
+								}
+							}
+						});
+					});
+
 					setSplitData(preparedSplitData);
 					setPercentageSplitData({});
 					setSplitMode(SplitMode.Custom);
@@ -133,7 +181,7 @@ export default function SplitCosts() {
 
 			setReceipt(fetchedReceipt);
 			setMembers(fetchedActivity.members || []);
-			setProducts(fetchedReceipt.products);
+			setProducts(productsArray);
 		} catch (error) {
 			Toast.show({
 				type: "error",
@@ -197,12 +245,6 @@ export default function SplitCosts() {
 					text2: "Uczestnik został dodany",
 				});
 
-				const [fetchedReceipt, fetchedActivity] = await Promise.all([getReceipt(String(receiptId)), getActivity(String(activityId))]);
-
-				setReceipt(fetchedReceipt);
-				setMembers(fetchedActivity.members || []);
-				setProducts(fetchedReceipt.products);
-
 				await fetchData();
 			} catch (error) {
 				console.error("Error adding member:", error);
@@ -243,7 +285,7 @@ export default function SplitCosts() {
 		if (!product) return false;
 
 		const assignedQuantity = getAssignedQuantity(productId);
-		return parseNumberToDB(assignedQuantity) === parseNumberToDB(product.quantity);
+		return Math.abs(parseNumberToDB(assignedQuantity) - parseNumberToDB(product.quantity)) < 0.01;
 	};
 
 	const getAssignedQuantity = (productId: string): number => {
