@@ -3,6 +3,7 @@ import type { MemberSplit } from "@/components/modals/product-split-modal";
 import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
 import { handleNumericInput, parseNumberToDB } from "@/utils/helpers/form-helper-methods";
+import { recoverPrecisePercentages } from "@/utils/helpers/split-helper-methods";
 import { Member } from "@shared/api/types/members";
 import { Receipt } from "@shared/api/types/receipts";
 import { SplitMethod } from "@shared/api/types/splits";
@@ -68,19 +69,31 @@ export default function MemberSplitSummarizeModal({
 		for (const product of receipt.products) {
 			const productSplit = splitData[product.id];
 			if (!productSplit) continue;
+			const rawPercentages: { [id: string]: number } = {};
+			const totalQty = parseNumberToDB(product.quantity);
 
-			const memberSplit = productSplit.member_splits[member.id];
-			if (!memberSplit || !memberSplit.quantity || memberSplit.quantity <= 0) continue;
+			Object.keys(productSplit.member_splits).forEach((mId) => {
+				const mSplit = productSplit.member_splits[mId];
+				const allocated = parseNumberToDB(mSplit.quantity);
 
-			const quantity = parseNumberToDB(memberSplit.quantity);
-			const costPerUnit = product.total / product.quantity;
-			const cost = parseNumberToDB(quantity * costPerUnit);
+				if (totalQty > 0) {
+					rawPercentages[mId] = (allocated / totalQty) * 100;
+				} else {
+					rawPercentages[mId] = parseNumberToDB(mSplit.percentage);
+				}
+			});
+
+			const smoothedPercentages = recoverPrecisePercentages(rawPercentages);
+			const myPercentage = smoothedPercentages[member.id];
+			if (!myPercentage || myPercentage <= 0) continue;
+			const quantity = (myPercentage / 100) * product.quantity;
+			const cost = (myPercentage / 100) * product.total;
 
 			items.push({
 				id: `${product.id}-${member.id}`,
 				productName: product.name,
-				quantity,
-				cost,
+				quantity: parseNumberToDB(quantity),
+				cost: parseNumberToDB(cost),
 				isPercentageSplit: false,
 			});
 		}
