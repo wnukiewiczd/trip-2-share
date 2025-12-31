@@ -1,3 +1,4 @@
+import LoggedMemberIsland from "@/components/common/logged-member-island";
 import ConfirmationModal from "@/components/modals/confirmation-modal";
 import PopoverMenu, { PopoverMenuItem } from "@/components/ui/popover-menu";
 import PaymentsSummaryView from "@/components/views/payments-summary-view";
@@ -360,6 +361,8 @@ export default function ReceiptList() {
 				confirmText="Usuń"
 				cancelText="Anuluj"
 			/>
+
+			<LoggedMemberIsland loggedMember={loggedMember} />
 		</View>
 	);
 }

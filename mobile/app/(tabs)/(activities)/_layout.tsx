@@ -1,28 +1,24 @@
 import { useTheme } from "@/theme/theme-provider";
 import { activityMemberStorage } from "@shared/api/utils/member-storage";
-import { Stack, useRouter, useSegments } from "expo-router";
+import { Stack, useRouter, usePathname } from "expo-router";
 import { useEffect, useState } from "react";
+import { validate as uuidValidate } from "uuid";
 
-async function memberGuard(segments: string[]) {
-	const activitiesIndex = segments.findIndex((seg) => seg === "(activities)");
-	if (activitiesIndex === -1) {
+async function memberGuard(activitiesPathname: string) {
+	const segments = activitiesPathname.split("/");
+	if (segments.length <= 1 || segments[1] === "create" || segments[2] === "who-are-you") {
 		return true;
 	}
 
-	const activityIdIndex = activitiesIndex + 1;
-	const activityId = segments[activityIdIndex];
-
-	if (!activityId || activityId.startsWith("[") || activityId.startsWith("(") || ["index", "edit", "create"].includes(activityId)) {
-		return true;
-	}
-
-	const memberId = await activityMemberStorage.getActivityMember(activityId);
-
-	if (!memberId) {
-		return {
-			pathname: "/(tabs)/(activities)/[activityId]/who-are-you",
-			params: { activityId },
-		};
+	const activityId = segments[1];
+	if (uuidValidate(activityId)) {
+		const memberId = await activityMemberStorage.getActivityMember(activityId);
+		if (!memberId) {
+			return {
+				pathname: "/(tabs)/(activities)/[activityId]/who-are-you",
+				params: { activityId },
+			};
+		}
 	}
 
 	return true;
@@ -30,12 +26,12 @@ async function memberGuard(segments: string[]) {
 
 export default function ActivitiesLayout() {
 	const { colors } = useTheme();
-	const segments = useSegments();
+	const activitiesPathname = usePathname();
 	const router = useRouter();
 	const [isAllowed, setIsAllowed] = useState(true);
 
 	useEffect(() => {
-		memberGuard(segments).then((result) => {
+		memberGuard(activitiesPathname).then((result) => {
 			if (result === true) {
 				setIsAllowed(true);
 			} else {
@@ -43,7 +39,7 @@ export default function ActivitiesLayout() {
 				router.replace(result as any);
 			}
 		});
-	}, [segments, router]);
+	}, [activitiesPathname, router]);
 
 	return (
 		<Stack

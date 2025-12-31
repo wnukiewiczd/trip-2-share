@@ -19,7 +19,9 @@ export default function LoggedMemberIsland({ loggedMember }: { loggedMember?: Me
 		});
 	};
 
-	if (!loggedMember) return null;
+	if (!loggedMember) {
+		return null;
+	}
 
 	return (
 		<TouchableOpacity onPress={handleChangeLoggedMember} activeOpacity={0.8} style={styles.container}>
