@@ -6,7 +6,11 @@ import { validate as uuidValidate } from "uuid";
 
 async function memberGuard(activitiesPathname: string) {
 	const segments = activitiesPathname.split("/");
-	if (segments.length <= 1 || segments[1] === "create" || segments[2] === "who-are-you") {
+	if (
+		segments.length <= 1 ||
+		segments[1] === "create" ||
+		(segments.length >= 3 && segments[2] === "who-are-you")
+	) {
 		return true;
 	}
 
