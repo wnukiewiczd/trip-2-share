@@ -174,8 +174,8 @@ export default function Activities() {
 		});
 	};
 
-	const handleActivityPress = (activityId: string) => {
-		const memberId = activityMemberStorage.getActivityMember(activityId);
+	const handleActivityPress = async (activityId: string) => {
+		const memberId = await activityMemberStorage.getActivityMember(activityId);
 		if (!memberId) {
 			router.push({
 				pathname: "/(tabs)/(activities)/[activityId]/who-are-you",
