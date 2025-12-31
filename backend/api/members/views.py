@@ -8,7 +8,7 @@ from .serializers import MemberSerializer
 import json
 
 
-from .methods import getMember, getMembers, createMember ,updateMember, deleteMember, checkMemberCanBeDeleted
+from .methods import getMember, getMembers, createMember, updateMember, deleteMember, checkMemberCanBeDeleted
 
 @api_view(['GET', 'POST'])
 @permission_classes([IsAuthenticated])                                      
