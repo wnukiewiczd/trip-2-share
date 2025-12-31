@@ -213,10 +213,10 @@ export default function EditActivity() {
 
 			switch (constraints.reason) {
 				case "last_member":
-					message = "Aktywność musi posiadać conajmniej jednego uczestnika";
+					message = "Aktywność musi posiadać co najmniej jednego uczestnika";
 					break;
 				case "is_payer":
-					message = "Uczestnik jest wpłacającym conajmniej jednego paragonu w aktywności";
+					message = "Uczestnik jest wpłacającym co najmniej jednego paragonu w aktywności";
 					break;
 				case "in_splits":
 					message = "Uczestnik bierze udział w podziałach paragonów";
