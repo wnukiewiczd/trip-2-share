@@ -6,9 +6,9 @@ import { useTheme } from "@/theme/theme-provider";
 import { ThemePallete } from "@/theme/types";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { getActivity, updateActivity } from "@shared/api/services/activity-service";
-import { createMember, deleteMember, updateMember } from "@shared/api/services/member-service";
+import { checkMemberCanBeDeleted, createMember, deleteMember, updateMember } from "@shared/api/services/member-service";
 import { Activity, ActivityRequest } from "@shared/api/types/activities";
-import { Member, MemberRequest } from "@shared/api/types/members";
+import { Member, MemberDeletionCheck, MemberRequest } from "@shared/api/types/members";
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { Calendar as CalendarIcon, Clock, Edit2, Trash2 } from "lucide-react-native";
 import React, { useCallback, useLayoutEffect, useState } from "react";
@@ -36,6 +36,7 @@ export default function EditActivity() {
 
 	const [deleteMemberModalVisible, setDeleteMemberModalVisible] = useState(false);
 	const [memberToDelete, setMemberToDelete] = useState<{ id: string; name: string } | null>(null);
+	const [memberDeletionConstraints, setMemberDeletionConstraints] = useState<Record<string, MemberDeletionCheck>>({});
 
 	const handleSave = useCallback(async () => {
 		if (!title.trim()) {
@@ -87,6 +88,24 @@ export default function EditActivity() {
 		}, [])
 	);
 
+	const fetchMemberDeletionConstraints = async (activity: Activity) => {
+		const constraints: Record<string, MemberDeletionCheck> = {};
+		try {
+			for (const member of activity.members) {
+				try {
+					const result = await checkMemberCanBeDeleted(member.id, activityId as string);
+					constraints[member.id] = result;
+				} catch (error) {
+					console.error(`Error checking deletion constraints for member ${member.id}:`, error);
+					constraints[member.id] = { can_delete: false, reason: null };
+				}
+			}
+			setMemberDeletionConstraints(constraints);
+		} catch (error) {
+			console.error("Error fetching member deletion constraints:", error);
+		}
+	};
+
 	const fetchActivity = async () => {
 		try {
 			setIsLoading(true);
@@ -97,6 +116,7 @@ export default function EditActivity() {
 			const activityDate = new Date(activity.date);
 			setDate(activityDate);
 			setTime(activityDate);
+			await fetchMemberDeletionConstraints(activity);
 		} catch (error) {
 			console.error("Error fetching activity:", error);
 			Toast.show({
@@ -174,8 +194,43 @@ export default function EditActivity() {
 	};
 
 	const handleDeleteMember = (memberId: string, memberName: string) => {
-		setMemberToDelete({ id: memberId, name: memberName });
-		setDeleteMemberModalVisible(true);
+		const constraints = memberDeletionConstraints[memberId];
+
+		if (!constraints) {
+			Toast.show({
+				type: "error",
+				text1: "Błąd",
+				text2: "Nie można sprawdzić, czy uczestnik może zostać usunięty",
+			});
+			return;
+		}
+
+		if (constraints.can_delete) {
+			setMemberToDelete({ id: memberId, name: memberName });
+			setDeleteMemberModalVisible(true);
+		} else {
+			let message = "Nie można usunąć uczestnika";
+
+			switch (constraints.reason) {
+				case "last_member":
+					message = "Aktywność musi posiadać co najmniej jednego uczestnika";
+					break;
+				case "is_payer":
+					message = "Uczestnik jest wpłacającym co najmniej jednego paragonu w aktywności";
+					break;
+				case "in_splits":
+					message = "Uczestnik bierze udział w podziałach paragonów";
+					break;
+				default:
+					message = "Nie można usunąć uczestnika";
+			}
+
+			Toast.show({
+				type: "error",
+				text1: "Nie można usunąć",
+				text2: message,
+			});
+		}
 	};
 
 	const confirmDeleteMember = async () => {
@@ -312,8 +367,11 @@ export default function EditActivity() {
 									<TouchableOpacity style={styles.actionButton} onPress={() => handleEditMember(member)}>
 										<Edit2 size={20} color={colors.primary} />
 									</TouchableOpacity>
-									<TouchableOpacity style={styles.actionButton} onPress={() => handleDeleteMember(member.id, member.name)}>
-										<Trash2 size={20} color={colors.danger} />
+									<TouchableOpacity
+										style={[styles.actionButton, !memberDeletionConstraints[member.id]?.can_delete && styles.disabledButton]}
+										onPress={() => handleDeleteMember(member.id, member.name)}
+									>
+										<Trash2 size={20} color={memberDeletionConstraints[member.id]?.can_delete ? colors.danger : colors.textSecondary} />
 									</TouchableOpacity>
 								</View>
 							</View>
@@ -438,6 +496,9 @@ const makeStyles = (colors: ThemePallete) =>
 		},
 		actionButton: {
 			padding: 8,
+		},
+		disabledButton: {
+			opacity: 0.3,
 		},
 		saveButton: {
 			paddingHorizontal: 8,
