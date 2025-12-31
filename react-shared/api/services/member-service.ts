@@ -1,6 +1,6 @@
 import BackendClient from "../clients/backend-client";
 import { ApiEndpoints } from "../types/endpoints";
-import { Member, MemberRequest } from "../types/members";
+import { Member, MemberDeletionCheck, MemberRequest } from "../types/members";
 
 export async function createMember(data: MemberRequest) {
 	return BackendClient.post<Member>({
@@ -25,5 +25,11 @@ export async function updateMember(memberId: string, data: MemberRequest) {
 export async function deleteMember(memberId: string) {
 	return BackendClient.delete<Member>({
 		url: ApiEndpoints.Members + memberId,
+	});
+}
+
+export async function checkMemberCanBeDeleted(memberId: string, activityId: string) {
+	return BackendClient.get<MemberDeletionCheck>({
+		url: `${ApiEndpoints.Members}${memberId}/can-delete/${activityId}`,
 	});
 }

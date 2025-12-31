@@ -1,4 +1,4 @@
-from backend.models import Member
+from backend.models import Member, Activity, ReceiptPayer, Split, Receipt
 from rest_framework.response import Response
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework import status
@@ -71,6 +71,37 @@ def updateMember(member_id, data):
                 'data': serializer.errors,
                 'status': status.HTTP_400_BAD_REQUEST
             }, status=status.HTTP_400_BAD_REQUEST) 
+
+
+def checkMemberCanBeDeleted(member_id, activity_id):
+    try:
+        member = Member.objects.get(id=member_id)
+        activity = Activity.objects.get(id=activity_id)
+    except (Member.DoesNotExist, Activity.DoesNotExist):
+        return {'can_delete': False, 'reason': 'not_found'}
+    
+    activity_member_count = activity.members.count()
+    if activity_member_count <= 1:
+        return {'can_delete': False, 'reason': 'last_member'}
+    
+    receipts = Receipt.objects.filter(activity=activity)
+    is_payer = ReceiptPayer.objects.filter(
+        payer=member,
+        receipt__in=receipts
+    ).exists()
+    
+    if is_payer:
+        return {'can_delete': False, 'reason': 'is_payer'}
+    
+    is_in_splits = Split.objects.filter(
+        member=member,
+        receipt__in=receipts
+    ).exists()
+    
+    if is_in_splits:
+        return {'can_delete': False, 'reason': 'in_splits'}
+    
+    return {'can_delete': True, 'reason': None}
 
 
 def deleteMember(member_id):
