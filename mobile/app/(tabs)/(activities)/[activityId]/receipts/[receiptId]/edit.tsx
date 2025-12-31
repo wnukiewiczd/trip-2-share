@@ -100,7 +100,7 @@ export default function EditReceipt() {
 		} finally {
 			setSaving(false);
 		}
-	}, [receiptName, businessName, date, totalAmount, products, paidBy, receipt, activityId, receiptId, getPaidByTotalAmount, router]); // Zależności są kluczowe!
+	}, [receiptName, businessName, date, totalAmount, products, paidBy, receipt, activityId, receiptId, getPaidByTotalAmount, router]);
 
 	useLayoutEffect(() => {
 		navigation.setOptions({
