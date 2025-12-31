@@ -127,7 +127,7 @@ export default function ReceiptPercentageSplitView({ members, totalAmount, initi
 			{members.map((member) => {
 				const percentage = percentages[member.id] || 0;
 				const amount = (percentage / 100) * totalAmount;
-				const editingValue = editingValues[member.id] || "0,00";
+				const editingValue = member.id in editingValues ? editingValues[member.id] : "0,00";
 
 				return (
 					<View key={member.id} style={styles.memberContainer}>
@@ -150,10 +150,12 @@ export default function ReceiptPercentageSplitView({ members, totalAmount, initi
 											value={editingValue}
 											onChangeText={(value) => handlePercentageChange(member.id, value)}
 											onBlur={() => {
-												setEditingValues({
-													...editingValues,
-													[member.id]: handleNumericInput(parseNumberToDB(percentage).toFixed(2)),
-												});
+												if (editingValue !== "") {
+													setEditingValues({
+														...editingValues,
+														[member.id]: handleNumericInput(parseNumberToDB(percentage).toFixed(2)),
+													});
+												}
 											}}
 											keyboardType="decimal-pad"
 											placeholder="0,00"
