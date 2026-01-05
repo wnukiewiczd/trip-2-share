@@ -38,7 +38,8 @@ axiosInstance.interceptors.response.use(
 		const originalRequest = error.config as AxiosRequestConfig & { token_refresh_attempted?: boolean };
 		if (
 			[HttpStatusCode.Forbidden, HttpStatusCode.Unauthorized].includes(error.response?.status!) &&
-			!originalRequest.token_refresh_attempted
+			!originalRequest.token_refresh_attempted &&
+			!originalRequest.url?.includes(FirebaseEndpoints.Refresh)
 		) {
 			originalRequest.token_refresh_attempted = true;
 			return handleAuthError(error, originalRequest);
@@ -94,7 +95,7 @@ async function handleAuthError(error: AxiosError<Result>, originalRequest: Axios
 			await authStorage.clearCurrentUserCredentials();
 			throw new Error("Brak refresh tokena");
 		}
-
+		console.log("halo");
 		const { idToken, refreshToken: newRefreshToken } = await refreshAuthToken(refreshToken);
 
 		if (idToken) {
@@ -113,8 +114,6 @@ async function handleAuthError(error: AxiosError<Result>, originalRequest: Axios
 
 		return axiosInstance.request(originalRequest);
 	} catch (refreshError: any) {
-		console.error("Refresh error:", refreshError?.response?.data || refreshError?.message || "");
-
 		const errorData = refreshError?.response?.data;
 		if (
 			errorData?.message === "REFRESH_TOKEN_EXPIRED" ||
@@ -122,7 +121,6 @@ async function handleAuthError(error: AxiosError<Result>, originalRequest: Axios
 			refreshError?.message?.includes("TOKEN_EXPIRED")
 		) {
 			await authStorage.clearCurrentUserCredentials();
-			throw new Error("Sesja wygasła, wymagane ponowne logowanie");
 		}
 
 		throw refreshError;

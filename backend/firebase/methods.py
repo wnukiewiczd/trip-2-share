@@ -227,7 +227,7 @@ def refreshToken(request):
                 {
                     "status": status.HTTP_401_UNAUTHORIZED,
                     "message": "REFRESH_TOKEN_EXPIRED",
-                    "data": {"requiresReauth": True}
+                    "data": None
                 },
                 status=status.HTTP_401_UNAUTHORIZED
             )

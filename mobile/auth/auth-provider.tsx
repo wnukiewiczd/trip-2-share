@@ -1,4 +1,4 @@
-import { CurrentUser } from "@shared/api/types/firebase";
+import { User } from "@shared/api/types/users";
 import { authStorage } from "@shared/api/utils/auth-storage";
 import { createContext, PropsWithChildren, useCallback, useContext, useEffect, useState } from "react";
 import { AppState, AppStateStatus } from "react-native";
@@ -6,9 +6,9 @@ import { AppState, AppStateStatus } from "react-native";
 type AuthContextType = {
 	isLoggedIn: boolean;
 	isLoading: boolean;
-	currentUser: CurrentUser | null;
-	logInAuth: (user: CurrentUser) => Promise<void>;
-	updateUser: (user: CurrentUser) => Promise<void>;
+	currentUser: User | null;
+	logInAuth: (user: User) => Promise<void>;
+	updateUser: (user: User) => Promise<void>;
 	logOutAuth: () => Promise<void>;
 	checkAuth: () => Promise<void>;
 };
@@ -31,7 +31,7 @@ export function useCurrentUser() {
 export function AuthProvider({ children }: PropsWithChildren) {
 	const [isLoggedIn, setIsLoggedIn] = useState(false);
 	const [isLoading, setIsLoading] = useState(true);
-	const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
+	const [currentUser, setCurrentUser] = useState<User | null>(null);
 
 	const checkAuth = useCallback(async () => {
 		try {
@@ -74,12 +74,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
 		};
 	}, [checkAuth]);
 
-	const logInAuth = async (user: CurrentUser) => {
+	const logInAuth = async (user: User) => {
 		setCurrentUser(user);
 		setIsLoggedIn(true);
 		await authStorage.saveUser(user);
 	};
-	const updateUser = async (user: CurrentUser) => {
+	const updateUser = async (user: User) => {
 		setCurrentUser(user);
 		await authStorage.saveUser(user);
 	};
