@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Receipt, Product } from "@shared/api/types/receipts";
 import type { Member } from "@shared/api/types/members";
-import { X, ChevronRight, ShoppingCart, Store, Calendar, CheckCircle2, AlertCircle, Clock, Info, Eye } from "lucide-react";
+import { X, ChevronRight, ShoppingCart, Store, Calendar, CheckCircle2, AlertCircle, Clock, Info } from "lucide-react";
 import Avatar from "@/components/ui/avatar";
 import { formatToLocalDate } from "@shared/locale/datetime";
 import { formatNumber } from "@shared/locale/number";
@@ -113,17 +113,17 @@ export default function ReceiptModal({ receipt, members, onClose }: ReceiptModal
 														receipt.is_divided ? "text-success" : splits.length > 0 ? "text-warning" : "text-danger"
 													}`}
 												>
-													{receipt.is_divided ? "Podzielony" : splits.length > 0 ? "W trakcie podziału" : "Niepodzielony"}
+													{receipt.is_divided ? "Podzielony" : splits.length > 0 ? "W trakcie podziału" : "Niepodzielony"} (
+													{splits.length > 0 && (
+														<button
+															onClick={() => setShowSplitPreview(true)}
+															className="text-xs font-extralight text-primary hover:underline transition-colors cursor-pointer"
+														>
+															Podgląd
+														</button>
+													)}
+													)
 												</span>
-												{splits.length > 0 && (
-													<button
-														onClick={() => setShowSplitPreview(true)}
-														className="p-1 hover:bg-secondary/10 rounded-full transition-colors text-primary"
-														title="Podgląd podziału"
-													>
-														<Eye className="w-4 h-4" />
-													</button>
-												)}
 											</>
 										)}
 									</div>
