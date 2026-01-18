@@ -7,14 +7,14 @@ from google.genai.types import Part
 from google.genai.types import GenerateContentConfig as ConfigClass
 from .config import PROMPT_FOR_RECEIPT_DATA_EXTRACTION
 import json
+import os
+GEMINI_API_KEY = os.getenv('GEMINI_API_KEY')
 
 def getReceiptDataUsingGemini(request):
     image = request.data.get('receipt_image')
     
-    # WAŻNE: Klucz API trzeba pózniej ukryć.
-    client = genai.Client(api_key="REDACTED_GEMINI_API_KEY")
-
-
+    client = genai.Client(api_key=GEMINI_API_KEY)
+    
     image_bytes = image.read()
     mime_type = getattr(image, "content_type", None) or "image/jpeg"
     image_part = Part.from_bytes(data=image_bytes, mime_type=mime_type)
