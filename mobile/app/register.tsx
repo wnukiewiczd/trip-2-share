@@ -49,11 +49,11 @@ export default function Register() {
 			return;
 		}
 
-		if (password.length < 6) {
+		if (password.length < 12) {
 			Toast.show({
 				type: "error",
 				text1: "Błąd",
-				text2: "Hasło musi mieć minimum 6 znaków",
+				text2: "Hasło musi mieć minimum 12 znaków",
 			});
 			return;
 		}
