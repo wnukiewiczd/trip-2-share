@@ -11,3 +11,4 @@ firebase-admin
 matplotlib
 google-genai
 python-dotenv
+gunicorn

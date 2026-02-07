@@ -12,6 +12,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
+DEBUG = os.getenv("DEBUG", "False") == "True"
 
 PRODUCTION_HOSTNAME = os.getenv("PRODUCTION_HOSTNAME", "")
 ALLOWED_HOSTS = [
@@ -20,14 +21,23 @@ ALLOWED_HOSTS = [
 if PRODUCTION_HOSTNAME:
     ALLOWED_HOSTS.append(PRODUCTION_HOSTNAME)
 
-CORS_ALLOW_ALL_ORIGINS = True # TRZEBA PAMIETAĆ ŻEBY NA PRODUKCJI WYŁĄCZYĆ
+WEB_DASHBOARD_HOSTNAME = os.getenv("WEB_DASHBOARD_HOSTNAME", "")
+
+CORS_ALLOW_ALL_ORIGINS = DEBUG
+if not CORS_ALLOW_ALL_ORIGINS and WEB_DASHBOARD_HOSTNAME:
+    CORS_ALLOWED_ORIGINS = [
+        f"http://{WEB_DASHBOARD_HOSTNAME}",
+        f"https://{WEB_DASHBOARD_HOSTNAME}",
+    ]
 
 SECURE_REDIRECT_EXEMPT = []
 ALLOWED_REDIRECT_SCHEMES = ['http', 'https', 'exp', 'trip2share']
 
 ROOT_URLCONF = 'backend.urls'
-DEBUG = True # WAŻNE: Na produkcji musi być False
 WSGI_APPLICATION = 'backend.wsgi.application'
+
+# Proxy SSL header (Traefik/nginx terminates SSL)
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 # Internationalization
 LANGUAGE_CODE = 'en-us'
@@ -108,10 +118,10 @@ CORS_ALLOW_HEADERS = [
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'trip2share',
-        'USER': 'root',
-        'PASSWORD': 'root',
-        'HOST': 'db',
+        'NAME': os.getenv('DB_NAME', 'trip2share'),
+        'USER': os.getenv('DB_USER', 'root'),
+        'PASSWORD': os.getenv('DB_PASSWORD', 'root'),
+        'HOST': os.getenv('DB_HOST', 'db'),
         'PORT': '3306',
     }
 }

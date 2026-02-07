@@ -1,5 +1,5 @@
-export const BACKEND_HOSTNAME = "nonharmoniously-indusial-tristian.ngrok-free.dev"; // TUTAJ ZMIENIC NA .env
-export const WEB_DASHBOARD_HOSTNAME = ""; // TUTAJ ZMIENIC NA .env
+export const BACKEND_HOSTNAME = "trip2share.wnukiewicz.dev";
+export const WEB_DASHBOARD_HOSTNAME = "trip2share.wnukiewicz.dev";
 
 const LOCAL_IP = ""; // Trzeba podać ip komputera na którym postawiony jest backend, jeżeli chcemy lokalnie pracować
 
