@@ -1,6 +1,7 @@
 {
 	"extends": "@tsconfig/vite-react/tsconfig.json",
 	"compilerOptions": {
+		"verbatimModuleSyntax": false,
 		"target": "ES2022",
 		"useDefineForClassFields": true,
 		"lib": ["ES2022", "DOM", "DOM.Iterable"],
