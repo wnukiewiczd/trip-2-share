@@ -51,6 +51,9 @@ __tests__/
 .eslintcache
 tsconfig.tsbuildinfo
 
+# React shared (będzie skopiowane osobno z root)
+react-shared/
+
 # Other services (nie potrzebne w kontekście web-dashboard)
 backend/
 mobile/

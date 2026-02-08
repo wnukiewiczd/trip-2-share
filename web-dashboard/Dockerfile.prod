@@ -1,11 +1,12 @@
 FROM node:23-alpine AS builder
 WORKDIR /app
 
+COPY react-shared/ ./react-shared/
+
 COPY web-dashboard/package.json web-dashboard/package-lock.json ./
 RUN npm ci
 
 COPY web-dashboard/ .
-COPY react-shared/ ./react-shared/
 
 RUN npm run build
 
