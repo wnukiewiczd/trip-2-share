@@ -93,6 +93,27 @@ services:
       interval: 5s
       start_period: 30s
 
+  phpmyadmin:
+    image: phpmyadmin:latest
+    restart: unless-stopped
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+      PMA_USER: root
+      PMA_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+    ports:
+      # Dostępny TYLKO na localhost - nie z zewnątrz
+      - "127.0.0.1:8080:80"
+    networks:
+      - app-network
+    depends_on:
+      db:
+        condition: service_healthy
+    labels:
+      # Wyłączenie Traefika - dostęp tylko przez tunel SSH
+      - "traefik.enable=false"
+
 volumes:
   dbdata:
 
