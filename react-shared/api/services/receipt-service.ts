@@ -6,15 +6,25 @@ import { getFileNameFromUri } from "../utils/file";
 export async function extractReceiptData(imageUri: string) {
 	const formData = new FormData();
 
+	const fileName = getFileNameFromUri(imageUri);
+	const fileExtension = fileName.split(".").pop()?.toLowerCase() || "jpg";
+
+	// Determine MIME type based on file extension
+	const mimeType =
+		fileExtension === "png" ? "image/png" : fileExtension === "jpeg" || fileExtension === "jpg" ? "image/jpeg" : "image/jpeg";
+
 	formData.append("receipt_image", {
 		uri: imageUri,
-		name: getFileNameFromUri(imageUri),
-		type: "image/*",
+		name: fileName,
+		type: mimeType,
 	} as any);
 
 	return BackendClient.post<Receipt>({
 		url: ApiEndpoints.OcrExtractReceipt,
 		data: formData,
+		headers: {
+			"Content-Type": "multipart/form-data",
+		},
 	});
 }
 

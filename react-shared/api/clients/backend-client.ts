@@ -9,7 +9,7 @@ import { authStorage } from "../utils/auth-storage";
 
 const axiosInstance = axios.create({
 	baseURL: BACKEND_BASE_URL,
-	timeout: 50000,
+	timeout: 120000, // 120 seconds for file uploads
 });
 
 axiosInstance.interceptors.request.use(
@@ -25,7 +25,7 @@ axiosInstance.interceptors.request.use(
 	},
 	(error) => {
 		return Promise.reject(error);
-	}
+	},
 );
 
 axiosInstance.interceptors.response.use(
@@ -45,7 +45,7 @@ axiosInstance.interceptors.response.use(
 			return handleAuthError(error, originalRequest);
 		}
 		return Promise.reject(error);
-	}
+	},
 );
 
 class BackendClient {
@@ -70,7 +70,7 @@ export default new BackendClient();
 
 async function handleReceivedFirebaseToken(response: AxiosResponse<Result<any>>) {
 	const comesFromFirebaseAuth = [FirebaseEndpoints.SignIn, FirebaseEndpoints.Refresh].some((endpoint) =>
-		response.config.url?.includes(endpoint)
+		response.config.url?.includes(endpoint),
 	);
 	if (comesFromFirebaseAuth) {
 		if (response.data?.data?.idToken) {

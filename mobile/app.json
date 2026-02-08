@@ -1,52 +1,47 @@
 {
-  "expo": {
-    "name": "mobile",
-    "slug": "mobile",
-    "platforms": [
-      "ios",
-      "android"
-    ],
-    "version": "1.0.0",
-    "orientation": "portrait",
-    "icon": "./assets/images/playstore_notext.png",
-    "scheme": "exp",
-    "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
-    "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "com.trip2share.mobile"
-    },
-    "android": {
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/images/playstore_notext.png",
-        "backgroundColor": "#ffffff"
-      },
-      "edgeToEdgeEnabled": true,
-      "package": "com.trip2share.mobile"
-    },
-    "plugins": [
-      [
-        "expo-router"
-      ],
-      [
-        "expo-splash-screen",
-        {
-          "image": "./assets/images/playstore.png",
-          "imageWidth": 200,
-          "resizeMode": "contain",
-          "backgroundColor": "#ffffff"
-        }
-      ],
-      "expo-web-browser"
-    ],
-    "experiments": {
-      "typedRoutes": true
-    },
-    "extra": {
-      "router": {},
-      "eas": {
-        "projectId": "0c575b9b-bf31-4590-a881-b25c9a121a95"
-      }
-    }
-  }
+	"expo": {
+		"name": "Trip2Share",
+		"slug": "trip2share",
+		"platforms": ["ios", "android"],
+		"version": "1.0.0",
+		"orientation": "portrait",
+		"icon": "./assets/images/playstore_notext.png",
+		"scheme": "trip2share",
+		"userInterfaceStyle": "automatic",
+		"newArchEnabled": true,
+		"ios": {
+			"supportsTablet": true,
+			"bundleIdentifier": "com.trip2share.mobile"
+		},
+		"android": {
+			"adaptiveIcon": {
+				"foregroundImage": "./assets/images/playstore_notext.png",
+				"backgroundColor": "#10b981"
+			},
+			"edgeToEdgeEnabled": true,
+			"package": "com.trip2share.mobile"
+		},
+		"plugins": [
+			["expo-router"],
+			[
+				"expo-splash-screen",
+				{
+					"image": "./assets/images/playstore.png",
+					"imageWidth": 200,
+					"resizeMode": "contain",
+					"backgroundColor": "#10b981"
+				}
+			],
+			"expo-web-browser"
+		],
+		"experiments": {
+			"typedRoutes": true
+		},
+		"extra": {
+			"router": {},
+			"eas": {
+				"projectId": "0c575b9b-bf31-4590-a881-b25c9a121a95"
+			}
+		}
+	}
 }

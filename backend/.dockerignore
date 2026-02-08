@@ -1,0 +1,68 @@
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Documentation
+*.md
+DEPLOYMENT.md
+DOKPLOY_SETUP.md
+PRODUCTION_CHANGES.md
+
+# Python
+__pycache__
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info
+dist
+build
+.pytest_cache
+.mypy_cache
+.coverage
+htmlcov
+
+# Virtual environments
+venv/
+env/
+ENV/
+.venv
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Testing
+.pytest_cache
+tests/
+test_*.py
+
+# Logs
+*.log
+logs/
+
+# Database
+*.sqlite3
+*.db
+db.sqlite3
+
+# Environment
+.env
+.env.local
+.env.*.local
+.env.prod
+
+# Other services
+web-dashboard/
+mobile/
+react-shared/
+docker-compose*.yml
+Dockerfile
