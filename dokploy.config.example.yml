@@ -1,0 +1,296 @@
+# Dokploy Configuration Example
+# Ten plik jest tylko dla referencji - Dokploy używa UI lub własnego formatu
+
+# =============================================================================
+# PROJECT CONFIGURATION
+# =============================================================================
+project:
+  name: trip2share
+  description: Trip planning and expense sharing application
+
+# =============================================================================
+# SERVICES CONFIGURATION
+# =============================================================================
+services:
+  # Backend API Service
+  - name: backend
+    type: docker-compose
+    repository:
+      url: https://github.com/wnukiewiczd/trip-2-share
+      branch: build
+    compose:
+      file: docker-compose.prod.yml
+      service: backend
+
+    domains:
+      - domain: trip2share.api.wnukiewicz.dev
+        port: 8000
+        ssl: true
+        ssl_provider: letsencrypt
+
+    environment_variables:
+      # Django
+      - name: DJANGO_SECRET_KEY
+        value: "WYGENERUJ_TUTAJ" # python -c 'from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())'
+        secret: true
+
+      - name: DEBUG
+        value: "False"
+
+      # Database
+      - name: DB_NAME
+        value: "trip2share"
+
+      - name: DB_USER
+        value: "root"
+
+      - name: DB_PASSWORD
+        value: "SILNE_HASLO_TUTAJ"
+        secret: true
+
+      - name: DB_HOST
+        value: "db"
+
+      # Hostnames
+      - name: PRODUCTION_HOSTNAME
+        value: "trip2share.api.wnukiewicz.dev"
+
+      - name: WEB_DASHBOARD_HOSTNAME
+        value: "trip2share.wnukiewicz.dev"
+
+      - name: PRODUCTION_URL
+        value: "https://trip2share.api.wnukiewicz.dev"
+
+      # Firebase - Client Config
+      - name: FIREBASE_API_KEY
+        value: "YOUR_FIREBASE_API_KEY"
+        secret: true
+
+      - name: FIREBASE_PROJECT_ID
+        value: "your-project-id"
+
+      - name: FIREBASE_AUTH_DOMAIN
+        value: "your-project-id.firebaseapp.com"
+
+      - name: FIREBASE_STORAGE_BUCKET
+        value: "your-project-id.firebasestorage.app"
+
+      - name: FIREBASE_MESSAGING_SENDER_ID
+        value: "YOUR_SENDER_ID"
+
+      - name: FIREBASE_APP_ID
+        value: "YOUR_APP_ID"
+
+      - name: FIREBASE_MEASUREMENT_ID
+        value: "G-XXXXXXXXXX"
+
+      - name: FIREBASE_DATABASE_URL
+        value: "https://your-project-id-default-rtdb.firebaseio.com"
+
+      # Firebase - Admin SDK (Service Account)
+      - name: FIREBASE_CLIENT_EMAIL
+        value: "firebase-adminsdk-xxxxx@your-project-id.iam.gserviceaccount.com"
+        secret: true
+
+      - name: FIREBASE_PRIVATE_KEY
+        value: "-----BEGIN PRIVATE KEY-----\nYOUR_PRIVATE_KEY_HERE\n-----END PRIVATE KEY-----\n"
+        secret: true
+        # UWAGA: Zachowaj \n jako literalny tekst, nie jako znak nowej linii!
+
+      # Firebase - OAuth (opcjonalne)
+      - name: FIREBASE_CLIENT_ID
+        value: "YOUR_CLIENT_ID"
+        secret: true
+
+      - name: FIREBASE_CLIENT_SECRET
+        value: "YOUR_CLIENT_SECRET"
+        secret: true
+
+      # Google Gemini AI
+      - name: GEMINI_API_KEY
+        value: "YOUR_GEMINI_API_KEY"
+        secret: true
+
+    health_check:
+      enabled: true
+      path: /health/
+      interval: 30
+      timeout: 10
+      retries: 3
+
+    resources:
+      cpu_limit: "1"
+      memory_limit: "1G"
+      cpu_reservation: "0.5"
+      memory_reservation: "512M"
+
+    restart_policy: unless-stopped
+
+  # Web Dashboard Service
+  - name: web-dashboard
+    type: docker-compose
+    repository:
+      url: https://github.com/wnukiewiczd/trip-2-share
+      branch: build
+    compose:
+      file: docker-compose.prod.yml
+      service: web-dashboard
+
+    domains:
+      - domain: trip2share.wnukiewicz.dev
+        port: 80
+        ssl: true
+        ssl_provider: letsencrypt
+
+    health_check:
+      enabled: true
+      path: /health
+      interval: 30
+      timeout: 10
+      retries: 3
+
+    resources:
+      cpu_limit: "0.5"
+      memory_limit: "512M"
+      cpu_reservation: "0.25"
+      memory_reservation: "256M"
+
+    restart_policy: unless-stopped
+    depends_on:
+      - backend
+
+  # Database Service
+  - name: db
+    type: docker-compose
+    repository:
+      url: https://github.com/wnukiewiczd/trip-2-share
+      branch: build
+    compose:
+      file: docker-compose.prod.yml
+      service: db
+
+    # UWAGA: BRAK domains - MySQL NIE jest dostępny publicznie!
+
+    volumes:
+      - name: dbdata
+        mount_path: /var/lib/mysql
+        type: volume
+
+    environment_variables:
+      - name: MYSQL_ROOT_PASSWORD
+        value: "SILNE_HASLO_TUTAJ"
+        secret: true
+
+      - name: MYSQL_DATABASE
+        value: "trip2share"
+
+    health_check:
+      enabled: true
+      command: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-pYOUR_PASSWORD"]
+      interval: 5
+      timeout: 20
+      retries: 10
+
+    resources:
+      cpu_limit: "1"
+      memory_limit: "1G"
+      cpu_reservation: "0.5"
+      memory_reservation: "512M"
+
+    restart_policy: unless-stopped
+
+# =============================================================================
+# VOLUMES
+# =============================================================================
+volumes:
+  - name: dbdata
+    driver: local
+
+# =============================================================================
+# NETWORKS
+# =============================================================================
+networks:
+  - name: app-network
+    driver: bridge
+
+# =============================================================================
+# DEPLOYMENT SETTINGS
+# =============================================================================
+deployment:
+  auto_deploy: true
+  deploy_on_push: true
+  branch: build
+
+  build:
+    parallel: false # Buduj sekwencyjnie (db -> backend -> web)
+
+  rollback:
+    enabled: true
+    on_failure: true
+
+# =============================================================================
+# MONITORING & ALERTS (opcjonalne)
+# =============================================================================
+monitoring:
+  enabled: true
+  metrics:
+    - cpu_usage
+    - memory_usage
+    - disk_usage
+    - network_io
+
+  alerts:
+    - type: email
+      recipients:
+        - admin@example.com
+      conditions:
+        - cpu_usage > 80
+        - memory_usage > 80
+        - service_down
+
+    - type: webhook
+      url: https://discord.com/api/webhooks/YOUR_WEBHOOK
+      conditions:
+        - service_down
+        - deployment_failed
+
+# =============================================================================
+# BACKUP (rekomendowane)
+# =============================================================================
+backups:
+  enabled: true
+  schedule: "0 2 * * *" # Codziennie o 2:00
+  retention_days: 7
+  targets:
+    - service: db
+      type: mysql_dump
+      destination: s3://your-bucket/backups/
+      # Lub local path:
+      # destination: /var/backups/trip2share/
+
+# =============================================================================
+# INSTRUKCJE
+# =============================================================================
+#
+# Jak używać tego pliku w Dokployu:
+#
+# 1. Dokploy UI (REKOMENDOWANE):
+#    - Skopiuj wartości zmiennych środowiskowych
+#    - Wklej je w UI Dokploy podczas tworzenia serwisu
+#
+# 2. Dokploy CLI (jeśli dostępne):
+#    dokploy deploy --config dokploy.config.yml
+#
+# 3. Ręcznie przez docker-compose:
+#    - Ustaw zmienne środowiskowe w pliku .env.prod
+#    - docker-compose -f docker-compose.prod.yml up -d
+#
+# BEZPIECZEŃSTWO:
+# - NIE commituj tego pliku z prawdziwymi wartościami secrets!
+# - Używaj Dokploy Secret Manager dla wrażliwych danych
+# - Regularnie rotuj hasła i API keys
+#
+# WSPARCIE:
+# - Dokumentacja Dokploy: https://docs.dokploy.com
+# - Dokumentacja projektu: DEPLOYMENT.md
+# - Quick start: DOKPLOY_SETUP.md
