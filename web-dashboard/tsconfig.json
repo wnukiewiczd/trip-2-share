@@ -16,10 +16,7 @@
 		"baseUrl": ".",
 		"paths": {
 			"@/*": ["./src/*"],
-			"@shared/*": ["../react-shared/*"]
-		},
-
-		/* Linting */
+		"@shared/*": ["./react-shared/*"]
 		"strict": true,
 		"noUnusedLocals": true,
 		"noUnusedParameters": true,

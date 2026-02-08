@@ -9,13 +9,13 @@ export default defineConfig({
 	base: "/",
 	server: {
 		fs: {
-			allow: [path.resolve(__dirname, "../react-shared"), path.resolve(__dirname)],
+			allow: [path.resolve(__dirname, "react-shared"), path.resolve(__dirname)],
 		},
 	},
 	resolve: {
 		alias: {
 			"@": path.resolve(__dirname, "./src"),
-			"@shared": path.resolve(__dirname, "../react-shared"),
+			"@shared": path.resolve(__dirname, "./react-shared"),
 		},
 	},
 });
