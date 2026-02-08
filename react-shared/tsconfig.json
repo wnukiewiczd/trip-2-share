@@ -1,5 +1,6 @@
 {
 	"compilerOptions": {
+		"verbatimModuleSyntax": false,
 		"baseUrl": ".",
 		"typeRoots": ["../mobile/node_modules/@types", "../web-dashboard/node_modules/@types"],
 		"paths": {
