@@ -57,19 +57,6 @@ docker-compose up --build
 # phpMyAdmin: http://localhost:8090
 ```
 
-### Production
-
-Aplikacja wdrożona na Dokploy z następującymi subdomenami:
-
-- 🌐 **Frontend:** https://trip2share.wnukiewicz.dev
-- 🔌 **Backend API:** https://trip2share.api.wnukiewicz.dev
-
-**Dokumentacja deployment:**
-
-- 📘 [**DEPLOYMENT.md**](DEPLOYMENT.md) - Kompletny przewodnik produkcyjnego wdrożenia
-- 🚀 [**DOKPLOY_SETUP.md**](DOKPLOY_SETUP.md) - Quick start dla Dokploy
-- 📝 [**PRODUCTION_CHANGES.md**](PRODUCTION_CHANGES.md) - Lista zmian dla produkcji
-
 ## 📁 Struktura projektu:
 
 ```
@@ -128,33 +115,6 @@ trip-2-share/
 
 - Docker i Docker Compose
 - Git
-
-### Kroki
-
-1. Sklonuj repozytorium:
-
-   ```bash
-   git clone https://github.com/wnukiewiczd/trip-2-share.git
-   cd trip-2-share
-   ```
-
-2. Utwórz pliki `.env`:
-
-   ```bash
-   cp backend/.env.example backend/.env
-   # Wypełnij zmienne środowiskowe (Firebase, Gemini API, etc.)
-   ```
-
-3. Uruchom aplikację:
-
-   ```bash
-   docker-compose up --build
-   ```
-
-4. Aplikacja będzie dostępna:
-   - Backend API: http://localhost:8000
-   - Web Dashboard: http://localhost:4000
-   - phpMyAdmin: http://localhost:8090
 
 ## 🤝 Contributing:
 
