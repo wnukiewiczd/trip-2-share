@@ -121,8 +121,6 @@ trip-2-share/
 - ✅ Django security headers
 - ✅ Firebase token-based authentication
 
-Po udostępnieniu repo publicznie **zrotuj** klucze wymienione w [SECURITY.md](SECURITY.md).
-
 ## 📦 Instalacja (Development):
 
 ### Wymagania

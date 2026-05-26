@@ -4,6 +4,9 @@
 # Środowiska
 .env
 .env.prod
+.env.local
+.env.*.local
+backend/.env
 .venv
 env/
 venv/
@@ -13,7 +16,6 @@ venv.bak/
 
 # Secrets
 secrets.txt
-scripts/purge-replacements.txt
 *.pem
 *.key
 
