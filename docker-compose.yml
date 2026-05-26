@@ -20,12 +20,16 @@ services:
         condition: service_healthy
 
   ngrok:
+    profiles:
+      - tunnel
     image: ngrok/ngrok:alpine
-    command: http --domain nonharmoniously-indusial-tristian.ngrok-free.dev backend:8000
+    command: http --domain ${NGROK_DOMAIN} backend:8000
     ports:
-      - "4040:4040"
+      - "127.0.0.1:4040:4040"
+    env_file:
+      - .env.local
     environment:
-      NGROK_AUTHTOKEN: REDACTED_NGROK_TOKEN # Później token przenieść do .env
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN}
     networks:
       - app-network
     depends_on:
@@ -47,14 +51,14 @@ services:
     depends_on:
       - backend
 
-  db: # UWAGA!!!!! TRZEBA PAMIĘTAĆ, ŻE HASŁO MUSI BYĆ USTAWIONE W .env KIEDY REPO NIE BEDZIE PRYWATNE
+  db:
     image: mysql:8
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: root
       MYSQL_DATABASE: trip2share
     ports:
-      - "3406:3306"
+      - "127.0.0.1:3406:3306"
     volumes:
       - dbdata:/var/lib/mysql
     networks:
@@ -66,10 +70,12 @@ services:
       interval: 5s
 
   phpmyadmin:
+    profiles:
+      - tools
     image: phpmyadmin:latest
     restart: unless-stopped
     ports:
-      - "8090:80"
+      - "127.0.0.1:8090:80"
     environment:
       PMA_HOST: db
     networks:

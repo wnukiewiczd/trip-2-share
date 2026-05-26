@@ -49,12 +49,23 @@ Aplikacja dostępna jest w dwóch wersjach:
 ### Development
 
 ```bash
-# Start wszystkich serwisów
-docker-compose up --build
+# Backend — skopiuj i uzupełnij sekrety (nigdy nie commituj .env)
+cp backend/.env.example backend/.env
 
-# Backend będzie dostępny na: http://localhost:8000
+# Start podstawowych serwisów (backend, web, MySQL)
+docker compose up --build
+
+# Backend: http://localhost:8000
 # Web Dashboard: http://localhost:4000
-# phpMyAdmin: http://localhost:8090
+# MySQL (tylko localhost): 127.0.0.1:3406
+
+# Opcjonalnie — phpMyAdmin (tylko localhost):
+docker compose --profile tools up
+
+# Opcjonalnie — tunel ngrok (mobile / zewnętrzny dostęp):
+cp .env.local.example .env.local
+# Uzupełnij NGROK_AUTHTOKEN i NGROK_DOMAIN w .env.local
+docker compose --profile tunnel up
 ```
 
 ## 📁 Struktura projektu:
@@ -104,10 +115,13 @@ trip-2-share/
 
 - ✅ HTTPS na produkcji (Let's Encrypt)
 - ✅ CORS ograniczony do dozwolonych domen
-- ✅ MySQL nie jest dostępny publicznie
-- ✅ Zmienne środowiskowe przechowywane bezpiecznie
+- ✅ MySQL i phpMyAdmin w dev zbindowane do `127.0.0.1`
+- ✅ Sekrety tylko w `.env` / `.env.local` (gitignored) — wzorce w `*.example`
+- ✅ Skan sekretów w CI (Gitleaks)
 - ✅ Django security headers
 - ✅ Firebase token-based authentication
+
+Po udostępnieniu repo publicznie **zrotuj** klucze wymienione w [SECURITY.md](SECURITY.md).
 
 ## 📦 Instalacja (Development):
 
