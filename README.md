@@ -19,6 +19,14 @@ Aplikacja dostępna jest w dwóch wersjach:
 
 **Wersja webowa:** Można z niej korzystać bez rejestracji, używając specjalnego linku udostępnionego przez organizatora.
 
+## Zrzuty ekranu:
+<img width="459" height="938" alt="Zrzut ekranu z 2026-05-26 13-50-57" src="https://github.com/user-attachments/assets/038239fd-6498-431f-be7c-5456d614659e" />
+<img width="459" height="938" alt="Zrzut ekranu z 2026-05-26 13-51-18" src="https://github.com/user-attachments/assets/3394e678-7a19-48d6-a035-5201df00f15a" />
+<img width="459" height="938" alt="Zrzut ekranu z 2026-05-26 13-51-26" src="https://github.com/user-attachments/assets/2738c1d0-8f5c-41de-b405-945c87f7b6ec" />
+<img width="459" height="938" alt="Zrzut ekranu z 2026-05-26 13-51-56" src="https://github.com/user-attachments/assets/780c8b7d-185a-4622-a58e-e82a13864457" />
+<img width="459" height="938" alt="Zrzut ekranu z 2026-05-26 13-52-21" src="https://github.com/user-attachments/assets/46b0b398-514a-4b2f-9cda-96ead22a59d0" />
+
+
 ## 🛠️ Stack technologiczny:
 
 ### Backend
@@ -27,7 +35,6 @@ Aplikacja dostępna jest w dwóch wersjach:
 - **MySQL** - Relacyjna baza danych
 - **Firebase** - Autentykacja użytkowników
 - **Google Gemini AI** - OCR (czytanie paragonów)
-- **Gunicorn** - WSGI server dla produkcji
 
 ### Frontend
 
@@ -40,33 +47,7 @@ Aplikacja dostępna jest w dwóch wersjach:
 ### DevOps & Infrastructure
 
 - **Docker** + **Docker Compose** - Konteneryzacja
-- **Nginx** - Reverse proxy dla frontendu
 - **Dokploy** - Deployment platform (production)
-- **Traefik** - Load balancer i SSL termination
-
-## 🚀 Deployment
-
-### Development
-
-```bash
-# Backend — skopiuj i uzupełnij sekrety (nigdy nie commituj .env)
-cp backend/.env.example backend/.env
-
-# Start podstawowych serwisów (backend, web, MySQL)
-docker compose up --build
-
-# Backend: http://localhost:8000
-# Web Dashboard: http://localhost:4000
-# MySQL (tylko localhost): 127.0.0.1:3406
-
-# Opcjonalnie — phpMyAdmin (tylko localhost):
-docker compose --profile tools up
-
-# Opcjonalnie — tunel ngrok (mobile / zewnętrzny dostęp):
-cp .env.local.example .env.local
-# Uzupełnij NGROK_AUTHTOKEN i NGROK_DOMAIN w .env.local
-docker compose --profile tunnel up
-```
 
 ## 📁 Struktura projektu:
 
@@ -111,27 +92,10 @@ trip-2-share/
 - ✅ Email verification
 - ✅ Password reset
 
-## 🔒 Bezpieczeństwo:
-
-- ✅ HTTPS na produkcji (Let's Encrypt)
-- ✅ CORS ograniczony do dozwolonych domen
-- ✅ MySQL i phpMyAdmin w dev zbindowane do `127.0.0.1`
-- ✅ Sekrety tylko w `.env` / `.env.local` (gitignored) — wzorce w `*.example`
-- ✅ Skan sekretów w CI (Gitleaks)
-- ✅ Django security headers
-- ✅ Firebase token-based authentication
-
-## 📦 Instalacja (Development):
-
-### Wymagania
-
-- Docker i Docker Compose
-- Git
-
 ## 🤝 Contributing:
 
-Projekt jest częścią pracy inżynierskiej. Wszelkie sugestie i pull requesty są mile widziane!
+Projekt jest częścią pracy inżynierskiej.
 
 ## 📄 Licencja:
 
-Projekt studencki - Politechnika Poznańska 2025/2026
+Projekt studencki - Politechnika Poznańska 2025/2026. Członkowie zespołu posiadają wszelkie prawa autorskie.
